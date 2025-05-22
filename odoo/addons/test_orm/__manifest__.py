@@ -14,6 +14,9 @@
         'security/test_orm_security.xml',
         'views/test_orm_views.xml',
     ],
+    'other_files': [
+        'data/test_translated_field/test_convert.test_model.csv',
+    ],
     'author': 'Odoo S.A.',
     'license': 'LGPL-3',
 }

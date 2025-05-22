@@ -65,6 +65,14 @@
     'demo': [
         'data/demo_data.xml',
     ],
+    'other_files': [
+        'data/scenarios/bakery_category_data.xml',
+        'data/scenarios/bakery_data.xml',
+        'data/scenarios/clothes_category_data.xml',
+        'data/scenarios/clothes_data.xml',
+        'data/scenarios/furniture_category_data.xml',
+        'data/scenarios/furniture_data.xm',
+    ],
     'application': True,
     'website': 'https://www.odoo.com/app/point-of-sale-shop',
     'assets': {
@@ -267,4 +275,8 @@
     },
     'author': 'Odoo S.A.',
     'license': 'LGPL-3',
+    'other_files': [
+        # file loaded from load_onboarding_furniture_scenario method
+        'data/orders_demo.xml',
+    ],
 }
