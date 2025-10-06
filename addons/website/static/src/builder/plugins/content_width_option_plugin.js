@@ -14,9 +14,19 @@ export class ContentWidthOptionPlugin extends Plugin {
 
 export class SetContainerWidthAction extends ClassAction {
     static id = "setContainerWidth";
-    apply({ isPreviewing, editingElement }) {
+    apply({ isPreviewing, editingElement, params: { mainParam: className } }) {
         super.apply(...arguments);
         editingElement.classList.toggle("o_container_preview", isPreviewing);
+        const dynamicSnippetEl = editingElement.closest(".s_dynamic");
+        const dynamicSnippetCarouselEl = dynamicSnippetEl?.querySelector(".carousel");
+        if (!dynamicSnippetCarouselEl) {
+            return;
+        }
+        dynamicSnippetEl.dataset.numberOfElements =
+            className !== "container-fluid" &&
+            dynamicSnippetEl.querySelector(".s_dynamic_snippet_title_aside")
+                ? "2"
+                : "4";
     }
 }
 
