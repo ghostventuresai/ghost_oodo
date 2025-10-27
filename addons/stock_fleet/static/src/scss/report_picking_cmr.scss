@@ -1,0 +1,127 @@
+.o_report_cmr {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 7pt;
+    font-weight: normal;
+    page-break-after: always;
+    &:last-child { page-break-after: auto; }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        border: 0;
+    }
+    td, th {
+        border-left: 1px solid;
+        border-right: 1px solid;
+        border-bottom: 1px solid;
+        padding: 3px 5px;
+        vertical-align: top;
+    }
+    .cmr-row-1 td, .cmr-row-1 th { border-top: 1px solid; }
+
+    .cmr-stacked-cell, .cmr-left-stack, .cmr-right-stack {
+        padding: 0;
+        > table td:first-child, > table th:first-child { border-left: none; }
+        > table td:last-child,  > table th:last-child  { border-right: none; }
+        > table:last-child tr:last-child td { border-bottom: none; }
+    }
+    .cmr-stacked-cell > table, .cmr-left-stack > table { height: 100%; }
+
+    .cmr-col-half, .cmr-col-left, .cmr-col-right { width: 50%; }
+    .cmr-col-sig                                 { width: 33.33%; }
+    .cmr-col-charge-label                        { width: 40%; }
+    .cmr-col-sender, .cmr-col-consignee          { width: 30%; }
+
+    .cmr-top td          { height: 5.5em; }
+    .cmr-stacked-cell td { height: 2.75em; }
+    .cmr-box-13          { height: 7em; }
+    .cmr-box-19          { height: 3em; }
+    .cmr-box-21          { height: 3.5em; }
+    .cmr-signatures {
+        padding-bottom: 4em;
+        td { height: 11em; }
+    }
+
+    .cmr-label { display: block; line-height: 1.05; font-weight: bold; }
+    .cmr-field-label { font-weight: bold; }
+    .cmr-translated {
+        font-size: 6pt;
+        line-height: 1.05;
+    }
+    .cmr-label + .cmr-translated { display: block; font-weight: bold;}
+    .cmr-field-label + .cmr-translated { font-weight: bold;}
+
+    .cmr-value { margin: 1px 0; }
+    .cmr-label + .cmr-value,
+    .cmr-translated + .cmr-value { margin-top: 10px; }
+
+    .cmr-field-label-spacer { visibility: hidden; font-weight: bold;}
+
+    .cmr-split-row {
+        overflow: hidden;
+        div { float: left; width: 50%; }
+    }
+
+    .cmr-header-line td {
+        border: none;
+        padding: 1px 5px;
+        line-height: 1.1;
+        font-weight: bold;
+    }
+    .cmr-intl-box      { text-align: center; padding: 0.5em; }
+    .cmr-intl-subtitle { display: block; }
+    .cmr-intl-text     { display: block; }
+
+    .cmr-checkbox      { display: inline-block; margin: 3px 2em 0 0; }
+    .cmr-checkbox-icon { font-size: 2em; margin-right: 3px; vertical-align: middle; }
+
+    .cmr-goods {
+        table-layout: auto;
+        th { text-align: center; line-height: 1.1; padding: 6px 2px; font-weight: bold;}
+        td { height: 1.5em; }
+        .cmr-goods-body td {
+            height: auto;
+            padding: 3px 2px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .cmr-goods-totals td {
+            font-weight: bold;
+            padding: 4px 2px;
+            line-height: 1.2;
+            &:nth-last-child(-n+2) { text-align: center; }
+        }
+    }
+
+    .cmr-charges-table {
+        th, td { padding: 1px 3px; line-height: 1.1; font-weight: bold;}
+        thead th             { padding: 5px 3px; }
+        tbody td:first-child { padding: 4px 3px; }
+    }
+
+    .cmr-box-23 {
+        padding-left: 0;
+        padding-right: 0;
+        padding-bottom: 4em;
+        .cmr-label, .cmr-translated { padding: 0 5px; }
+    }
+    .cmr-licence-table {
+        margin-top: 1.5em;
+        td {
+            height: auto;
+            border-left: none;
+            border-right: none;
+            border-top: 1px solid;
+            padding-bottom: 3.5em;
+            line-height: 1.1;
+        }
+        td:first-child { border-right: 1px solid; }
+    }
+
+    &.cmr-loading-list .cmr-ll-header { font-weight: bold; padding: 4px 5px; }
+
+    &.cmr-copy-copy_sender    { color: #cc0000; }
+    &.cmr-copy-copy_consignee { color: #0044cc; }
+    &.cmr-copy-copy_carrier   { color: #006600; }
+}
