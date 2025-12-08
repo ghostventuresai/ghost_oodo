@@ -27,6 +27,8 @@ export class SetContainerWidthAction extends ClassAction {
             dynamicSnippetEl.querySelector(".s_dynamic_snippet_title_aside")
                 ? "2"
                 : "4";
+        // Ensure carousel recomputes its min-height on content-width change.
+        dynamicSnippetCarouselEl?.dispatchEvent(new CustomEvent("content_changed"));
     }
 }
 
