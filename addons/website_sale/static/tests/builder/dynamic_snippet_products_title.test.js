@@ -52,6 +52,7 @@ test("dynamic snippet products: numberOfElements is 2 when title is on the left"
     expect(snippetSelector).toHaveCount(1);
     await clickAndWait(snippetSelector);
     const snippetEl = queryOne(snippetSelector);
+    expect("[data-action-param='d-flex justify-content-between']").toHaveClass("active");
     await checkNumberOfElements("s_dynamic_snippet_title_aside", "Section Title", 2, snippetEl);
     await checkNumberOfElements("container-fluid", "Content Width", 4, snippetEl);
     const carouselEl = getEditableContent().querySelector(".carousel");
