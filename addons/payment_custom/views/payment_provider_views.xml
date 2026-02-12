@@ -11,18 +11,21 @@
             <field name="code" invisible="1" position="after">
                 <field name="custom_mode" invisible="1"/>
             </field>
-            <page name="credentials" position="attributes">
-                <attribute name="invisible" separator="or" add="code == 'custom'"/>
-            </page>
-            <field name="payment_method_ids" position="attributes">
+            <field name="is_live" position="attributes">
                 <attribute name="invisible" separator="or" add="code == 'custom'"/>
             </field>
-            <a name="action_view_payment_methods" position="attributes">
+            <page name="payment_methods" position="attributes">
                 <attribute name="invisible" separator="or" add="code == 'custom'"/>
-            </a>
+            </page>
+            <group name="provider_credentials" position="attributes">
+                <attribute name="invisible" separator="or" add="code == 'custom'"/>
+            </group>
             <field name="capture_manually" position="after">
                 <field name="qr_code" invisible="code != 'custom'" />
             </field>
+            <group name="payment_form" position="attributes">
+                <attribute name="invisible" separator="and" add="code != 'custom'"/>
+            </group>
             <group name="payment_followup" position="attributes">
                 <attribute name="invisible">code == 'custom'</attribute>
             </group>
@@ -46,6 +49,33 @@
             <field name="cancel_msg" position="attributes">
                 <attribute name="invisible" separator="or" add="code == 'custom'"/>
             </field>
+        </field>
+    </record>
+
+    <record id="payment_provider_list" model="ir.ui.view">
+        <field name="name">payment.provider.list.custom</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_list"/>
+        <field name="arch" type="xml">
+            <list position="inside">
+                <field
+                    name="qr_code"
+                    widget="boolean_toggle"
+                    invisible="code != 'custom'"
+                    optional="hide"
+                />
+            </list>
+        </field>
+    </record>
+
+    <record id="payment_provider_kanban" model="ir.ui.view">
+        <field name="name">payment.provider.kanban.custom</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_kanban"/>
+        <field name="arch" type="xml">
+            <div name="state_badges" position="attributes">
+                <attribute name="invisible" add="code == 'custom'" separator="or"/>
+            </div>
         </field>
     </record>
 

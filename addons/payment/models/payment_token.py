@@ -93,13 +93,13 @@ class PaymentToken(models.Model):
         if "active" in vals:
             if vals["active"]:
                 if any(
-                    not token.payment_method_id.active or token.provider_id.state == "disabled"
+                    not token.payment_method_id.active or not token.provider_id.active
                     for token in self
                 ):
                     raise UserError(
                         self.env._(
-                            "You can't unarchive tokens linked to inactive payment methods or"
-                            " disabled providers."
+                            "You can't unarchive tokens linked to inactive payment methods"
+                            "or archived providers."
                         )
                     )
             else:

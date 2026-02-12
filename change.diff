@@ -1,0 +1,30 @@
+diff --git a/addons/account_payment/models/payment_provider.py b/addons/account_payment/models/payment_provider.py
+index 510fd5d199a9..4309fdb59d32 100644
+--- a/addons/account_payment/models/payment_provider.py
++++ b/addons/account_payment/models/payment_provider.py
+@@ -110,12 +110,19 @@ class PaymentProvider(models.Model):
+             if pay_method_line:
+                 provider.journal_id = pay_method_line.journal_id
+             else:
+-                provider.journal_id = self.env['account.journal'].search(
+-                    [
+-                        ('company_id', '=', provider.company_id.id),
+-                        ('type', '=', 'bank'),
+-                    ],
+-                    limit=1,
++                domain = [
++                    ("company_id", "=", provider.company_id.id),
++                    ("type", "=", "bank"),
++                    "!",
++                    ("inbound_payment_method_line_ids.code", "=", "sepa_direct_debit"),
++                ]
++                if provider.custom_mode == 'sepa_direct_debit':
++                    domain.extend([
++                        "!",
++                        ("inbound_payment_method_line_ids.code", "=", "sepa_direct_debit"),
++                    ])
++                provider.journal_id = self.env["account.journal"].search(
++                    domain, limit=1,
+                 )
+                 if provider.id:
+                     provider._ensure_payment_method_line()
