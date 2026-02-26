@@ -82,6 +82,7 @@ import { SelectionPlaceholderPlugin } from "./main/selection_placeholder_plugin"
 import { ResizePlugin } from "./main/resize_plugin";
 import { DomReferenceMapPlugin } from "./core/dom_reference_map_plugin";
 import { DomObserverPlugin } from "./core/dom_observer_plugin";
+import { TableBorderPlugin } from "./main/table/table_border_plugin";
 
 export const CORE_PLUGINS = [
     LegacyCompatibilityPlugin,
@@ -129,6 +130,7 @@ export const MAIN_PLUGINS = [
     MediaUrlPastePlugin,
     StarPlugin,
     TablePlugin,
+    TableBorderPlugin,
     TableAlignPlugin,
     TableUIPlugin,
     TabulationPlugin,
