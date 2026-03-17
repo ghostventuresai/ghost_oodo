@@ -3756,13 +3756,15 @@ class BaseModel(metaclass=MetaModel):
             instance) for ``self`` in cache.
         """
         # determine which fields can be prefetched
-        batch_prefetch_limit = self.env.context.get('batch_prefetch_limit', 1000)
+        needed_fields = None if len(self) <= PREFETCH_MAX * 2 else self.env.cr.cache.set_default('big_record_prefetch', set())
         if self.env.context.get('prefetch_fields', True) and field.prefetch:
             fnames = [
                 name
                 for name, f in self._fields.items()
                 # select fields with the same prefetch group
-                if f.prefetch == field.prefetch and (len(self.ids) < batch_prefetch_limit or f._get_cache(self.env))
+                if f.prefetch == field.prefetch
+                # if needed_fields is set, restrict to the allowed names
+                if needed_fields is None or name in needed_fields
                 # discard fields with groups that the user may not access
                 if self._has_field_access(f, 'read')
             ]
@@ -3770,6 +3772,8 @@ class BaseModel(metaclass=MetaModel):
                 fnames.append(field.name)
         else:
             fnames = [field.name]
+        if needed_fields is not None:
+            needed_fields.update(fnames)
         self.fetch(fnames)
 
     @api.private
