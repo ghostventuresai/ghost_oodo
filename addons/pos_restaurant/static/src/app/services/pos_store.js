@@ -165,6 +165,8 @@ patch(PosStore.prototype, {
         let whileGuard = 0;
         const mergedCourses = this.mergeCourses(sourceOrder, destOrder);
 
+        const sourceLastPrint = sourceOrder.uiState.lastPrints.at(-1);
+
         // Sum the guest counts from both orders
         const totalGuests = sourceOrder.getCustomerCount() + destOrder.getCustomerCount();
         destOrder.setCustomerCount(totalGuests);
@@ -239,6 +241,16 @@ patch(PosStore.prototype, {
                     }
                 });
             }
+        }
+
+        const destLastPrint = destOrder.uiState.lastPrints.at(-1);
+        const combinedNew = [...(destLastPrint?.new || []), ...(sourceLastPrint?.new || [])];
+        if (combinedNew.length) {
+            destOrder.uiState.lastPrints.push({
+                new: combinedNew,
+                cancelled: [],
+                noteUpdate: [],
+            });
         }
 
         if (typeof destOrder.id === "number") {
