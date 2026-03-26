@@ -637,7 +637,12 @@ export class PosOrder extends PosOrderAccounting {
 
     // NOTE: Overrided in pos_loyalty to put loyalty rewards at this end of array.
     getOrderlines() {
-        return this.lines;
+        const regularLines = [];
+        const seviceFeeLines = [];
+        for (const line of this.lines) {
+            (line.isServiceFeeLine() ? seviceFeeLines : regularLines).push(line);
+        }
+        return [...regularLines, ...seviceFeeLines];
     }
 
     get floatingOrderName() {
@@ -935,6 +940,10 @@ export class PosOrder extends PosOrderAccounting {
             removedQuantity: removedQuantity,
             noteUpdate: noteUpdate,
         };
+    }
+
+    get serviceFeeLines() {
+        return this.lines?.filter((line) => line.isServiceFeeLine());
     }
 }
 
