@@ -38,6 +38,7 @@ import { WebsiteBuilder } from "@website/builder/website_builder";
 import { session } from "@web/session";
 import { getTranslatedElements } from "./translated_elements_getter.hoot";
 import { BackgroundShapeOptionPlugin } from "@html_builder/plugins/background_option/background_shape_option_plugin";
+import { ORM } from "@web/core/orm_service";
 
 class Website extends models.Model {
     _name = "website";
@@ -179,6 +180,9 @@ export async function setupWebsiteBuilder(
     patchDOMParser();
 
     onRpc("/website/get_translated_elements", () => getTranslatedElements());
+    onRpc("/website/snippet/render/website.snippets", () =>
+        new ORM().call("ir.ui.view", "render_public_asset", ["website.snippets", {}])
+    );
 
     patchWithCleanup(WebsiteBuilderClientAction.prototype, {
         setIframeLoaded() {
@@ -436,7 +440,7 @@ export async function waitForSnippetDialog() {
         targetDoc: queryOne("iframe.o_add_snippet_iframe").contentDocument,
         js: false,
     });
-    await waitFor(".o_add_snippet_dialog iframe.show.o_add_snippet_iframe");
+    await waitFor(".o_add_snippet_dialog iframe.show.o_add_snippet_iframe", { timeout: 1000 });
 }
 
 /**

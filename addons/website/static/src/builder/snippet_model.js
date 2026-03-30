@@ -1,6 +1,7 @@
 import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
 import { SnippetModel } from "@html_builder/snippets/snippet_service";
+import { rpc } from "@web/core/network/rpc";
 
 export class WebsiteSnippetModel extends SnippetModel {
     /**
@@ -56,6 +57,10 @@ export class WebsiteSnippetModel extends SnippetModel {
             field: editableParentEl.dataset.oeField,
             resId: editableParentEl.dataset.oeId,
         });
+    }
+
+    fetch(snippetName, context) {
+        return rpc(`/website/snippet/render/${snippetName}`, { context });
     }
 }
 
