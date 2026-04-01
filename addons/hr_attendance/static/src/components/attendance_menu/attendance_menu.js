@@ -32,10 +32,11 @@ export class ActivityMenu extends Component {
         });
         this.cameraCapture = null;
         this.dropdown = useDropdownState();
-        onWillStart(() => {
+        onWillStart(async () => {
             this.lazySession.getValue("attendance_user_data", (employee) => {
                 if (employee) {
                     this.employee = employee;
+                    this.state.attendanceCheckInPermission = employee.has_attendance_check_in_ability;
                     this._searchReadEmployeeFill();
                 }
             });
@@ -54,7 +55,7 @@ export class ActivityMenu extends Component {
         }
 
         this.employeeName = this.employee.name;
-        this.state.isDisplayed = this.employee.display_systray;
+        this.state.isDisplayed = this.state.attendanceCheckInPermission;
         this.state.checkedIn = this.employee.attendance_state === "checked_in";
         this.state.captureCheckInImage =
             this.employee.capture_check_in_image && !this.state.checkedIn;
