@@ -3478,3 +3478,46 @@ class TestStockValuation(TestStockValuationCommon):
         closing = self.branch.with_context(allowed_company_ids=[self.branch.id, self.company.id]).action_close_stock_valuation()
         closing_lines = self.env['account.move'].browse(closing['res_id']).line_ids
         self.assertEqual(closing_lines.move_id.company_id.id, self.branch.id)
+
+    def test_multi_company_valuation(self):
+        self.category_fifo.with_company(self.branch).write({
+            'property_cost_method': 'fifo',
+            'property_valuation': 'real_time',
+        })
+        product = self.env['product.product'].create({
+            'name': 'Lot Valuated FIFO Product',
+            'is_storable': True,
+            'tracking': 'lot',
+            'categ_id': self.category_fifo.id,
+            'lot_valuated': True,
+        })
+        branch_warehouse = self.env['stock.warehouse'].with_company(self.branch).create({
+            'name': 'Branch Warehouse',
+            'code': 'BRW',
+            'company_id': self.branch.id,
+        })
+        branch_stock_location = branch_warehouse.lot_stock_id
+        product.with_company(self.env.company).write({
+            'standard_price': 10,
+        })
+        lot = self.env['stock.lot'].create({
+            'name': 'Lot 1',
+            'product_id': product.id,
+            'lot_valuated': True,
+        })
+        # Create a purchase order from the branch company for something other than 10
+        self._make_in_move(
+            product=product,
+            quantity=1.0,
+            unit_cost=100,
+            location_dest_id=branch_stock_location.id,
+            company=self.branch,
+            lot_ids=lot,
+            create_picking=True,
+        )
+
+        self.assertEqual(lot.with_company(self.branch).standard_price, 100.00)
+        # Simulate being logged in to both companies
+        lot_multi_company = lot.with_context(allowed_company_ids=[self.env.company.id, self.branch.id])
+        # Previously would not be able to find the related move and default the lot price to the standard price
+        self.assertEqual(lot_multi_company.with_company(self.env.company).total_value, 100.00)
