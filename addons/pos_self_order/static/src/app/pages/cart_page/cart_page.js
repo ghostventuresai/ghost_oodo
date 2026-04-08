@@ -11,7 +11,7 @@ import { _t } from "@web/core/l10n/translation";
 import { formatProductName } from "../../utils";
 import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { PillsSelectionPopup } from "@pos_self_order/app/components/pills_selection_popup/pills_selection_popup";
-
+import { ChooseComboPopup } from "@pos_self_order/app/components/choose_combo_popup/choose_combo_popup";
 const { DateTime } = luxon;
 
 export class CartPage extends Component {
@@ -25,6 +25,7 @@ export class CartPage extends Component {
         this.router = useService("router");
         this.state = useState({
             orderNoteValue: "",
+            skipComboSuggestion: false,
         });
 
         this.scrollShadow = useScrollShadow(useRef("scrollContainer"));
@@ -74,6 +75,99 @@ export class CartPage extends Component {
         };
     }
 
+    /**
+     * Applies the selected combo suggestion to the current cart.
+     *
+     * The flow first records which standalone lines must be consumed, then either adds the combo
+     * directly or redirects to the combo builder when an upsell still needs customer input.
+     * Returns true when the current checkout action must stop because the cart changed or the
+     * customer was redirected away from the cart.
+     */
+    async applyBestComboSuggestion(hasAppliedCombo = false) {
+        const bestPotentialCombos = this.selfOrder.comboSuggestion
+            .getPotentialCombos(this.selfOrder.currentOrder)
+            .filter((combo) => combo.totalComboPrice < combo.totalSplitedComboLinePrice);
+
+        if (!bestPotentialCombos.length) {
+            return hasAppliedCombo;
+        }
+        const comboToApply = await makeAwaitable(this.dialog, ChooseComboPopup, {
+            potentialCombos: bestPotentialCombos,
+        });
+        if (!comboToApply) {
+            if (this.selfOrder.pendingComboConversion) {
+                this.selfOrder.pendingComboConversion = null;
+            }
+            this.state.skipComboSuggestion = hasAppliedCombo;
+            return hasAppliedCombo;
+        }
+        if (!comboToApply?.combinations?.length) {
+            this.state.skipComboSuggestion = hasAppliedCombo;
+            return hasAppliedCombo;
+        }
+        const getConcernedLinesQty = (combinations) => {
+            const concernedLinesQty = {};
+            combinations.forEach((items) => {
+                for (const combo of Object.values(items)) {
+                    for (const [uuid, comboLine] of Object.entries(combo)) {
+                        if (!comboLine || typeof comboLine !== "object") {
+                            continue;
+                        }
+                        concernedLinesQty[uuid] = (concernedLinesQty[uuid] || 0) + comboLine.qty;
+                    }
+                }
+            });
+            return concernedLinesQty;
+        };
+
+        // Persist the source-line consumption so both the direct add flow and the combo selection
+        // page can finalize the conversion after the combo parent line is created.
+        this.selfOrder.pendingComboConversion = {
+            concernedLinesQty: getConcernedLinesQty(comboToApply.combinations),
+        };
+
+        const addComboToCart = async (comboValuesByCombination) => {
+            for (const comboValues of comboValuesByCombination) {
+                await this.selfOrder.addToCart(
+                    comboToApply.product.product_tmpl_id,
+                    1,
+                    "",
+                    {},
+                    {},
+                    comboValues
+                );
+            }
+            this.selfOrder.applyPendingComboConversion();
+        };
+
+        if (!comboToApply.upsell) {
+            await addComboToCart(
+                comboToApply.combinations.map((combination) =>
+                    this.selfOrder.comboSuggestion.getComboValuesFromCombination(combination)
+                )
+            );
+            if (bestPotentialCombos.length > 1) {
+                return this.applyBestComboSuggestion(true);
+            }
+            return true;
+        }
+
+        const { show, selectedCombos } = this.selfOrder.showComboSelectionPage(
+            comboToApply.product
+        );
+        if (show) {
+            this.router.navigate(
+                "combo_selection",
+                {
+                    id: comboToApply.product.product_tmpl_id.id,
+                },
+                { redirectPage: "cart" }
+            );
+            return true;
+        }
+        await addComboToCart(comboToApply.combinations.map(() => selectedCombos));
+        return this.applyBestComboSuggestion(true);
+    }
     get optionalProducts() {
         const optionalProducts =
             this.selfOrder.currentOrder.lines.flatMap(
@@ -129,6 +223,13 @@ export class CartPage extends Component {
             this.selfOrder.currentOrder.preset_id?.use_timing;
 
         if (this.selfOrder.rpcLoading || !this.selfOrder.verifyCart()) {
+            return;
+        }
+
+        const skipSuggestion = this.state.skipComboSuggestion;
+        this.state.skipComboSuggestion = false;
+
+        if (!skipSuggestion && (await this.applyBestComboSuggestion())) {
             return;
         }
 
