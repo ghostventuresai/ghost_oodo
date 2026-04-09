@@ -999,9 +999,18 @@ class MrpProduction(models.Model):
     def _onchange_qty_producing(self):
         self._change_producing()
 
+    def _is_single_serial_pre_generation(self):
+        self.ensure_one()
+        return (
+            self.product_tracking == 'serial'
+            and self.product_qty == 1
+            and len(self.lot_producing_ids) == 1
+            and not self.qty_producing
+        )
+
     @api.onchange('lot_producing_ids')
     def _onchange_lot_producing(self):
-        if self._change_producing():
+        if self._is_single_serial_pre_generation() or self._change_producing():
             res = self._can_produce_serial_numbers()
             if res is not True:
                 return res
@@ -1474,6 +1483,12 @@ class MrpProduction(models.Model):
                 continue
 
             new_qty = move.uom_id.round((self.qty_producing - self.qty_produced) * move.unit_factor)
+            if (
+                move.raw_material_production_id
+                and not mark_moves_picked
+                and move.uom_id.compare(move.quantity, new_qty) == 0
+            ):
+                continue
             move._set_quantity_done(new_qty)
             if mark_moves_picked \
                     and move.quantity \
@@ -1570,7 +1585,10 @@ class MrpProduction(models.Model):
 
     def set_qty_producing(self):
         self.ensure_one()
+        if self._is_single_serial_pre_generation():
+            return False
         self._set_qty_producing(False)
+        return True
 
     def action_view_mrp_production_childs(self):
         self.ensure_one()
@@ -1673,8 +1691,6 @@ class MrpProduction(models.Model):
         elif self.product_tracking == 'serial':
             if self.product_qty == 1 and not self.lot_producing_ids:
                 self.lot_producing_ids = [Command.create(self._prepare_stock_lot_values())]
-                self.qty_producing = 1
-                (workorder or self).set_qty_producing()
                 if self.picking_type_id.auto_print_generated_mrp_lot:
                     return self._autoprint_generated_lots(self.lot_producing_ids)
                 return
@@ -1874,8 +1890,7 @@ class MrpProduction(models.Model):
                 elif line := move.bom_line_id:
                     expected_qty = line.uom_id._compute_quantity(
                         line.product_qty * bom_factors[line.bom_id.id], move.uom_id)
-                picked_qty = sum(ml.uom_id._compute_quantity(ml.quantity, move.uom_id, round=False)
-                    for ml in move.move_line_ids)
+                picked_qty = move._get_picked_quantity()
                 if move.uom_id.compare(picked_qty, expected_qty):
                     issues.append((order, move.product_id, move.uom_id, move, picked_qty, expected_qty))
             # Once we've matched every orphaned BoM line we could match with orphaned moves, we consider
@@ -2284,11 +2299,11 @@ class MrpProduction(models.Model):
 
     def button_mark_done(self):
         for production in self:
-            if production.product_tracking not in ['lot', 'serial'] or production.lot_producing_ids:
-                continue
-            if not production.qty_producing:
+            if production.product_tracking in ['lot', 'serial'] and not production.qty_producing:
                 production.qty_producing = production.product_qty - production.qty_produced
                 production.set_qty_producing()
+            if production.product_tracking not in ['lot', 'serial'] or production.lot_producing_ids:
+                continue
             if production.product_tracking == 'lot':
                 production.lot_producing_ids = [Command.create(production._prepare_stock_lot_values())]
             else:
@@ -2898,7 +2913,10 @@ class MrpProduction(models.Model):
                     component=move_line.product_id.name)
                 consumed_sn_ids.append(sml_sn.id)
                 sn_error_msg[sml_sn.id] = message
-                co_prod_move_lines = self.move_raw_ids.move_line_ids
+                # Stock move validation ignores unpicked lines on picked moves.
+                co_prod_move_lines = self.move_raw_ids.move_line_ids.filtered(
+                    lambda ml: ml.picked or not ml.move_id.picked
+                )
                 duplicates = co_prod_move_lines.filtered(lambda ml: ml.quantity and ml.lot_id == sml_sn) - move_line
                 if duplicates:
                     raise UserError(message)
