@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates>
+
+<t t-name="transifex.translate.contribute" t-inherit-mode="extension">
+    <a t-attf-href="#{transifex_url}" title="Contribute" target="_blank"> <i class="fa fa-globe me-1"/><t t-out="label"/></a>
+</t>
+
+</templates>

@@ -35,6 +35,7 @@ class Base(models.AbstractModel):
         """
         translations, context = super().get_field_translations(field_name, langs=langs)
         external_id = self.get_external_id().get(self.id)
+        external_id = "sale_management.prout"
         if not external_id:
             return translations, context
 
