@@ -3,7 +3,7 @@
         resize: none;
 
         &.o_has_product::first-line {
-            font-weight: bold;
+            font-weight: 600;
         }
     }
 
@@ -41,5 +41,13 @@
         .o_external_button {
             visibility: visible;
         }
+    }
+}
+
+.o_has_product {
+    font-style: italic;
+
+    &::first-line {
+        font-style: normal;
     }
 }

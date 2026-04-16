@@ -538,7 +538,6 @@
                    </group>
                 </group>
                 <notebook>
-                    <field name="is_product_mandatory" invisible="1"/>
                     <page string="Order Lines" name="order_lines">
                         <field
                             name="order_line"
@@ -547,7 +546,6 @@
                             readonly="state == 'cancel' or locked"
                             aggregated_fields="price_subtotal,price_total"
                             options="{'hide_composition': True, 'hide_prices': True, 'subsections': True}"
-                            context="{'from_order_line_tab': True}"
                         >
                             <form>
                                 <field name="technical_price_unit" invisible="1"/>
@@ -573,7 +571,7 @@
                                                     'partner_id': parent.partner_id,
                                                 }"
                                                 readonly="not product_updatable"
-                                                required="parent.is_product_mandatory and not display_type and not is_downpayment"
+                                                required="mandatory_product and not display_type and not is_downpayment"
                                                 force_save="1"
                                                 widget="many2one_barcode"
                                             />
@@ -586,9 +584,11 @@
                                                 force_save="1"
                                                 groups="uom.group_uom"
                                                 class="oe_no_button"
+                                                domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids or mandatory_product else []"
                                                 widget="many2one_uom"
                                                 readonly="product_uom_readonly"
-                                                required="not display_type and not is_downpayment"/>
+                                                required="not display_type and not is_downpayment"
+                                            />
                                             <widget name="simple_qty_at_date_widget"/>
                                         </div>
                                         <label for="qty_delivered" string="Delivered" invisible="parent.state != 'sale'"/>
@@ -646,15 +646,30 @@
                                 </div>
                             </form>
                             <list
+                                name="sol_list"
                                 string="Sales Order Lines"
                                 editable="bottom"
                                 limit="200"
                                 decoration-warning="(state in ['draft', 'sent'] and is_product_archived) or sale_line_warn_msg"
                             >
                                 <control>
-                                    <create name="add_product_control" string="Add a product" data-hotkey="shift+p"/>
-                                    <create name="add_section_control" string="Add a section" data-hotkey="shift+h" context="{'default_display_type': 'line_section'}"/>
-                                    <create name="add_note_control" string="Add a note" data-hotkey="shift+n" context="{'default_display_type': 'line_note'}"/>
+                                    <create
+                                        string="Add Line"
+                                        name="add_product_control"
+                                        data-hotkey="shift+p"
+                                    />
+                                    <create
+                                        string="Add Section"
+                                        name="add_section_control"
+                                        data-hotkey="shift+h"
+                                        context="{'default_display_type': 'line_section'}"
+                                    />
+                                    <create
+                                        string="Add Note"
+                                        name="add_note_control"
+                                        data-hotkey="shift+n"
+                                        context="{'default_display_type': 'line_note'}"
+                                    />
                                     <button
                                         string="Catalog"
                                         data-hotkey="shift+k"
@@ -692,67 +707,36 @@
                                 <field
                                     name="product_id"
                                     string="Product Variant"
-                                    column_invisible="not parent.is_product_mandatory"
                                     readonly="not product_updatable"
-                                    required="parent.is_product_mandatory and not display_type and not is_downpayment"
+                                    required="mandatory_product and not display_type and not is_downpayment"
                                     force_save="1"
                                     context="{
                                         'default_lst_price': price_unit,
                                         'default_uom_id': product_uom_id,
                                         'partner_id': parent.partner_id,
                                     }"
-                                    options="{
-                                        'show_label_warning': True
-                                    }"
-                                    widget="sol_product_many2one"/>
-                                <field name="product_template_id"
-                                    string="Product"
-                                    column_invisible="not parent.is_product_mandatory"
-                                    readonly="id and not product_updatable"
-                                    context="{
-                                        'default_list_price': price_unit,
-                                        'default_uom_id': product_uom_id,
-                                        'partner_id': parent.partner_id,
-                                    }"
-                                    options="{
-                                        'show_label_warning': True
-                                    }"
+                                    optional="hide"
                                     widget="sol_product_many2one"
-                                    placeholder="Type to find a product..."/>
-                                <!-- Optional mode: product column is hidden by default, user can enable it -->
+                                />
                                 <field
-                                    name="product_id"
-                                    string="Product Variant"
-                                    column_invisible="parent.is_product_mandatory"
-                                    readonly="not product_updatable"
-                                    required="parent.is_product_mandatory and not display_type and not is_downpayment"
-                                    force_save="1"
-                                    context="{
-                                        'default_lst_price': price_unit,
-                                        'default_uom_id': product_uom_id,
-                                        'partner_id': parent.partner_id,
-                                    }"
-                                    options="{
-                                        'show_label_warning': True
-                                    }"
-                                    optional="hide"
-                                    widget="sol_product_many2one"/>
-                                <field name="product_template_id"
+                                    name="product_template_id"
                                     string="Product"
-                                    column_invisible="parent.is_product_mandatory"
                                     readonly="id and not product_updatable"
+                                    required="mandatory_product and not display_type and not is_downpayment"
                                     context="{
                                         'default_list_price': price_unit,
                                         'default_uom_id': product_uom_id,
                                         'partner_id': parent.partner_id,
                                     }"
-                                    options="{
-                                        'show_label_warning': True
-                                    }"
                                     optional="hide"
                                     widget="sol_product_many2one"
-                                    placeholder="Type to find a product..."/>
-                                <field name="name" widget="sol_label_text" optional="show"/>
+                                    placeholder="Type to find a product..."
+                                />
+                                <field
+                                    name="name"
+                                    widget="sol_label_text"
+                                    context="{'partner_id': parent.partner_id}"
+                                />
                                 <field
                                     name="analytic_distribution"
                                     widget="analytic_distribution"
@@ -797,6 +781,7 @@
                                     force_save="1"
                                     readonly="product_uom_readonly"
                                     required="not display_type and not is_downpayment"
+                                    domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids or mandatory_product else []"
                                     widget="many2one_uom"
                                     groups="uom.group_uom"
                                     options='{"no_open": True, "no_create": True}'
@@ -814,7 +799,9 @@
                                     options="{'no_create': True}"
                                     context="{'active_test': True}"
                                     readonly="qty_invoiced &gt; 0 or is_downpayment"
-                                    optional="show"/>
+                                    width="150px"
+                                    optional="show"
+                                />
                                 <field
                                     name="discount"
                                     string="Disc.%"
@@ -852,9 +839,17 @@
                                 <field name="display_type"/>
                                 <field name="currency_id"/>
                                 <control>
-                                    <create name="add_product_control" string="Add product"/>
-                                    <create name="add_section_control" string="Add section" context="{'default_display_type': 'line_section'}"/>
-                                    <create name="add_note_control" string="Add note" context="{'default_display_type': 'line_note'}"/>
+                                    <create string="Add Line" name="add_product_control"/>
+                                    <create
+                                        string="Add Section"
+                                        name="add_section_control"
+                                        context="{'default_display_type': 'line_section'}"
+                                    />
+                                    <create
+                                        string="Add Note"
+                                        name="add_note_control"
+                                        context="{'default_display_type': 'line_note'}"
+                                    />
                                     <button
                                         string="Catalog"
                                         name="action_add_from_catalog"
@@ -1281,7 +1276,7 @@
         <field name="state">code</field>
         <field name="code">records.action_confirm()</field>
     </record>
-    
+
     <record id="model_sale_order_action_share" model="ir.actions.server">
         <field name="name">Share</field>
         <field name="model_id" ref="sale.model_sale_order"/>

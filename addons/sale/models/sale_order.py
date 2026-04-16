@@ -32,7 +32,7 @@ SALE_ORDER_STATE = [
 
 class SaleOrder(models.Model):
     _name = "sale.order"
-    _explanation = "Represents a customer quotation that can be converted into a sales order. Used to manage pricing, product quantities, and status"
+    _explanation = "Represents a customer quotation that can be converted into a sales order. Used to manage pricing, product quantities, and status"  # noqa: E501
     _inherit = [
         "account.document.import.mixin",
         "mail.activity.mixin",
@@ -470,10 +470,6 @@ class SaleOrder(models.Model):
     analytic_account_id = fields.Many2one(
         string="Analytic Account", comodel_name="account.analytic.account"
     )
-    is_product_mandatory = fields.Boolean(
-        related="company_id.sale_order_mandatory_product",
-        string="Product is mandatory on Sales Orders",
-    )
 
     _date_order_id_idx = models.Index("(date_order desc, id desc)")
 
@@ -907,7 +903,7 @@ class SaleOrder(models.Model):
         :rtype: tuple(float, float)
         """
 
-        def grouping_function(base_line, tax_data):
+        def grouping_function(base_line, tax_data):  # noqa: ARG001
             return base_line["special_type"] not in ("global_discount", "loyalty_discount")
 
         self.ensure_one()
@@ -2401,6 +2397,20 @@ class SaleOrder(models.Model):
         upselling_orders = filtered_self.filtered(lambda so: so.invoice_status == "upselling")
         upselling_orders._create_upsell_activity()
 
+    @api.model
+    def _get_view(self, view_id=None, view_type="form", **options):
+        arch, view = super()._get_view(view_id, view_type, **options)
+        if view_type == "form":
+            for node in arch.xpath("//list[@name='sol_list']//field[@name='product_template_id']"):
+                column_state = (
+                    "show"
+                    if self.env["ir.config_parameter"].sudo().get_bool("sale.mandatory_product")
+                    else "hide"
+                )
+                node.set("optional", column_state)
+
+        return arch, view
+
     # === BUSINESS METHODS ===#
 
     def _create_upsell_activity(self):
@@ -2621,14 +2631,14 @@ class SaleOrder(models.Model):
             res[product.id]["price"] = prices.get(product.id)
         return res
 
-    def _get_product_catalog_product_data(self, product, **kwargs):
+    def _get_product_catalog_product_data(self, product, **kwargs):  # noqa: ARG002
         product_data = super()._get_product_catalog_product_data(product)
         has_warning_group = self.env["res.groups"]._is_feature_enabled("sale.group_warning_sale")
         if product.sale_line_warn_msg and has_warning_group:
             product_data.update(warning=product.sale_line_warn_msg)
         return product_data
 
-    def _get_product_catalog_record_lines(self, product_ids, *, section_id=None, **kwargs):
+    def _get_product_catalog_record_lines(self, product_ids, *, section_id=None, **kwargs):  # noqa: ARG002
         grouped_lines = defaultdict(lambda: self.env["sale.order.line"])
         if section_id is None:
             section_id = (

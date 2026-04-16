@@ -9,10 +9,15 @@ import {
     listSectionAndNoteText,
     sectionAndNoteText,
 } from "../section_and_note_fields_backend/section_and_note_fields_backend";
+import { omit } from "@web/core/utils/objects";
 
 export class AccountLabelTextField extends ListTextField {
     static template = "account.AccountLabelTextField";
     static components = { Many2XAutocomplete };
+    static props = {
+        ...ListTextField.props,
+        context: { type: Object, optional: true },
+    };
 
     setup() {
         super.setup();
@@ -34,7 +39,7 @@ export class AccountLabelTextField extends ListTextField {
         return (text || "").split("\n")[0].trim();
     }
 
-    get productId() {
+    get product() {
         return this.props.record.data.product_id;
     }
 
@@ -53,23 +58,16 @@ export class AccountLabelTextField extends ListTextField {
             fieldString: "Product",
             getDomain: () => this.productDomain,
             placeholder: "",
-            resModel: "product.product",
+            resModel: this.m2XAutoCompleteModel,
             searchLimit: 8,
-            update: async (records) => {
-                const rec = records?.[0];
-                if (!rec) {
-                    return;
-                }
-                await this.props.record.update({ product_id: { id: rec.id } });
-                // useInputField won't auto-sync when dirty (user was typing), force it.
-                const textarea = this.textareaRef.el;
-                if (textarea) {
-                    textarea.value = this.props.record.data[this.props.name] || "";
-                    textarea.focus();
-                }
-            },
+            update: (records) => this.onMany2XUpdate(records),
             value: "",
+            context: this.props.context,
         };
+    }
+
+    get m2XAutoCompleteModel() {
+        return "product.product";
     }
 
     get m2xInput() {
@@ -89,9 +87,31 @@ export class AccountLabelTextField extends ListTextField {
         return true;
     }
 
+    get canEditProduct() {
+        return true;
+    }
+
+    async onMany2XUpdate(records) {
+        const rec = records?.[0];
+        if (!rec) {
+            return;
+        }
+        await this.updateMany2XProduct(rec);
+        // useInputField won't auto-sync when dirty (user was typing), force it.
+        const textarea = this.textareaRef.el;
+        if (textarea) {
+            textarea.value = this.props.record.data[this.props.name] || "";
+            textarea.focus();
+        }
+    }
+
+    async updateMany2XProduct(record) {
+        await this.props.record.update({ product_id: { id: record.id } });
+    }
+
     async onLabelInput() {
         const textarea = this.textareaRef.el;
-        if (!textarea) {
+        if (!textarea || !this.canEditProduct) {
             return;
         }
 
@@ -100,7 +120,7 @@ export class AccountLabelTextField extends ListTextField {
             return;
         }
 
-        if (this.productId) {
+        if (this.product) {
             await this.props.record.update({ product_id: false });
         }
 
@@ -157,11 +177,11 @@ export class AccountLabelTextField extends ListTextField {
     }
 
     async openProduct(newWindow = false) {
-        if (!this.productId) {
+        if (!this.product) {
             return;
         }
-        const action = await this.orm.call("product.product", "get_formview_action", [
-            [this.productId.id],
+        const action = await this.orm.call(this.m2XAutoCompleteModel, "get_record_default_action", [
+            [this.product.id],
         ]);
         await this.action.doAction(action, { newWindow });
     }
@@ -169,6 +189,10 @@ export class AccountLabelTextField extends ListTextField {
 
 export class AccountLabelSectionAndNoteText extends ListSectionAndNoteText {
     static template = "account.AccountLabelSectionAndNoteText";
+    static props = {
+        ...ListSectionAndNoteText.props,
+        context: { type: Object, optional: true },
+    };
 
     get componentToUse() {
         const record = this.props.record;
@@ -177,10 +201,23 @@ export class AccountLabelSectionAndNoteText extends ListSectionAndNoteText {
         }
         return super.componentToUse;
     }
+
+    get componentProps() {
+        if (this.componentToUse === AccountLabelTextField) {
+            return this.props;
+        }
+        return omit(this.props, "context");
+    }
 }
 
-registry.category("fields").add("account_label_text", sectionAndNoteText);
-registry.category("fields").add("list.account_label_text", {
+export const listAccountLabelSectionAndNoteText = {
     ...listSectionAndNoteText,
     component: AccountLabelSectionAndNoteText,
-});
+    extractProps: (staticInfo, dynamicInfo) => ({
+        ...(listSectionAndNoteText.extractProps?.(staticInfo, dynamicInfo) || {}),
+        context: dynamicInfo.context,
+    }),
+};
+
+registry.category("fields").add("account_label_text", sectionAndNoteText);
+registry.category("fields").add("list.account_label_text", listAccountLabelSectionAndNoteText);

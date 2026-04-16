@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<templates xml:space="preserve">
+
+    <t
+        t-name="sale.SaleProductField"
+        t-inherit="account.ProductLabelSectionAndNoteField"
+        t-inherit-mode="primary"
+    >
+        <div name="m2o_product" position="inside">
+            <!-- Show configuration button for custom lines/products -->
+            <button
+                t-if="this.hasConfigurationButton"
+                type="button"
+                t-att-class="{
+                    'd-none': !this.state.showConfigurationButton || this.props.record.isInEdition
+                }"
+                class="btn btn-link text-action p-0 small d-print-none fa fa-pencil"
+                tabindex="-1"
+                draggable="false"
+                t-att-aria-label="this.configurationButtonHelp"
+                t-att-data-tooltip="this.configurationButtonHelp"
+                t-custom-click="(_, isMiddleClick) => this.onEditConfiguration()"
+            />
+        </div>
+
+        <div class="o_field_product_label_section_and_note_cell" position="attributes">
+            <attribute name="t-on-mouseenter">this.onHoverProduct</attribute>
+            <attribute name="t-on-mouseleave">this.onLeaveProduct</attribute>
+        </div>
+    </t>
+
+</templates>
