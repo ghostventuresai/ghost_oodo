@@ -221,7 +221,7 @@ class Base(models.AbstractModel):
             self = self.create(vals)
         if next_id:
             self = self.browse(next_id)
-        return self.with_context(bin_size=True).web_read(specification)
+        return self.web_read(specification)
 
     def web_save_multi(self, vals_list: list[dict], specification: dict[str, dict]) -> list[dict]:
         """
@@ -249,7 +249,7 @@ class Base(models.AbstractModel):
         for record, val in zip(self, vals_list):
             record.write(val)
 
-        return self.with_context(bin_size=True).web_read(specification)
+        return self.web_read(specification)
 
     @api.readonly
     def web_read(self, specification: dict[str, dict]) -> list[dict]:
