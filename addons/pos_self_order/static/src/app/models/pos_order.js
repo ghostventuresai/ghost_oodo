@@ -37,6 +37,24 @@ patch(PosOrder.prototype, {
     get isTakeaway() {
         return this.preset_id?.service_at !== "table" && this.config.use_presets;
     },
+    syncPresetPricelist() {
+        const preset = this.preset_id;
+        if (!preset) {
+            return;
+        }
+        let changed = false;
+        if (!this.pricelist_id && preset.pricelist_id) {
+            this.setPricelist(preset.pricelist_id);
+            changed = true;
+        }
+        if (!this.fiscal_position_id && preset.fiscal_position_id) {
+            this.fiscal_position_id = preset.fiscal_position_id;
+            changed = true;
+        }
+        if (changed) {
+            this.triggerRecomputeAllPrices();
+        }
+    },
     recomputeChanges() {
         const lines = this.lines;
         for (const line of lines) {

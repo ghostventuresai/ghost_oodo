@@ -281,6 +281,7 @@ export class SelfOrder extends Reactive {
         customValues = {},
         comboValues = {}
     ) {
+        this.currentOrder.syncPresetPricelist();
         const product = productTemplate.product_variant_ids[0];
         const values = getOrderLineValues(
             this,
@@ -816,6 +817,9 @@ export class SelfOrder extends Reactive {
                 });
                 openOrder.recomputeChanges();
             }
+            for (const order of this.models["pos.order"].filter((o) => o.state === "draft")) {
+                order.syncPresetPricelist();
+            }
             this.data.debouncedSynchronizeLocalDataInIndexedDB();
         } catch (error) {
             this.handleErrorNotification(
@@ -929,20 +933,26 @@ export class SelfOrder extends Reactive {
         return result;
     }
 
+    getPricelistForOrder(order) {
+        return order?.pricelist_id || order?.preset_id?.pricelist_id || this.config.pricelist_id;
+    }
+
+    getFiscalPositionForOrder(order) {
+        return order?.fiscal_position_id || order?.preset_id?.fiscal_position_id || false;
+    }
+
     getProductPriceInfo(productTemplate, product) {
-        const pricelist = this.currentOrder.preset_id?.pricelist_id || this.config.pricelist_id;
-        const price = productTemplate.getPrice(pricelist, 1, 0, false, product);
-
-        if (!product) {
-            product = productTemplate;
-        }
-
-        // Taxes computation.
         const order = this.currentOrder;
-        const taxesData = product.getTaxDetails({
+        const pricelist = this.getPricelistForOrder(order);
+        const productForPricing =
+            product || productTemplate.product_variant_ids?.[0] || productTemplate;
+        const price = productTemplate.getPrice(pricelist, 1, 0, false, productForPricing);
+
+        const fiscalPosition = this.getFiscalPositionForOrder(order);
+        const taxesData = productForPricing.getTaxDetails({
             overridedValues: {
                 price,
-                fiscalPosition: order?.fiscal_position_id || false,
+                fiscalPosition,
             },
         });
         return { pricelist_price: price, ...taxesData };
