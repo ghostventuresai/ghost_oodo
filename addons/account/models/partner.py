@@ -16,9 +16,13 @@ from odoo.addons.account.models.account_move import BYPASS_LOCK_CHECK
 from odoo.addons.account.tools.partner_identifiers import (
     get_additional_identifiers_metadata_of_country,
     get_deduced_identifiers,
+    get_identifier_label,
     get_identifier_metadata,
     get_tin_metadata_of_country,
+    is_company_identifier,
     is_identifier_void,
+    is_individual_identifier,
+    is_international_identifier,
     validate_identifier,
     validation_error_message,
 )
@@ -655,6 +659,28 @@ class ResPartner(models.Model):
                 if not result['valid']:
                     raise ValidationError(validation_error_message(self.env, key, result['example']))
 
+    @api.constrains('additional_identifiers', 'vat')
+    def _check_identifier_combination(self):
+        """Check to ensure a partner cannot have an individual identifier (a citizen number)
+        together with a company identifier (a tax number or an enterprise number) at the same time.
+        """
+        for partner in self:
+            identifiers = partner.additional_identifiers or {}
+            individual = next((key for key in identifiers if is_individual_identifier(key)), None)
+            if not individual:
+                continue
+            company = next((key for key in identifiers if is_company_identifier(key)), None)
+            if not company and partner.vat and not is_identifier_void(partner.vat):
+                # The country tax number stored on `vat` is itself a company identifier.
+                company = get_tin_metadata_of_country(partner.country_code).get('key', 'TIN')
+            if company:
+                raise ValidationError(_(
+                    "A partner cannot have both an individual identifier (%(individual)s) and a"
+                    " company identifier (%(company)s).",
+                    individual=str(get_identifier_label(individual, partner.country_code) or individual),
+                    company=str(get_identifier_label(company, partner.country_code) or company),
+                ))
+
     def _compute_bank_count(self):
         bank_data = self.env['res.partner.bank']._read_group([('partner_id', 'in', self.ids)], ['partner_id'], ['__count'])
         mapped_data = {partner.id: count for partner, count in bank_data}
@@ -946,6 +972,87 @@ class ResPartner(models.Model):
         """Convenience getter for an entry of the JSON."""
         self.ensure_one()
         return (self.additional_identifiers or {}).get(identifier_type)
+
+    def _get_mapped_additional_identifier_data(self, identifier_types):
+        """Return (identifier_type, value) for the first key in `identifier_types`
+        that the partner has set on `additional_identifiers`, else (None, None).
+
+        Used by LATAM EDI/report code that iterates a country-specific catalog
+        (AFIP A4, SUNAT 06, DGI) and needs to know both which identifier the
+        partner carries and its value. Tolerates an empty recordset (returns
+        `(None, None)`).
+        """
+        if not self:
+            return (None, None)
+        self.ensure_one()
+        for identifier_type in identifier_types:
+            if value := self._get_additional_identifier(identifier_type):
+                return (identifier_type, value)
+        return (None, None)
+
+    def _get_foreign_additional_identifier_data(self):
+        """Return (identifier_type, value) of the first additional identifier that belongs to a
+        country other than the company's own — i.e. a foreign identification document, from the
+        perspective of the company issuing the document.
+
+        International identifiers (passport) aren't considered foreign in terms of EDI codes.
+        """
+        if not self:
+            return (None, None)
+        self.ensure_one()
+        company_country_code = self.env.company.country_code
+        if not company_country_code:
+            return (None, None)
+        for key, value in (self.additional_identifiers or {}).items():
+            if not value or is_international_identifier(key):
+                continue
+            if company_country_code not in get_identifier_metadata(key).get('countries'):
+                return (key, value)
+        return (None, None)
+
+    def _get_additional_identifier_number(self, identifier_types, fallback_vat=True):
+        """Return the partner's reportable identification number.
+
+        Two precedence models are supported, picked by `fallback_vat`:
+
+        - ``fallback_vat=True`` (default, AR/PE/UY): the first match found among
+          ``identifier_types`` in ``additional_identifiers`` wins; ``vat`` is
+          the fallback. Used by countries with a multi-entry EDI catalog (AFIP
+          A4, SUNAT 06, DGI) where any explicitly typed identifier overrides
+          the default vat.
+        - ``fallback_vat=False`` (EC/BR): ``vat`` is primary; ``identifier_types``
+          are fallbacks for partners without a vat. Used by countries with a
+          single canonical tax id and a small set of vat-less fallbacks.
+
+        An identifier from another country (a foreign id) is used when no domestic
+        identifier matches. Returns ``''`` when nothing is set or on an empty recordset.
+        """
+        _identifier_type, value = self._get_mapped_additional_identifier_data(identifier_types)
+        if not value:
+            _foreign_type, value = self._get_foreign_additional_identifier_data()
+        if fallback_vat:
+            return value or self.vat or ''
+        return self.vat or value or ''
+
+    def _get_additional_identifier_label(self, identifier_types, domestic_country=None, domestic_label='', foreign_fallback_key=None):
+        """Return the label of the partner's primary additional identification.
+
+        A typed identifier from another country (a foreign id) is reported under its own
+        label; `foreign_fallback_key` is the label used for a foreign partner identified
+        only by a `vat`.
+        """
+        identifier_type, _value = self._get_mapped_additional_identifier_data(identifier_types)
+        if identifier_type:
+            return str(get_identifier_label(identifier_type, self.country_code) or '')
+        foreign_type, _foreign_value = self._get_foreign_additional_identifier_data()
+        if foreign_type:
+            return str(get_identifier_label(foreign_type, self.country_code) or '')
+        if self.vat:
+            if domestic_country and self.country_code == domestic_country:
+                return domestic_label
+            if foreign_fallback_key:
+                return str(get_identifier_label(foreign_fallback_key, self.country_code) or '')
+        return ''
 
     def _set_additional_identifier(self, identifier_type, value):
         """ Write helper for adding identifier in the JSON.

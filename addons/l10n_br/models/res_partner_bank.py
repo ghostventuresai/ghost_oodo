@@ -1,6 +1,8 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 import re
 
+from stdnum.br import cpf as br_cpf
+
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 from odoo.tools import float_repr
@@ -40,7 +42,9 @@ class ResPartnerBank(models.Model):
                 raise ValidationError(_("%s is not a valid email.", value))
 
             if bank.proxy_type == "br_cpf_cnpj" and (
-                not value or not self.partner_id.check_vat_br(value) or any(not char.isdecimal() for char in value)
+                not value
+                or not (br_cpf.is_valid(value) or self.partner_id.check_vat_br(value))
+                or any(not char.isdecimal() for char in value)
             ):
                 raise ValidationError(_("%s is not a valid CPF or CNPJ (don't include periods or dashes).", value))
 
