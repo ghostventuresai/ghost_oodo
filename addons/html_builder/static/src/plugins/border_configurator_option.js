@@ -1,5 +1,17 @@
 import { BaseOptionComponent } from "@html_builder/core/base_option_component";
 import { useDomState } from "@html_builder/core/utils";
+import { onMounted } from "@odoo/owl";
+import { useDropdownState } from "@web/core/dropdown/dropdown_hooks";
+import { useRef } from "@web/owl2/utils";
+
+// Ask PO for correct values
+const ROUND_CORNER_SIZES = [
+    { value: 12, label: "Card" },
+    { value: 100, label: "Pill" },
+    { value: 8, label: "Large" },
+    { value: 6, label: "Normal" },
+    { value: 4, label: "Tiny" },
+];
 
 export class BorderConfigurator extends BaseOptionComponent {
     static template = "html_builder.BorderConfiguratorOption";
@@ -23,6 +35,17 @@ export class BorderConfigurator extends BaseOptionComponent {
         this.state = useDomState((editingElement) => ({
             hasBorder: this.hasBorder(editingElement),
         }));
+        this.roundCornerSizes = ROUND_CORNER_SIZES;
+        this.dropdownState = useDropdownState();
+        this.inputRef = useRef("inputRef");
+
+        onMounted(() => {
+            this.inputRef.el?.addEventListener("click", () => {
+                if (!this.dropdownState.isOpen) {
+                    this.dropdownState.open();
+                }
+            });
+        });
     }
     getStyleActionParam(param) {
         const property = `border-${this.props.direction ? this.props.direction + "-" : ""}${param}`;
