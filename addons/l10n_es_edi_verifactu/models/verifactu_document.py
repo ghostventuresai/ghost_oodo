@@ -575,15 +575,24 @@ class L10nEsEdiVerifactuDocument(models.Model):
                 }
             }
             return render_vals
-
-        render_vals = {
-            'NombreRazonEmisor': company_values['NombreRazon'],
-            'IDFactura': {
-                'IDEmisorFactura': company_values['NIF'],
-                'NumSerieFactura': vals['name'],
-                'FechaExpedicionFactura': invoice_date,
+        if vals['record'].journal_id.is_self_billing:
+            render_vals = {
+                'NombreRazonEmisor': vals['record'].partner_id.name,
+                'IDFactura': {
+                    'IDEmisorFactura': vals['record'].partner_id.vat,
+                    'NumSerieFactura': vals['name'],
+                    'FechaExpedicionFactura': invoice_date,
+                }
             }
-        }
+        else:
+            render_vals = {
+                'NombreRazonEmisor': company_values['NombreRazon'],
+                'IDFactura': {
+                    'IDEmisorFactura': company_values['NIF'],
+                    'NumSerieFactura': vals['name'],
+                    'FechaExpedicionFactura': invoice_date,
+                }
+            }
 
         rectified_document = vals['refunded_document'] or vals['substituted_document']
         if vals['verifactu_move_type'] == 'invoice':
@@ -611,9 +620,18 @@ class L10nEsEdiVerifactuDocument(models.Model):
         # Si TipoFactura es F1 o F3 o R1 o R2 o R3 o R4 el bloque Destinatarios tiene que estar cumplimentado.
 
         if not vals['is_simplified']:
-            render_vals['Destinatarios'] = {
-                'IDDestinatario': [vals['partner']._l10n_es_edi_verifactu_get_values()]
-            }
+            if not vals['record'].journal_id.is_self_billing:
+                render_vals['Destinatarios'] = {
+                    'IDDestinatario': [vals['partner']._l10n_es_edi_verifactu_get_values()]
+                }
+            else:
+                render_vals['EmitidaPorTerceroODestinatario'] = 'D'
+                render_vals['Destinatarios'] = {
+                    'IDDestinatario': {
+                        'NIF': company_values['NIF'],
+                        'NombreRazon': company_values['NombreRazon']
+                    }
+                }
 
         render_vals.update({
             'TipoFactura': tipo_factura,
@@ -1184,8 +1202,12 @@ class L10nEsEdiVerifactuDocument(models.Model):
         batch_dict = {
           "Cabecera": {
               "ObligadoEmision": {
-                  "NombreRazon": company_values['NombreRazon'],
-                  "NIF": company_values['NIF'],
+                  "NombreRazon": company_values['NombreRazon'] if document_dict_list[0]['RegistroAlta'][
+                                                                      'EmitidaPorTerceroODestinatario'] != 'D' else
+                  document_dict_list[0]['RegistroAlta']['NombreRazonEmisor'],
+                  "NIF": company_values['NIF'] if document_dict_list[0]['RegistroAlta'][
+                                                                      'EmitidaPorTerceroODestinatario'] != 'D' else
+                  document_dict_list[0]['RegistroAlta']['IDFactura']['IDEmisorFactura'],
               },
               "RemisionVoluntaria": {
                   "Incidencia": 'S' if incident else 'N',
