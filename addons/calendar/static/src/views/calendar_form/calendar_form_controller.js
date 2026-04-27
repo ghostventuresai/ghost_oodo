@@ -41,4 +41,32 @@ export class CalendarFormController extends FormController {
             nextAction: { type: "ir.actions.act_url", target: "self", url: "/odoo/calendar" },
         });
     }
+
+    /**
+     * This method is meant to be overridden.
+     */
+    getInvitedAttendees(record, changes) {
+        return (changes.partner_ids ?? []).reduce((acc, partner) => {
+            if (partner[0] === 4) {
+                acc.push(partner[1]);
+            }
+            return acc;
+        }, []);
+    }
+
+    /**
+     * @override
+     */
+    async onRecordSaved(record, changes) {
+        await super.onRecordSaved(...arguments);
+        if (record.data.start >= luxon.DateTime.now()) {
+            const invitedAttendees = this.getInvitedAttendees(record, changes);
+            if (invitedAttendees.length > 0) {
+                const actionOpenInviteWizard = await this.orm.call("calendar.event", "action_open_invite_wizard", [record.resId, invitedAttendees]);
+                if (actionOpenInviteWizard && actionOpenInviteWizard.type) {
+                    this.actionService.doAction(actionOpenInviteWizard);
+                }
+            }
+        }
+    }
 }
