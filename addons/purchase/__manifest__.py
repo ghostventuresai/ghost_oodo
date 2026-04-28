@@ -35,6 +35,7 @@
     ],
     'demo': [
         'data/purchase_demo.xml',
+        'data/purchase_bill_match_demo.xml',
     ],
     'application': True,
     'assets': {

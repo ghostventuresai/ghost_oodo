@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- ============================================================
+             Products  (service type → purchase_method='purchase',
+             so qty_to_invoice > 0 as soon as PO is confirmed)
+             product.product records so ref() returns the variant ID
+             ============================================================ -->
+
+        <record id="bm_prod_consulting" model="product.product">
+            <field name="name">IT Consulting</field>
+            <field name="type">service</field>
+            <field name="uom_id" ref="uom.product_uom_hour"/>
+            <field name="standard_price">120.0</field>
+            <field name="list_price">150.0</field>
+        </record>
+
+        <record id="bm_prod_installation" model="product.product">
+            <field name="name">On-site Installation</field>
+            <field name="type">service</field>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="standard_price">180.0</field>
+            <field name="list_price">200.0</field>
+        </record>
+
+        <record id="bm_prod_maintenance" model="product.product">
+            <field name="name">Annual Maintenance Contract</field>
+            <field name="type">service</field>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="standard_price">750.0</field>
+            <field name="list_price">800.0</field>
+        </record>
+
+        <record id="bm_prod_training" model="product.product">
+            <field name="name">Training Session</field>
+            <field name="type">service</field>
+            <field name="uom_id" ref="uom.product_uom_day"/>
+            <field name="standard_price">450.0</field>
+            <field name="list_price">500.0</field>
+        </record>
+
+        <record id="bm_prod_support" model="product.product">
+            <field name="name">Support Contract</field>
+            <field name="type">service</field>
+            <field name="uom_id" ref="uom.product_uom_day"/>
+            <field name="standard_price">280.0</field>
+            <field name="list_price">300.0</field>
+        </record>
+
+        <record id="bm_prod_audit" model="product.product">
+            <field name="name">Security Audit</field>
+            <field name="type">service</field>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="standard_price">1400.0</field>
+            <field name="list_price">1500.0</field>
+        </record>
+
+        <!-- ============================================================
+             10 confirmed Purchase Orders — all from Azure Interior
+             ============================================================ -->
+
+        <!-- PO1 · 3 months ago · Consulting + Installation -->
+        <record id="po_bm_1" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="partner_ref">AZ-SO-2024-0031</field>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(months=3)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(months=3)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_consulting'),
+                    'name': 'IT Consulting',
+                    'price_unit': 150.0,
+                    'product_qty': 40.0,
+                    'uom_id': ref('uom.product_uom_hour'),
+                    'date_planned': (DateTime.today() - relativedelta(months=3)).strftime('%Y-%m-%d'),
+                }),
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_installation'),
+                    'name': 'On-site Installation',
+                    'price_unit': 200.0,
+                    'product_qty': 3.0,
+                    'uom_id': ref('uom.product_uom_unit'),
+                    'date_planned': (DateTime.today() - relativedelta(months=3)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- PO2 · 3 months ago · Maintenance only -->
+        <record id="po_bm_2" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="partner_ref">AZ-SO-2024-0032</field>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(months=3)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(months=3)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_maintenance'),
+                    'name': 'Annual Maintenance Contract',
+                    'price_unit': 800.0,
+                    'product_qty': 2.0,
+                    'uom_id': ref('uom.product_uom_unit'),
+                    'date_planned': (DateTime.today() - relativedelta(months=3)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- PO3 · 2.5 months ago · Training + Support -->
+        <record id="po_bm_3" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(days=75)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(days=75)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_training'),
+                    'name': 'Training Session',
+                    'price_unit': 500.0,
+                    'product_qty': 5.0,
+                    'uom_id': ref('uom.product_uom_day'),
+                    'date_planned': (DateTime.today() - relativedelta(days=75)).strftime('%Y-%m-%d'),
+                }),
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_support'),
+                    'name': 'Support Contract',
+                    'price_unit': 300.0,
+                    'product_qty': 12.0,
+                    'uom_id': ref('uom.product_uom_day'),
+                    'date_planned': (DateTime.today() - relativedelta(days=75)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- PO4 · 2 months ago · Consulting only -->
+        <record id="po_bm_4" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="partner_ref">AZ-SO-2024-0047</field>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(months=2)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(months=2)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_consulting'),
+                    'name': 'IT Consulting',
+                    'price_unit': 150.0,
+                    'product_qty': 20.0,
+                    'uom_id': ref('uom.product_uom_hour'),
+                    'date_planned': (DateTime.today() - relativedelta(months=2)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- PO5 · 2 months ago · Audit -->
+        <record id="po_bm_5" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="partner_ref">AZ-SO-2024-0048</field>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(months=2)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(months=2)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_audit'),
+                    'name': 'Security Audit',
+                    'price_unit': 1500.0,
+                    'product_qty': 1.0,
+                    'uom_id': ref('uom.product_uom_unit'),
+                    'date_planned': (DateTime.today() - relativedelta(months=2)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- PO6 · 6 weeks ago · Installation + Maintenance -->
+        <record id="po_bm_6" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="partner_ref">AZ-SO-2024-0063</field>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(weeks=6)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(weeks=6)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_installation'),
+                    'name': 'On-site Installation',
+                    'price_unit': 200.0,
+                    'product_qty': 5.0,
+                    'uom_id': ref('uom.product_uom_unit'),
+                    'date_planned': (DateTime.today() - relativedelta(weeks=6)).strftime('%Y-%m-%d'),
+                }),
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_maintenance'),
+                    'name': 'Annual Maintenance Contract',
+                    'price_unit': 800.0,
+                    'product_qty': 1.0,
+                    'uom_id': ref('uom.product_uom_unit'),
+                    'date_planned': (DateTime.today() - relativedelta(weeks=6)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- PO7 · 6 weeks ago · Training -->
+        <record id="po_bm_7" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(weeks=6)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(weeks=6)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_training'),
+                    'name': 'Training Session',
+                    'price_unit': 500.0,
+                    'product_qty': 2.0,
+                    'uom_id': ref('uom.product_uom_day'),
+                    'date_planned': (DateTime.today() - relativedelta(weeks=6)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- PO8 · 1 month ago · Consulting + Support -->
+        <record id="po_bm_8" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="partner_ref">AZ-SO-2024-0071</field>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(months=1)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(months=1)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_consulting'),
+                    'name': 'IT Consulting',
+                    'price_unit': 150.0,
+                    'product_qty': 30.0,
+                    'uom_id': ref('uom.product_uom_hour'),
+                    'date_planned': (DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d'),
+                }),
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_support'),
+                    'name': 'Support Contract',
+                    'price_unit': 300.0,
+                    'product_qty': 6.0,
+                    'uom_id': ref('uom.product_uom_day'),
+                    'date_planned': (DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- PO9 · 1 month ago · Audit x2 -->
+        <record id="po_bm_9" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(months=1)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(months=1)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_audit'),
+                    'name': 'Security Audit',
+                    'price_unit': 1500.0,
+                    'product_qty': 2.0,
+                    'uom_id': ref('uom.product_uom_unit'),
+                    'date_planned': (DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- PO10 · 2 weeks ago · Installation + Training -->
+        <record id="po_bm_10" model="purchase.order">
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="partner_ref">AZ-SO-2025-0008</field>
+            <field name="state">purchase</field>
+            <field name="date_order" eval="DateTime.today() - relativedelta(weeks=2)"/>
+            <field name="date_approve" eval="DateTime.today() - relativedelta(weeks=2)"/>
+            <field name="order_line" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_installation'),
+                    'name': 'On-site Installation',
+                    'price_unit': 200.0,
+                    'product_qty': 2.0,
+                    'uom_id': ref('uom.product_uom_unit'),
+                    'date_planned': (DateTime.today() - relativedelta(weeks=2)).strftime('%Y-%m-%d'),
+                }),
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_training'),
+                    'name': 'Training Session',
+                    'price_unit': 500.0,
+                    'product_qty': 3.0,
+                    'uom_id': ref('uom.product_uom_day'),
+                    'date_planned': (DateTime.today() - relativedelta(weeks=2)).strftime('%Y-%m-%d'),
+                }),
+            ]"/>
+        </record>
+
+        <!-- ============================================================
+             Unmatched vendor bills (no purchase_line_id)
+             Scenarios:
+               Bill1 — partial: 30h Consulting (PO1 has 40h)
+               Bill2 — groups PO2+PO3: Maintenance x2, Training x5, Support x12
+               Bill3 — exact match: Consulting 20h = PO4
+               Bill4 — exact match: Audit x1 = PO5
+               Bill5 — partial multi: Installation x3 out of PO6's x5
+               Bill6 — posted: Consulting 30h + Support 6d (mirrors PO8)
+             ============================================================ -->
+
+        <!-- Bill1 · Partial bill for PO1 (30h/40h consulting) -->
+        <record id="bill_bm_1" model="account.move">
+            <field name="move_type">in_invoice</field>
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="ref">AZ-INV-2024-0112</field>
+            <field name="invoice_date" eval="(DateTime.today() - relativedelta(months=2)).strftime('%Y-%m-%d')"/>
+            <field name="invoice_line_ids" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_consulting'),
+                    'name': 'IT Consulting',
+                    'quantity': 30.0,
+                    'price_unit': 150.0,
+                }),
+            ]"/>
+        </record>
+
+        <!-- Bill2 · Groups PO2 + PO3 into a single invoice -->
+        <record id="bill_bm_2" model="account.move">
+            <field name="move_type">in_invoice</field>
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="ref">AZ-INV-2024-0113</field>
+            <field name="invoice_date" eval="(DateTime.today() - relativedelta(months=2)).strftime('%Y-%m-%d')"/>
+            <field name="invoice_line_ids" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_maintenance'),
+                    'name': 'Annual Maintenance Contract',
+                    'quantity': 2.0,
+                    'price_unit': 800.0,
+                }),
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_training'),
+                    'name': 'Training Session',
+                    'quantity': 5.0,
+                    'price_unit': 500.0,
+                }),
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_support'),
+                    'name': 'Support Contract',
+                    'quantity': 12.0,
+                    'price_unit': 300.0,
+                }),
+            ]"/>
+        </record>
+
+        <!-- Bill3 · Exact match for PO4 -->
+        <record id="bill_bm_3" model="account.move">
+            <field name="move_type">in_invoice</field>
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="ref">AZ-INV-2024-0127</field>
+            <field name="invoice_date" eval="(DateTime.today() - relativedelta(weeks=6)).strftime('%Y-%m-%d')"/>
+            <field name="invoice_line_ids" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_consulting'),
+                    'name': 'IT Consulting',
+                    'quantity': 20.0,
+                    'price_unit': 150.0,
+                }),
+            ]"/>
+        </record>
+
+        <!-- Bill4 · Exact match for PO5 -->
+        <record id="bill_bm_4" model="account.move">
+            <field name="move_type">in_invoice</field>
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="ref">AZ-INV-2024-0128</field>
+            <field name="invoice_date" eval="(DateTime.today() - relativedelta(weeks=6)).strftime('%Y-%m-%d')"/>
+            <field name="invoice_line_ids" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_audit'),
+                    'name': 'Security Audit',
+                    'quantity': 1.0,
+                    'price_unit': 1500.0,
+                }),
+            ]"/>
+        </record>
+
+        <!-- Bill5 · Partial coverage of PO6 (3 installations out of 5) -->
+        <record id="bill_bm_5" model="account.move">
+            <field name="move_type">in_invoice</field>
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="ref">AZ-INV-2024-0141</field>
+            <field name="invoice_date" eval="(DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d')"/>
+            <field name="invoice_line_ids" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_installation'),
+                    'name': 'On-site Installation',
+                    'quantity': 3.0,
+                    'price_unit': 200.0,
+                }),
+            ]"/>
+        </record>
+
+        <!-- Bill6 · Posted bill mirroring PO8 (Consulting + Support) -->
+        <record id="bill_bm_6" model="account.move">
+            <field name="move_type">in_invoice</field>
+            <field name="partner_id" ref="base.res_partner_1"/>
+            <field name="ref">AZ-INV-2025-0019</field>
+            <field name="invoice_date" eval="(DateTime.today() - relativedelta(weeks=2)).strftime('%Y-%m-%d')"/>
+            <field name="invoice_line_ids" eval="[
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_consulting'),
+                    'name': 'IT Consulting',
+                    'quantity': 30.0,
+                    'price_unit': 150.0,
+                }),
+                (0, 0, {
+                    'product_id': ref('purchase.bm_prod_support'),
+                    'name': 'Support Contract',
+                    'quantity': 6.0,
+                    'price_unit': 300.0,
+                }),
+            ]"/>
+        </record>
+        <function model="account.move" name="action_post">
+            <value eval="[ref('purchase.bill_bm_6')]"/>
+        </function>
+
+    </data>
+</odoo>
