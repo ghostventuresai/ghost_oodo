@@ -77,6 +77,7 @@ class HrAttendance(models.Model):
                                            ('auto_check_out', 'Automatic Check-Out')],
                                 readonly=True,
                                 default='manual')
+<<<<<<< 616e82d7b3a53b1facf481e783baed3e99393d3c
     expected_hours = fields.Float(string="Theoretical Hours", compute="_compute_expected_hours", store=True, aggregator="sum")
     device_tracking_enabled = fields.Boolean(related="employee_id.company_id.attendance_device_tracking")
     linked_overtime_ids = fields.Many2many('hr.attendance.overtime.line', compute='_compute_linked_overtime_ids', readonly=False)
@@ -89,6 +90,11 @@ class HrAttendance(models.Model):
                 continue
             tz = timezone(attendance.employee_id._get_tz())
             attendance.date = utc.localize(attendance.check_in).astimezone(tz).date()
+||||||| 2b346227474fb35cb1116c3a6e1bbb041e7c24da
+    expected_hours = fields.Float(compute="_compute_expected_hours", store=True, aggregator="sum")
+=======
+    expected_hours = fields.Float(string="Regular Hours", compute="_compute_expected_hours", store=True, aggregator="sum")
+>>>>>>> ddb7050ea5787c1289bacb7051ae84d0122f8ca7
 
     @api.depends("worked_hours", "overtime_hours")
     def _compute_expected_hours(self):
