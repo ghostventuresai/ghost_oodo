@@ -38,12 +38,28 @@ export class SyntaxHighlightingPlugin extends Plugin {
 
         /** Handlers */
         on_will_mount_component_handlers: this.setupNewCodeBlock.bind(this),
+<<<<<<< 62ccd6943bacf22dd013da88982a473a281b005b
         on_history_commit_undone_handlers: () => this.addCodeBlocks(this.editable, true),
         on_history_commit_redone_handlers: () => this.addCodeBlocks(this.editable, true),
         on_will_set_tag_handlers: (el, newTagName, cursors) => {
             if (newTagName.toLowerCase() === "pre") {
+||||||| e99fb0a8747df130a5ae502e3ad18106361e2364
+        on_undone_handlers: () => this.addCodeBlocks(this.editable, true),
+        on_redone_handlers: () => this.addCodeBlocks(this.editable, true),
+        on_will_set_tag_handlers: (el, newTagName, cursors) => {
+            if (newTagName.toLowerCase() === "pre") {
+=======
+        on_undone_handlers: () => this.addCodeBlocks(this.editable, true),
+        on_redone_handlers: () => this.addCodeBlocks(this.editable, true),
+        on_will_set_tag_handlers: (params) => {
+            const { block, tagName, cursors } = params;
+            if (tagName.toLowerCase() === "pre") {
+>>>>>>> 7b0488bec87afc27928000ac7cff117822989409
                 // Remove invisible whitespace that would become visible in a `<pre>` element.
-                removeInvisibleWhitespace(el, cursors);
+                removeInvisibleWhitespace(params.block, cursors);
+            }
+            if (block.nodeName === "TEXTAREA" && block.classList.contains("o_prism_source")) {
+                params.block = this.convertToParagraph(block);
             }
         },
 
@@ -185,6 +201,7 @@ export class SyntaxHighlightingPlugin extends Plugin {
             Object.assign(props, {
                 onTextareaFocus: () => this.dependencies.selection.stageFocus(),
                 convertToParagraph: ({ target }) => {
+<<<<<<< 62ccd6943bacf22dd013da88982a473a281b005b
                     this.dependencies.selection.stageSelection();
                     const component = target.closest(`[data-embedded='${name}']`);
                     const embeddedProps = getEmbeddedProps(component);
@@ -195,10 +212,38 @@ export class SyntaxHighlightingPlugin extends Plugin {
                     newlinesToLineBreaks(baseContainer);
                     this.dependencies.selection.setCursorStart(baseContainer);
                     this.dependencies.history.commit();
+||||||| e99fb0a8747df130a5ae502e3ad18106361e2364
+                    this.dependencies.history.stageSelection();
+                    const component = target.closest(`[data-embedded='${name}']`);
+                    const embeddedProps = getEmbeddedProps(component);
+                    const baseContainer = this.dependencies.baseContainer.createBaseContainer({
+                        children: [this.document.createTextNode(embeddedProps.value)],
+                    });
+                    component.replaceWith(baseContainer);
+                    newlinesToLineBreaks(baseContainer);
+                    this.dependencies.selection.setCursorStart(baseContainer);
+                    this.dependencies.history.addStep();
+=======
+                    this.convertToParagraph(target);
+                    this.dependencies.history.addStep();
+>>>>>>> 7b0488bec87afc27928000ac7cff117822989409
                 },
                 setSelection: (selection) => this.dependencies.selection.setSelection(selection),
             });
             props.host.removeAttribute("data-syntax-highlighting-autofocus");
         }
+    }
+
+    convertToParagraph(target) {
+        this.dependencies.history.stageSelection();
+        const component = target.closest(`[data-embedded]`);
+        const embeddedProps = getEmbeddedProps(component);
+        const baseContainer = this.dependencies.baseContainer.createBaseContainer({
+            children: [this.document.createTextNode(embeddedProps.value)],
+        });
+        component.replaceWith(baseContainer);
+        newlinesToLineBreaks(baseContainer);
+        this.dependencies.selection.setCursorStart(baseContainer);
+        return baseContainer;
     }
 }
