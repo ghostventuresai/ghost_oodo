@@ -766,6 +766,17 @@ class MrpBomLine(models.Model):
                 values['uom_id'] = self.env['product.product'].browse(values['product_id']).uom_id.id
         return super(MrpBomLine, self).create(vals_list)
 
+    @api.constrains('bom_product_template_attribute_value_ids')
+    def _check_bom_product_template_attribute_value_ids(self):
+        errors = dict()
+        for record in self:
+            invalid_variants = [v.name for v in record.bom_product_template_attribute_value_ids if v not in record.possible_bom_product_template_attribute_value_ids]
+            if invalid_variants:
+                errors.setdefault(record.bom_product_tmpl_id.name, set()).update(invalid_variants)
+        if errors:
+            error_lines = '\n\t'.join((p + ': ' + ', '.join(v) for p, v in errors.items()))
+            raise ValidationError(_('Some product have invalid variants.\n\t%s', error_lines))
+
     def write(self, vals):
         res = super().write(vals)
         if 'product_id' in vals:
