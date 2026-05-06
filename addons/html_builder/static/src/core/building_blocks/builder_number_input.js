@@ -26,12 +26,14 @@ export class BuilderNumberInput extends Component {
         max: { type: Number, optional: true },
         composable: { type: Boolean, optional: true },
         applyWithUnit: { type: Boolean, optional: true },
+        greyedOut: { type: Boolean, optional: true },
     };
     static components = { BuilderComponent, BuilderNumberInputBase };
     static defaultProps = {
         composable: false,
         applyWithUnit: true,
         default: 0,
+        greyedOut: false,
     };
 
     setup() {

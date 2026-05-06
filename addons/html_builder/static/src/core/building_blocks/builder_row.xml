@@ -9,6 +9,7 @@
             t-custom-ref="root"
             t-att-data-label="this.props.label"
             t-att-data-disabled="this.props.disabled"
+            t-att-data-greyed-out="this.props.greyedOut"
             t-att-aria-disabled="this.props.disabled ? 'true' : undefined"
             >
 

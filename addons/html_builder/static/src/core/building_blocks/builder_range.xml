@@ -12,7 +12,8 @@
             t-att-data-style-action="this.info.styleAction"
             t-att-data-style-action-value="this.info.styleActionValue"
             t-att-data-attribute-action="this.info.attributeAction"
-            t-att-data-attribute-action-value="this.info.attributeActionValue">
+            t-att-data-attribute-action-value="this.info.attributeActionValue"
+            t-att-data-greyed-out="this.props.greyedOut">
             <input
                 type="range"
                 class="o-hb-rangeInput"
