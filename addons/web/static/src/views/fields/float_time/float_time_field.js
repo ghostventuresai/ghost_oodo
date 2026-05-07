@@ -4,7 +4,7 @@ import { formatFloatTime } from "../formatters";
 import { useInputField } from "../input_field_hook";
 import { standardFieldProps } from "../standard_field_props";
 import { useNumpadDecimal } from "../numpad_decimal_hook";
-import { parseFloatTime } from "../parsers";
+import { DurationParseError, InvalidNumberError, parseFloatTime } from "../parsers";
 
 import { Component, useState } from "@odoo/owl";
 import { usePopover } from "@web/core/popover/popover_hook";
@@ -40,45 +40,66 @@ export class FloatTimeField extends Component {
 
     onValueChange(ev) {
         const currentInput = ev.target.value;
-        this.state.formattedResult = formatFloatTime(parseFloatTime(currentInput, this.props.unit), {
-            showSeconds: this.props.showSeconds,
-            numeric: this.props.numeric,
-            unit: this.props.unit,
-        });
-        if (currentInput === this.state.formattedResult && this.resultPopover.isOpen) {
+        const parsedValue = this.parseOrClosePopover(currentInput);
+
+        if (parsedValue) {
+            this.state.formattedResult = formatFloatTime(parsedValue, {
+                showSeconds: this.props.showSeconds,
+                numeric: this.props.numeric,
+                unit: this.props.unit,
+            });
+            if (currentInput === this.state.formattedResult && this.resultPopover.isOpen) {
+                this.resultPopover.close();
+            } else if (currentInput !== this.state.formattedResult && !this.resultPopover.isOpen) {
+                this.resultPopover.open(this.inputFloatTimeRef.el, {
+                    state: this.state,
+                });
+            }
+        } else {
             this.resultPopover.close();
-        } else if (currentInput !== this.state.formattedResult && !this.resultPopover.isOpen) {
+        }
+    }
+
+    openPopover() {
+        const duration = this.parseOrClosePopover(this.inputFloatTimeRef.el.value);
+        if (duration) {
+            this.state.formattedResult = formatFloatTime(duration, {
+                showSeconds: this.props.showSeconds,
+                numeric: this.props.numeric,
+                unit: this.props.unit,
+            });
             this.resultPopover.open(this.inputFloatTimeRef.el, {
                 state: this.state,
             });
         }
     }
 
-    openPopover() {
-        const duration = parseFloatTime(this.inputFloatTimeRef.el.value, this.props.unit);
-        this.state.formattedResult = formatFloatTime(duration, {
-            showSeconds: this.props.showSeconds,
-            numeric: this.props.numeric,
-            unit: this.props.unit,
-        });
-        this.resultPopover.open(this.inputFloatTimeRef.el, {
-            state: this.state,
-        });
-    }
-
     closePopover() {
         this.resultPopover.close();
     }
 
+    parseOrClosePopover(value) {
+        try {
+            return parseFloatTime(value, this.props.unit);
+        } catch (error) {
+            if (
+                [EvalError, InvalidNumberError, DurationParseError].every(
+                    (e) => !(error instanceof e)
+                )
+            ) {
+                throw error;
+            }
+            this.closePopover();
+        }
+    }
+
     get formattedValue() {
         const value = this.props.record.data[this.props.name];
-        return formatFloatTime(value,
-            {
-                showSeconds: this.props.showSeconds,
-                numeric: this.props.numeric,
-                unit: this.props.unit,
-            },
-        );
+        return formatFloatTime(value, {
+            showSeconds: this.props.showSeconds,
+            numeric: this.props.numeric,
+            unit: this.props.unit,
+        });
     }
 }
 

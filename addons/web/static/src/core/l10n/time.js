@@ -280,7 +280,7 @@ export function normalizeTimeStr(timeStr, keepSeparators = false) {
             timeStr = timeStr.replaceAll(map[i], i);
         }
     }
-
+    
     return keepSeparators ? timeStr : timeStr.replace(/^\D+|\D+$/g, "").replace(/\D+/g, ":");
 }
 
