@@ -124,8 +124,16 @@
                         </t>
                         <div class="d-flex justify-content-between align-items-center mt-1">
                             <div>
+<<<<<<< f7e87637d5c47047ebffda0f3c929c25022c3f27
                                 <button class="o_we_apply_link btn btn-sm btn-primary" t-att-disabled="!this.state.url" t-on-click="this.onClickApply">Apply</button>
                                 <button class="o_we_discard_link btn btn-sm btn-secondary ms-1" t-on-click="this.props.onDiscard">Discard</button>
+||||||| ce78bac8a57ecc5e1ee7727032a2a620db527889
+                                <button class="o_we_apply_link btn btn-sm btn-primary" t-att-disabled="!state.url" t-on-click="onClickApply">Apply</button>
+                                <button class="o_we_discard_link btn btn-sm btn-secondary ms-1" t-on-click="props.onDiscard">Discard</button>
+=======
+                                <button class="o_we_apply_link btn btn-sm btn-primary" t-att-disabled="!state.url" t-on-click="onClickApply">Apply</button>
+                                <button class="o_we_discard_link btn btn-sm btn-secondary ms-1" t-on-click="this.discard">Discard</button>
+>>>>>>> 81dc3e80b722c34c989c3fab75fe0427e4b69ed0
                             </div>
                             <div class="d-flex align-items-center gap-1">
                                 <a t-if="this.props.canRemove and this.state.url" href="#" class="o_we_remove_link text-dark d-flex me-1" t-on-click.prevent="this.onClickRemove" title="Remove Link">
