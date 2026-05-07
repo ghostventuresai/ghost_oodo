@@ -397,7 +397,7 @@ class Im_LivechatChannel(models.Model):
             channel_name = chatbot_script.title
         else:
             member_names = [
-                visitor_user.display_name if visitor_user else guest.name,
+                visitor_user.display_name if visitor_user else guest.sudo().name,
                 agent.sudo().livechat_username or agent.name
             ]
             channel_name = " ".join(filter(None, member_names))
