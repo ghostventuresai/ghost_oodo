@@ -204,6 +204,8 @@ class ResPartner(models.Model):
         if 'parent_id' in fields and values.get('parent_id'):
             parent = self.browse(values.get('parent_id'))
             values['company_id'] = parent.company_id.id
+        if 'lang' in fields and not values.get('lang') and self.env.context.get('lang'):
+            values['lang'] = self.env.context.get('lang')
         # protection for `default_type` values leaking from menu action context (e.g. for crm's email)
         if 'type' in fields and values.get('type'):
             if values['type'] not in self._fields['type'].get_values(self.env):
