@@ -1074,3 +1074,36 @@ class DiscussChannel(models.Model):
 
     def _allow_invite_by_email(self):
         return self.channel_type == "livechat" or super()._allow_invite_by_email()
+
+    def _get_livechat_next_step(self, chatbot_script_id, chatbot_language):
+        self.ensure_one()
+        next_step = False
+        chatbot = False
+        # sudo: chatbot.script.step - visitor can access current step of the script
+        if current_step := self.sudo().chatbot_current_step_id:
+            if (
+                current_step.step_type == "forward_operator"
+                # sudo: discuss.channel - checking whether there is an agent is allowed
+                and self.sudo().livechat_agent_partner_ids
+            ):
+                return None
+            chatbot = current_step.chatbot_script_id
+            domain = [
+                ("author_id", "!=", chatbot.operator_partner_id.id),
+                ("model", "=", "discuss.channel"),
+                ("res_id", "=", self.id),
+            ]
+            # sudo: mail.message - accessing last message to process answer is allowed
+            user_answer = self.env["mail.message"].sudo().search(domain, order="id desc", limit=1)
+            next_step = current_step._process_answer(self, user_answer.body)
+        elif chatbot_script_id:  # when restarting, we don't have a "current step" -> set "next" as first step of the script
+            chatbot = self.env['chatbot.script'].sudo().browse(chatbot_script_id).with_context(lang=chatbot_language)
+            if chatbot.exists():
+                next_step = chatbot.script_step_ids[:1]
+
+        return next_step, chatbot
+
+    @api.model
+    def _process_extra_channel_params(self, **kwargs):
+        # non_persisted_channel_params, persisted_channel_params
+        return {}, {}
