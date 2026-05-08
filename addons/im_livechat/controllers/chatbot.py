@@ -39,32 +39,13 @@ class LivechatChatbotScriptController(http.Controller):
         if not discuss_channel:
             return None
 
-        next_step = False
-        # sudo: chatbot.script.step - visitor can access current step of the script
-        if current_step := discuss_channel.sudo().chatbot_current_step_id:
-            if (
-                current_step.step_type == "forward_operator"
-                # sudo: discuss.channel - checking whether there is an agent is allowed
-                and discuss_channel.sudo().livechat_agent_partner_ids
-            ):
-                return None
-            chatbot = current_step.chatbot_script_id
-            domain = [
-                ("author_id", "!=", chatbot.operator_partner_id.id),
-                ("model", "=", "discuss.channel"),
-                ("res_id", "=", channel_id),
-            ]
-            # sudo: mail.message - accessing last message to process answer is allowed
-            user_answer = self.env["mail.message"].sudo().search(domain, order="id desc", limit=1)
-            next_step = current_step._process_answer(discuss_channel, user_answer.body)
-        elif chatbot_script_id:  # when restarting, we don't have a "current step" -> set "next" as first step of the script
-            chatbot = request.env['chatbot.script'].sudo().browse(chatbot_script_id).with_context(lang=chatbot_language)
-            if chatbot.exists():
-                next_step = chatbot.script_step_ids[:1]
+        next_step, chatbot = discuss_channel._get_livechat_next_step(chatbot_script_id, chatbot_language)
+
         user, guest = self.env["res.users"]._get_current_persona()
         store = Store(bus_channel=user or guest)
         store.data_id = data_id
         if not next_step:
+            current_step = self.sudo().chatbot_current_step_id
             # sudo - discuss.channel: marking the channel as closed as part of the chat bot flow
             discuss_channel.sudo().livechat_end_dt = fields.Datetime.now()
             step_message = next(
