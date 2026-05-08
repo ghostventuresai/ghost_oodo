@@ -129,10 +129,10 @@ describe("nesting", () => {
         const p = await waitFor(":iframe p");
         expect(":iframe p").toHaveCount(1);
         setSelection({
-            anchorNode: p,
+            anchorNode: p.firstChild,
             anchorOffset: 0,
-            focusNode: p,
-            focusOffset: 1,
+            focusNode: p.firstChild,
+            focusOffset: 4,
         });
         await contains(".oi-ellipsis-v").click();
 
