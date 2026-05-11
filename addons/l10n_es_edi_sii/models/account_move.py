@@ -2,12 +2,19 @@
 from collections import defaultdict, Counter
 import math
 
+<<<<<<< e2d0e652709842d23960dacec9dbd6199c8bb382
 from odoo import api, fields, models, modules, tools
 from odoo.exceptions import LockError, UserError
 from odoo.tools.float_utils import float_round
 from markupsafe import Markup
 
 L10N_ES_SII_MAX_BATCH_SIZE = 1000
+||||||| da19486f6aabdc89f088e70ca72911f3fc21fa6e
+from odoo import api, fields, models
+=======
+from odoo import api, fields, models
+from odoo.tools.date_utils import get_quarter_number
+>>>>>>> fc6592a98c966586dfa131a3ea3e25ee042e572b
 
 
 class AccountMove(models.Model):
@@ -125,6 +132,7 @@ class AccountMove(models.Model):
     # HELPER METHODS
     # -------------------------------------------------------------------------
 
+<<<<<<< e2d0e652709842d23960dacec9dbd6199c8bb382
     def _l10n_es_sii_lock_move(self):
         """ Acquire a write lock on the invoices in self. """
         self.ensure_one()
@@ -635,3 +643,23 @@ class AccountMove(models.Model):
             'S1_list': tax_subject_info_list,
             'S2_list': tax_subject_isp_info_list,
         }
+||||||| da19486f6aabdc89f088e70ca72911f3fc21fa6e
+    def _edi_allow_button_draft(self):
+        docs = self.edi_document_ids.filtered(lambda d: d.edi_format_id._needs_web_services())
+        if len(docs) == 1 and docs.edi_format_id.code == 'es_sii' and docs.state != 'to_cancel':
+            return True
+        return super()._edi_allow_button_draft()
+=======
+    def _edi_allow_button_draft(self):
+        docs = self.edi_document_ids.filtered(lambda d: d.edi_format_id._needs_web_services())
+        if len(docs) == 1 and docs.edi_format_id.code == 'es_sii' and docs.state != 'to_cancel':
+            return True
+        return super()._edi_allow_button_draft()
+
+    def _l10n_es_edi_get_period(self):
+        self.ensure_one()
+        if 'account_return_periodicity' in self.company_id._fields:
+            if self.company_id.account_return_periodicity == 'trimester':
+                return f'{get_quarter_number(self.date)}T'
+        return str(self.date.month).zfill(2)
+>>>>>>> fc6592a98c966586dfa131a3ea3e25ee042e572b
