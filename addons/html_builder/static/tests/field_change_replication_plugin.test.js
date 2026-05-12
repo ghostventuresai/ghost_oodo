@@ -190,4 +190,16 @@ describe("replicate changes", () => {
         expect(span3).not.toHaveClass("o_dirty");
         expect([span2, span3]).toHaveText(span1.textContent); // all the same text
     });
+
+    test("retagging an OE-directive element preserves its content", async () => {
+        const { getEditor } = await setupHTMLBuilder(
+            `<h1 data-oe-model="ir.ui.view" data-oe-id="600" data-oe-field="arch_db" data-oe-xpath="/t[1]/h1[1]">Title</h1>`
+        );
+        const editor = getEditor();
+        const h1 = queryOne(":iframe h1[data-oe-id='600']");
+        editor.shared.dom.setTagName(h1, "H2");
+        editor.shared.history.addStep();
+        const h2 = queryOne(":iframe h2[data-oe-id='600']");
+        expect(h2).toHaveText("Title");
+    });
 });
