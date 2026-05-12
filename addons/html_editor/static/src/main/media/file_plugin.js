@@ -51,6 +51,14 @@ export class FilePlugin extends Plugin {
         this.editable.addEventListener("click", this.onClick.bind(this));
         this.editable.addEventListener("keydown", this.onKeyDown.bind(this));
         this.document.addEventListener("pointerdown", this.onPointerDown.bind(this));
+        this.addDomListener(this.editable, "focusout", (ev) => {
+            const file = closestElement(ev.target, "[data-attachment-id]");
+            if (file && file.dataset.attachmentId) {
+                this.services.orm.write("ir.attachment", [parseInt(file.dataset.attachmentId)], {
+                    name: file.querySelector(".o_file_name_container").textContent,
+                });
+            }
+        });
     }
 
     onClick(ev) {
