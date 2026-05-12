@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import api, fields, models
+from odoo.tools import format_amount
 
 
 class SaleOrder(models.Model):
@@ -29,3 +30,27 @@ class SaleOrder(models.Model):
             for order in self:
                 order.margin = mapped_data.get(order.id, 0.0)
                 order.margin_percent = order.amount_untaxed and order.margin / order.amount_untaxed
+
+    @api.depends("margin")
+    def _compute_extra_total_fields(self):
+        super()._compute_extra_total_fields()
+
+        for order in self:
+            totals = order.extra_total_fields or {"currency_id": order.currency_id.id, "groups": []}
+
+            if order.margin:
+                totals["groups"].append({
+                    "sequence": 1,
+                    "name": False,
+                    "lines": [{
+                        "label": f"Margin({order.margin_percent:.0%})",
+                        "value": format_amount(
+                            self.env,
+                            order.margin,
+                            order.currency_id,
+                            order.partner_id.lang,
+                        ),
+                    }],
+                })
+
+            order.extra_total_fields = totals
