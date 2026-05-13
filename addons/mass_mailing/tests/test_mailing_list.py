@@ -6,9 +6,10 @@ from datetime import datetime
 from freezegun import freeze_time
 from unittest.mock import patch
 
-from odoo import exceptions
-from odoo.addons.mass_mailing.tests.common import MassMailCommon
-from odoo.tests import Form, tagged, users
+from odoo import Command, exceptions
+from odoo.addons.mass_mailing.models.mailing_contact import MAX_FROM_PARTNERS
+from odoo.addons.mass_mailing.tests.common import ContactFromPartnerCommon, MassMailCommon
+from odoo.tests import Form, RecordCapturer, tagged, users, warmup
 
 
 @tagged('mailing_list')
@@ -70,7 +71,7 @@ class TestMailingContactToList(MassMailCommon):
         wizard = wizard_form.save()
         frozen_time = datetime(2025, 1, 1, 0, 0)
         with self.mock_datetime_and_now(frozen_time):
-            action = wizard.action_add_contacts()
+            action = wizard._action_add_mailing_contacts()
             self.assertEqual(contacts.list_ids, mailing)
             create_dates = contacts.subscription_ids.mapped('create_date')
             self.assertTrue(all(date == frozen_time for date in create_dates), "All create dates should be equal to frozen datetime")
@@ -309,3 +310,251 @@ class TestSubscriptionManagement(MassMailCommon):
             [('contact_id', '=', contact.id)]
         )
         self.assertEqual(subs.list_id, ml_1 + ml_2)
+
+
+@tagged('mailing_list')
+class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
+    """Tests for mailing.contact._from_partners and related pairing/creation logic."""
+
+    def _setup_too_many_partners(self):
+        vals = [
+            {'name': f'Name {idx}', 'email': f'email_{idx}@test.example.com'}
+            for idx in range(MAX_FROM_PARTNERS * 2)
+        ]
+        partners = self.env['res.partner'].create(vals)
+        contacts = self.env['mailing.contact'].create(vals[:MAX_FROM_PARTNERS])
+
+        partners.invalidate_recordset()
+        contacts.invalidate_recordset()
+        return partners, contacts
+
+    @users('user_marketing')
+    @warmup
+    def test_from_partners_create_or_link_simple(self):
+        partner_1, partner_2, partner_3 = self.env['res.partner'].create([
+            {'name': 'Alice', 'email': 'alice@test.example.com'},
+            {'name': 'Bob', 'email': 'bob@test.example.com'},
+            {'name': 'Grace', 'email': 'grace@test.example.com'},
+        ])
+        contact_1, contact_2 = self.env['mailing.contact'].create([
+            {'name': 'Alice', 'email': 'alice@test.example.com', 'partner_id': partner_1.id},
+            {'name': 'Bob', 'email': 'bob@test.example.com'},
+        ])
+
+        self._assert_linked_contacts(partner_1, contact_1, query_count=2)  # Already linked
+        self._assert_linked_contacts(partner_2, contact_2, query_count=7)
+        contact = self._assert_new_contacts(partner_3, query_count=8)
+        self.assertEqual(contact.email, partner_3.email)
+
+    @users('user_marketing')
+    @warmup
+    def test_from_partners_duplicate_partners_to_one_contact(self):
+        partner_one, partner_newer_duplicate = partners = self.env['res.partner'].create([
+            {'name': 'Older', 'email': 'shared@test.example.com'},
+            {'name': 'Newer', 'email': 'shared@test.example.com'},
+        ])
+        contact = self.env['mailing.contact'].create({
+            'name': 'Shared',
+            'email': 'shared@test.example.com',
+        })
+
+        new_contacts, result = self._capture_from_partners(partners, contact, query_count=7)
+        self.assertFalse(new_contacts)
+        self.assertEqual(contact.partner_id, partner_newer_duplicate, 'Newest partner should have been linked.')
+        self.assertSequenceEqual(result.ids, [contact.id, contact.id])
+
+        contact.partner_id = partner_one
+
+        new_contacts, result = self._capture_from_partners(partner_newer_duplicate, contact, query_count=3)
+        self.assertFalse(new_contacts)
+        self.assertEqual(result, contact, 'Contact should  have been returned even if not linked to the partner.')
+        self.assertEqual(contact.partner_id, partner_one, 'Existing partner_id should have persisted.')
+
+    @users('user_marketing')
+    @warmup
+    def test_from_partners_mixed(self):
+        """Pre-linked + email-matchable + brand-new -> all 3 handled, returned in partner order."""
+        partner_1, partner_2, partner_3 = self.env['res.partner'].create([
+            {'name': 'Henry', 'email': 'henry@test.example.com'},
+            {'name': 'Iris', 'email': 'iris@test.example.com'},
+            {'name': 'Jack', 'email': 'jack@test.example.com'},
+        ])
+        contact_1, contact_2 = self.env['mailing.contact'].create([
+            {'name': 'Henry', 'email': 'henry@test.example.com', 'partner_id': partner_1.id},
+            {'name': 'Iris', 'email': 'iris@test.example.com'}
+        ])
+
+        with RecordCapturer(self.env['mailing.contact']) as capture, self.assertQueryCount(8):
+            result = self.env['mailing.contact']._from_partners(partner_1 | partner_3 | partner_2)
+
+        new_contact = capture.records
+        self.assertEqual(new_contact.partner_id, partner_3)
+        self.assertSequenceEqual(result.ids, (contact_1 | new_contact | contact_2).ids)
+
+    @users('user_marketing')
+    @warmup
+    def test_from_partners_mixed_many(self):
+        """Check the performance of calling _from_partners on max number of partners with matchable contacts."""
+        nb_create_batches = MAX_FROM_PARTNERS // 100 + (1 if MAX_FROM_PARTNERS % 100 else 0)
+        partners, contacts = self._setup_too_many_partners()
+        self._assert_linked_contacts(partners[:MAX_FROM_PARTNERS], contacts, query_count=6 + nb_create_batches)
+
+        partners.invalidate_recordset()
+        contacts.invalidate_recordset()
+        with RecordCapturer(self.env['mailing.contact']) as capture, self.assertQueryCount(5 + 3 * nb_create_batches):
+            result = self.env['mailing.contact']._from_partners(partners)  # only half to create now => no error
+
+        self.assertEqual(len(result), len(partners))
+        self.assertEqual(result.partner_id, partners)
+        new_records = result - contacts
+        self.assertEqual(capture.records, new_records)
+        self.assertEqual(len(new_records), MAX_FROM_PARTNERS)
+
+    @users('user_marketing')
+    @warmup
+    def test_from_partners_mixed_too_many(self):
+        """Check the performance of calling _from_partners on max number of partners with matchable contacts."""
+        # Done separately or messes with query counts in unpredictable way (observed when changing MAX_FROM_PARTNERS).
+        partners, _contacts = self._setup_too_many_partners()
+        with self.assertRaises(exceptions.UserError), self.assertQueryCount(1):
+            self.env['mailing.contact']._from_partners(partners[:MAX_FROM_PARTNERS + 1])
+
+    @users('user_marketing')
+    @warmup
+    def test_from_partners_no_link_unmatchable(self):
+        """Check that conflicts prevent matching, while duplicates are resolved."""
+        (
+            partner_frank, partner_charlie_1, partner_charlie_2, partner_charlie_3,
+            partner_eve_1, _partner_eve_2, partner_dave
+        ) = self.env['res.partner'].create([
+            {'name': 'Frank'},
+            {'name': 'Charlie 1', 'email': 'charlie_a@test.example.com'},
+            {'name': 'Charlie 2', 'email': 'charlie_a@test.example.com'},
+            {'name': 'Charlie 3', 'email': 'charlie_b@test.example.com'},
+            {'name': 'Eve 1', 'email': 'eve@test.example.com'},
+            {'name': 'Eve 2', 'email': 'eve@test.example.com'},
+            {'name': 'Dave', 'email': 'dave@test.example.com'},
+        ])
+        (
+            contact_frank, contact_charlie, contact_eve, _contact_dave_1, contact_dave_2
+        ) = self.env['mailing.contact'].create([
+            {'name': 'Frank'},
+            {'name': 'Charlie 3', 'email': 'charlie_not_b@test.example.com'},
+            {'name': 'Eve', 'email': 'eve@test.example.com'},
+            {'name': 'Dave', 'email': 'dave@test.example.com'},
+            {'name': 'Dave Duplicate', 'email': 'dave@test.example.com'},
+         ])
+        self._assert_new_contacts(partner_frank, contact_frank, query_count=7)  # Fewest count as no email to match on
+        new_contacts, result = self._capture_from_partners(
+            partner_charlie_1 | partner_charlie_2,
+            self.env['mailing.contact'],
+            query_count=8,
+        )
+        self.assertEqual(len(new_contacts), 1)
+        self.assertEqual(new_contacts.partner_id, partner_charlie_2)
+        self.assertSequenceEqual(result.ids, [new_contacts.id, new_contacts.id])
+        self._assert_linked_contacts(partner_eve_1, contact_eve, query_count=6)
+        self._assert_new_contacts(partner_charlie_3, contact_charlie, query_count=8)  # Extra query to know there is no contact yet
+        self._assert_linked_contacts(partner_dave, contact_dave_2, msg='the most recent contact should have been linked')
+
+    @users('user_marketing')
+    @warmup
+    def test_from_partners_prefer_contact_already_subscribed_to_context_list(self):
+        self._create_mailing_list()
+        mailing_list_context = {"default_list_ids": self.mailing_list_1.ids}
+
+        partner = self.env['res.partner'].create({
+            'name': 'List Context Partner',
+            'email': 'list_context@test.example.com',
+        })
+        subscribed_contact, newer_contact = self.env['mailing.contact'].create([
+            {
+                'name': 'Subscribed',
+                'email': 'list_context@test.example.com',
+                'subscription_ids': [(0, 0, {
+                    'list_id': self.mailing_list_1.id,
+                    'opt_out': True,
+                })],
+            },
+            {
+                'name': 'Newer Duplicate',
+                'email': 'list_context@test.example.com',
+            },
+        ])
+
+        with RecordCapturer(self.env['mailing.contact']) as capture:
+            result = self.env['mailing.contact'].with_context(mailing_list_context)._from_partners(partner)
+
+        self.assertFalse(capture.records)
+        self.assertEqual(result, subscribed_contact)
+        self.assertEqual(subscribed_contact.partner_id, partner)
+        self.assertEqual(newer_contact.partner_id, partner)
+        self.assertTrue(
+            subscribed_contact.subscription_ids.filtered(
+                lambda subscription: subscription.list_id == self.mailing_list_1
+            ).opt_out
+        )
+        self.assertEqual(subscribed_contact._get_sort_key(self.mailing_list_1.id), (1, 1, 0, subscribed_contact.id))
+        self.assertEqual(newer_contact._get_sort_key(self.mailing_list_1.id), (0, 0, 0, newer_contact.id))
+
+    @users('user_marketing')
+    @warmup
+    def test_from_partners_and_compute_use_context_contact(self):
+        self._create_mailing_list()
+        mailing_list_context = {'default_list_ids': self.mailing_list_1.ids}
+
+        partner = self.env['res.partner'].create({
+            'name': 'Already Linked',
+            'email': 'prelinked_context@test.example.com',
+        })
+        more_subs, many_subs_unsynced, current_list_sub = contacts = self.env['mailing.contact'].create([
+            {
+                'name': 'More Subs',
+                'email': 'prelinked_context@test.example.com',
+                'partner_id': partner.id,
+                'subscription_ids': [
+                    Command.create({'list_id': self.mailing_list_2.id}),
+                    Command.create({'list_id': self.mailing_list_3.id}),
+                ],
+            },
+            {
+                'name': 'More Subs Unsynced',
+                'email': 'prelinked_context_unsynced@test.example.com',
+                'partner_id': partner.id,
+                'subscription_ids': [
+                    Command.create({'list_id': self.mailing_list_1.id}),
+                    Command.create({'list_id': self.mailing_list_2.id}),
+                    Command.create({'list_id': self.mailing_list_3.id}),
+                ],
+            },
+            {
+                'name': 'Subscribed',
+                'email': 'prelinked_context@test.example.com',
+                'partner_id': partner.id,
+                'subscription_ids': [Command.create({'list_id': self.mailing_list_1.id, 'opt_out': True})],
+            },
+        ])
+
+        self.assertEqual(more_subs._get_sort_key(
+            self.mailing_list_1.id, check_partner_sync=True),
+            (False, False, 2, True, more_subs.id))
+        self.assertEqual(many_subs_unsynced._get_sort_key(
+            self.mailing_list_1.id, check_partner_sync=True),
+            (False, True, 3, False, many_subs_unsynced.id))
+        self.assertEqual(current_list_sub._get_sort_key(
+            self.mailing_list_1.id, check_partner_sync=True),
+            (True, True, 0, True, current_list_sub.id))
+
+        self.assertEqual(partner.mailing_contact_ids, contacts)
+        self.assertEqual(partner.mailing_contact_id, many_subs_unsynced,
+                         'Contact with most subs should be preferred.')
+        self.assertEqual(
+            partner.with_context(mailing_list_context).mailing_contact_id, current_list_sub,
+            'Contact opted out of context list should be preferred in _compute_mailing_contact_id.')
+
+        with RecordCapturer(self.env['mailing.contact']) as capture:
+            result = self.env['mailing.contact'].with_context(mailing_list_context)._from_partners(partner)
+
+        self.assertFalse(capture.records)
+        self.assertEqual(result, current_list_sub,
+                         'Contact opted out of context list should be preferred in _from_partners.')

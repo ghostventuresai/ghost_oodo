@@ -7,6 +7,8 @@ from odoo import _, api, fields, models, tools
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 
+MAX_FROM_PARTNERS = 500
+
 
 class MailingContact(models.Model):
     """Model of a contact. This model is different from the partner model
@@ -50,6 +52,8 @@ class MailingContact(models.Model):
         help='Opt out flag for a specific mailing list. '
              'This field should not be used in a view without a unique and active mailing list context.')
 
+    partner_id = fields.Many2one('res.partner', string='Contact', index=True)
+
     @api.model
     def fields_get(self, allfields=None, attributes=None):
         """ Hide first and last name field if the split name feature is not enabled. """
@@ -84,14 +88,23 @@ class MailingContact(models.Model):
     @api.depends('subscription_ids')
     @api.depends_context('default_list_ids')
     def _compute_opt_out(self):
-        if 'default_list_ids' in self.env.context and isinstance(self.env.context['default_list_ids'], (list, tuple)) and len(self.env.context['default_list_ids']) == 1:
-            [active_list_id] = self.env.context['default_list_ids']
+        if active_list_id := self._get_context_active_list_id():
             for record in self:
                 active_subscription_list = record.subscription_ids.filtered(lambda l: l.list_id.id == active_list_id)
                 record.opt_out = active_subscription_list.opt_out
         else:
             for record in self:
                 record.opt_out = False
+
+    @api.model
+    def _get_context_active_list_id(self):
+        if (
+            'default_list_ids' in self.env.context
+            and isinstance(self.env.context['default_list_ids'], (list, tuple))
+            and len(self.env.context['default_list_ids']) == 1
+        ):
+            return self.env.context['default_list_ids'][0]
+        return None
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -203,3 +216,150 @@ class MailingContact(models.Model):
         """ Return whether the contact names are populated as first and last name or as a single field (name). """
         view = self.env.ref("mass_mailing.mailing_contact_view_tree_split_name", raise_if_not_found=False)
         return view and view.sudo().active
+
+    def _creation_message(self):
+        self.ensure_one()
+        mailing_contact_source = self.env.context.get('mailing_contact_source')
+        if mailing_contact_source != 'partner':
+            return super()._creation_message()
+        return self.env._(
+            "%(record_name)s created from %(link)s",
+            record_name=self.env['ir.model']._get(self._name).name,
+            link=self.partner_id._get_html_link()
+        )
+
+    @api.model
+    def _from_partners(self, partners):
+        """Return (existing or new) mailing contacts whose details match the given partners.
+
+        Returned contacts will also be linked to an input partner if it was
+        not the case already. See duplicates handling below.
+        Existing records are only matched if there is sufficient information
+        to match and no counterargument to not match.
+
+        For example, records will not be matched if:
+         * they only have a common name (no email or extension-provided
+           criterion)
+         * a partner and a contact match on one criterion but not another.
+           For example, with mass mailing sms, same email but different
+           phone numbers.
+
+        On duplicates: to avoid the explosion of records, the following logic
+        was chosen:
+         * when multiple *input* partners have the same matching criteria,
+           the same contact will be returned for all these partners and will
+           be linked to the most recently created partner.
+         * when multiple contacts have the same email address => the contact
+           with the most active subscriptions or the most recently created
+           one will be linked.
+         * If an input partner shares matching criteria with a contact that is
+           already linked to another partner, that contact will be returned
+           (staying linked to its original partner).
+        """
+        # First identify already linked partners using default_list_ids if in context.
+        active_list_id = self._get_context_active_list_id()
+        if active_list_id:
+            partners = partners.with_context(default_list_ids=[active_list_id])
+        contacts = partners.mailing_contact_id
+        partners_unmatched = partners - contacts.partner_id
+        if len(partners_unmatched) > MAX_FROM_PARTNERS:
+            msg = self.env._("Woo, that's too many at once for me! (max=%(count)s)", count=MAX_FROM_PARTNERS)
+            raise UserError(msg)
+
+        result_map = {contact.partner_id.id: contact for contact in contacts}
+        match_fields = self._from_partners_get_match_unique_field_names()
+
+        # Sort partners in descending order in groups to match found/created contacts with that partner
+        # even if it is returned for other partners too.
+        to_match_shared = partners_unmatched.sorted('id', reverse=True).grouped(
+            lambda p: tuple(p[field_name] for field_name in match_fields))
+        to_create_shared = {}
+        to_create_distinct = to_match_shared.pop(tuple(False for _ in match_fields), self.env['res.partner'])
+        existing_contacts = (
+            self.search_fetch(Domain.OR(
+                Domain(field_name, 'in', {v for v in partners_to_match.mapped(field_name) if v})
+                for field_name in match_fields
+            ), ['partner_id', *match_fields])
+            if (partners_to_match := partners_unmatched - to_create_distinct)
+            else self.browse()
+        )
+        for key, partners_to_match in to_match_shared.items():
+            latest_partner = partners_to_match[0]
+            matching_contacts = existing_contacts.filtered(
+                lambda c: c._is_partner_compatible(latest_partner, match_fields=match_fields))
+            if not matching_contacts:
+                to_create_shared[key] = partners_to_match
+                continue
+            existing_contacts -= matching_contacts
+            for match in matching_contacts:
+                if not match.partner_id:
+                    match.partner_id = latest_partner
+
+            if len(matching_contacts) > 1:
+                matching_contacts.fetch(['subscription_ids'])
+                matching_contacts.subscription_ids.fetch(['list_id', 'opt_out'])
+                best_contact = matching_contacts.sorted(lambda c: c._get_sort_key(list_id=active_list_id))[-1]
+            else:
+                best_contact = matching_contacts
+
+            result_map.update({partner.id: best_contact for partner in partners_to_match})
+
+        partners_to_create_shared = self.env['res.partner'].concat(p[0] for p in to_create_shared.values())
+        if to_create_all := partners_to_create_shared | to_create_distinct:
+            vals_list = [self._from_partners_get_create_vals(partner) for partner in to_create_all]
+            new_contacts = self.with_context(mailing_contact_source='partner').create(vals_list).grouped('partner_id')
+            result_map.update({partner.id: new_contacts[partner] for partner in to_create_distinct})
+            for shared_partners in to_create_shared.values():
+                result_map.update({partner.id: new_contacts[shared_partners[0]] for partner in shared_partners})
+
+        return self.browse().concat(result_map[partner.id] for partner in partners)
+
+    @api.model
+    def _from_partners_get_create_vals(self, partner):
+        return {
+            'company_name': partner.parent_id.name,
+            'country_id': partner.country_id.id or partner.parent_id.country_id.id,
+            'email': partner.email,
+            'email_normalized': partner.email_normalized,
+            'name': partner.name,
+            'partner_id': partner.id,
+            'tag_ids': partner.category_id,
+        }
+
+    @api.model
+    def _from_partners_get_match_unique_field_names(self):
+        return ['email_normalized']
+
+    def _get_sort_key(self, list_id=None, check_partner_sync=False):
+        """Return contact sorting key for preferred matching ordering.
+
+        Priority is given as:
+          1. (top) opted out of list_id (if provided)
+          2. Subscribed to list_id (if provided)
+          3. Highest active subscriptions count
+          4. If check_partner_sync, rank to prefer contact with details still matching its `partner_id`.
+             (unnecessary/inadequate in _from_partners).
+          5. id (or 4. if not check_partner_sync)
+        :param int|None list_id: mailing list id to check subscription and opt-out.
+        :rtype: tuple[int]
+        """
+        self.ensure_one()
+        is_on_active_list = is_opted_out_on_active_list = False
+        active_subscription_count = 0
+        for subscription in self.subscription_ids:
+            active_subscription_count += not subscription.opt_out
+            if list_id and subscription.list_id.id == list_id:
+                is_on_active_list = True
+                is_opted_out_on_active_list |= subscription.opt_out
+        rank_values = [is_opted_out_on_active_list, is_on_active_list, active_subscription_count]
+        if check_partner_sync:
+            rank_values.append(self._is_partner_compatible(partner=self.partner_id))
+        return *rank_values, self.id
+
+    def _is_partner_compatible(self, partner, match_fields=None):
+        """Return whether self and partner have at least a matching match_fields value and no conflicting ones."""
+        self.ensure_one()
+        partner.ensure_one()
+        match_fields = match_fields or self._from_partners_get_match_unique_field_names()
+        set_on_both = tuple((self[f], partner[f]) for f in match_fields if self[f] and partner[f])
+        return bool(set_on_both) and all(contact_val == partner_val for contact_val, partner_val in set_on_both)
