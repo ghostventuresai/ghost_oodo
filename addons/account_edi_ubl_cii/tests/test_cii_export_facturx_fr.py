@@ -578,3 +578,30 @@ class CiiExportFacturXFR(TestCiiFacturXCommon, TestUblCiiFRCommon):
 
         self._generate_invoice_ubl_file(invoice)
         self._assert_invoice_ubl_file(invoice, 'test_invoice_with_chorus_pro_fields')
+
+    @freeze_time("2026-01-01")
+    def test_invoice_global_location_number(self):
+        partner_shipping = self.env['res.partner'].create({
+            'name': 'FR Partner Delivery',
+            'type': 'delivery',
+            'street': "Rue Napoléon, 55",
+            'zip': "75000",
+            'city': "Paris",
+            'country_id': self.env.ref('base.fr').id,
+            'global_location_number': 5412345000008,
+        })
+        self.partner_fr.write({'child_ids': partner_shipping})
+        tax_20 = self.percent_tax(20.0)
+
+        invoice = self._create_invoice_one_line(
+            partner_id=self.partner_fr,
+            partner_bank_id=self.recipient_bank,
+            product_id=self.product,
+            tax_ids=tax_20,
+            invoice_date_due="2026-01-31",
+            delivery_date="2026-02-10",
+            post=True,
+        )
+
+        self._generate_invoice_ubl_file(invoice)
+        self._assert_invoice_ubl_file(invoice, 'test_invoice_global_location_number')

@@ -72,6 +72,7 @@ LineItem = {
 }
 
 PartnerParty = {
+    'ram:ID': {},
     'ram:Name': {},
     'ram:SpecifiedLegalOrganization': {
         'ram:ID': {},
