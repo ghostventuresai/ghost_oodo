@@ -1,10 +1,10 @@
-
 import { Interaction } from "@web/public/interaction";
 import { registry } from "@web/core/registry";
 
 import { formatCurrency } from "@web/core/currency";
 import { _t } from "@web/core/l10n/translation";
 import { rpc } from "@web/core/network/rpc";
+import { renderToElement } from "@web/core/utils/render";
 
 const CUSTOM_BUTTON_EXTRA_WIDTH = 10;
 
@@ -29,6 +29,7 @@ export class DonationSnippet extends Interaction {
 
     setup() {
         this.currency = null;
+        this.donationInfo = null;
         this.activeButtonEl = null;
         this.rangeSliderEl = this.el.querySelector("#s_donation_range_slider");
         this.defaultAmount = this.el.dataset.defaultAmount;
@@ -49,7 +50,10 @@ export class DonationSnippet extends Interaction {
         // TODO the "cached" parameters has no effect: the actual cache is not
         // initialized on the frontend side at the moment.
         // TODO Also it should be the third param of rpc, not the second one...
-        this.currency = await rpc("/website/get_current_currency", { cache: true });
+        [this.currency, this.donationInfo] = await Promise.all([
+            rpc("/website/get_current_currency", { cache: true }),
+            rpc("/shop/donation/info"),
+        ]);
     }
 
     start() {
@@ -73,6 +77,23 @@ export class DonationSnippet extends Interaction {
             const width = context.measureText(customButtonEl.placeholder).width;
             customButtonEl.style.maxWidth = `${Math.ceil(width) + CUSTOM_BUTTON_EXTRA_WIDTH}px`;
         }
+
+        this.injectRecurrenceSelector();
+    }
+
+    injectRecurrenceSelector() {
+        const plans = this.donationInfo?.plans || [];
+        if (!plans.length) {
+            return;
+        }
+        if (this.el.querySelector(".s_donation_recurrence_select")) {
+            return;
+        }
+        const selectEl = renderToElement("website_sale.donation.recurrenceSelect", {
+            ariaLabel: _t("Recurrence"),
+            options: [{ id: "", name: _t("Once") }, ...plans],
+        });
+        this.insert(selectEl, this.el.querySelector(".s_donation_donate_btn"), "beforebegin");
     }
 
     setBubble() {
@@ -113,7 +134,7 @@ export class DonationSnippet extends Interaction {
      * @param {Event} ev
      * @param {HTMLElement} currentTargetEl
      */
-    onDonateClick(ev, currentTargetEl) {
+    async onDonateClick(ev, currentTargetEl) {
         this.el.querySelector(".alert-danger")?.remove();
         const donationButtonEls = this.el.querySelectorAll(".s_donation_btn");
         let amount = this.activeButtonEl ? parseFloat(this.activeButtonEl.dataset.donationValue) : 0;
@@ -123,7 +144,7 @@ export class DonationSnippet extends Interaction {
             } else if (donationButtonEls.length) {
                 amount = parseFloat(this.el.querySelector("#s_donation_amount_input")?.value);
                 let errorMessage = "";
-                const minAmount = parseFloat(this.el.dataset.minimumAmount);
+                const minAmount = parseFloat(this.el.dataset.minimumAmount || "1");
                 if (!amount) {
                     errorMessage = _t("Please select or enter an amount");
                 } else if (amount < minAmount) {
@@ -144,29 +165,51 @@ export class DonationSnippet extends Interaction {
             }
         }
         if (!amount) {
-            amount = this.defaultAmount;
-        }
-        const formEl = this.el.querySelector(".s_donation_form");
-
-        const inputsParams = [
-            ["amount", amount],
-            ["currency_id", this.currency.id],
-            ["csrf_token", odoo.csrf_token],
-            ["donation_options", JSON.stringify(this.el.dataset)],
-        ];
-
-        for (const inputParams of inputsParams) {
-            const inputEl = document.createElement("input");
-            inputEl.setAttribute("type", "hidden");
-            inputEl.setAttribute("name", inputParams[0]);
-            inputEl.setAttribute("value", inputParams[1]);
-            this.insert(inputEl, formEl);
+            amount = parseFloat(this.defaultAmount);
         }
 
-        formEl.submit();
+        const recurrenceSelectEl = this.el.querySelector(".s_donation_recurrence_select");
+        const planId = recurrenceSelectEl && recurrenceSelectEl.value
+            ? parseInt(recurrenceSelectEl.value, 10)
+            : null;
 
-        // Keep the button locked with loading effect during page reload
-        return new Promise(() => {});
+        const productId = planId
+            ? this.donationInfo?.recurring_product_id
+            : this.donationInfo?.product_id;
+        const productTemplateId = planId
+            ? this.donationInfo?.recurring_product_template_id
+            : this.donationInfo?.product_template_id;
+
+        if (!productId) {
+            const pEl = document.createElement("p");
+            pEl.classList.add("alert", "alert-danger");
+            pEl.innerText = _t("Donation product not found.");
+            this.insert(pEl, currentTargetEl, "beforebegin");
+            return;
+        }
+
+        const isOnCartPage = window.location.pathname.endsWith("/shop/cart");
+        if (isOnCartPage) {
+            await rpc("/shop/cart/add", {
+                product_template_id: productTemplateId,
+                product_id: productId,
+                quantity: 1,
+                donation_amount: amount,
+                ...(planId ? { plan_id: planId } : {}),
+            });
+            window.location.reload();
+            return;
+        }
+        await this.services.cart.add(
+            {
+                productTemplateId: productTemplateId,
+                productId: productId,
+                quantity: 1,
+                donation_amount: amount,
+                ...(planId ? { plan_id: planId } : {}),
+            },
+            { isBuyNow: false, isConfigured: true },
+        );
     }
 
     onRangeSliderInput() {
@@ -177,4 +220,4 @@ export class DonationSnippet extends Interaction {
 
 registry
     .category("public.interactions")
-    .add("website_payment.donation_snippet", DonationSnippet);
+    .add("website_sale.donation_snippet", DonationSnippet);

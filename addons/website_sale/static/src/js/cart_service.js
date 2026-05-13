@@ -551,7 +551,11 @@ export class CartService {
      * @returns {void}
      */
     _trackProducts(trackingInfo) {
-        document.querySelector('.oe_website_sale').dispatchEvent(
+        const wrapperEl = document.querySelector('.oe_website_sale');
+        if (!wrapperEl) {
+            return;
+        }
+        wrapperEl.dispatchEvent(
             new CustomEvent('add_to_cart_event', {'detail': trackingInfo})
         );
     }

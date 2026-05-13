@@ -1599,3 +1599,11 @@ class ProductTemplate(models.Model):
                     )
                 data["free_qty"] = max_quantity
         return data
+
+    def _get_donation_tmpl_id(self):
+        return self.env["ir.model.data"]._xmlid_to_res_id("website_sale.product_donation")
+
+    def _is_donation(self):
+        self.ensure_one()
+        tmpl_id = self._get_donation_tmpl_id()
+        return bool(tmpl_id) and self.id == tmpl_id

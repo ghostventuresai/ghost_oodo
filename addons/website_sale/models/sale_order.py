@@ -281,6 +281,9 @@ class SaleOrder(models.Model):
         """Exclude delivery-related lines."""
         return self.order_line.filtered(lambda line: not line.is_delivery)
 
+    def _get_update_prices_lines(self):
+        return super()._get_update_prices_lines().filtered(lambda line: not line._is_donation())
+
     def _get_amount_total_excluding_delivery(self):
         return sum(self._get_non_delivery_lines().mapped("price_total"))
 
@@ -401,6 +404,8 @@ class SaleOrder(models.Model):
                 self.env._("This product is not available (anymore) in this unit of measure.")
             )
 
+        donation_amount = kwargs.get("donation_amount")
+
         if existing_sol := self._cart_find_product_line(product_id, uom_id=uom_id, **kwargs)[:1]:
             # If a matching line is found, update the existing line instead.
             return self._cart_update_line_quantity(
@@ -418,6 +423,10 @@ class SaleOrder(models.Model):
         # NOTE: the provided product_id should not be given after `_create_new_cart_line` call as it
         # could be different from the line's product_id (see variant generation logic in
         # `_prepare_order_line_values`).
+
+        if order_line and donation_amount:
+            order_line.price_unit = donation_amount
+            order_line.discount = 0.0
 
         if warning:
             (order_line or self).shop_warning = warning
@@ -438,6 +447,7 @@ class SaleOrder(models.Model):
         uom_id,
         linked_line_id=False,
         no_variant_attribute_value_ids=None,
+        donation_amount=None,
         **_kwargs,
     ):
         """Find the cart line matching the given parameters.
@@ -451,11 +461,15 @@ class SaleOrder(models.Model):
             of `product.product` ids
         :param list no_variant_attribute_value_ids: list of `product.template.attribute.value` ids
             whose attribute is configured as `no_variant`
+        :param float donation_amount: optional, the donation amount; if set, no existing line is
+            ever matched (each donation must create a new line)
         :param dict kwargs: unused parameters, maybe used in overrides or other cart update methods
         :return: matching order lines in the cart, if any
         :rtype: `sale.order.line` recordset
         """
         self.ensure_one()
+        if donation_amount:
+            return self.env["sale.order.line"]
 
         if not self.order_line:
             return self.env["sale.order.line"]
