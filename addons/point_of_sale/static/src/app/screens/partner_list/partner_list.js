@@ -28,6 +28,7 @@ export class PartnerList extends Component {
         this.dialog = useService("dialog");
         this.modalRef = useChildRef();
         this.modalContent = null;
+        this.searchInputRef = null;
         this.state = useState({
             initialPartners: this.pos.models["res.partner"].getAll(),
             loadedPartners: [],
@@ -79,6 +80,11 @@ export class PartnerList extends Component {
         }
     }
     async onEnter() {
+        // The search input uses a debounce, so state.query may lag behind what the user
+        // typed. Read the live DOM value and sync it before triggering the server search.
+        if (this.searchInputRef?.el) {
+            this.state.query = this.searchInputRef.el.value;
+        }
         if (!this.state.query) {
             return;
         }
@@ -135,7 +141,13 @@ export class PartnerList extends Component {
         );
 
         const availablePartners = searchWord
+<<<<<<< ac5c5e1ff35c8dcc99dfdaae77047d0a611e17a4
             ? partners.filter((p) => regex.test(normalize(p.searchString)))
+||||||| 5aada37bf7e221981a54cbc3158130d7a3f4f864
+            ? partners.filter((p) => regex.test(unaccent(p.searchString)))
+=======
+            ? partners.filter((p) => regex.test(unaccent(p.searchString))).slice(0, 200)
+>>>>>>> 72b3f2ab6f78bcbeb692f77f5182edf8220259b6
             : partners
                   .slice(0, 1000)
                   .toSorted((a, b) =>
