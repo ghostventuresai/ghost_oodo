@@ -6,6 +6,7 @@ import { session } from "@web/session";
 import { selectElements } from "@html_editor/utils/dom_traversal";
 import { getParsedDataFor } from "@website/js/utils";
 import { registry } from "@web/core/registry";
+import { browser } from "@web/core/browser/browser";
 
 export class FormOption extends BaseOptionComponent {
     static id = "form_option";
@@ -76,9 +77,13 @@ export class FormOption extends BaseOptionComponent {
                 const formInfo = await prepareFormModel(el, activeForm);
                 applyFormModel(el, activeForm, activeForm.id, formInfo);
             }
+            const sharable = el.dataset.sharable === "true";
+            const sharableUrl = sharable ? `${browser.location.pathname}#${el.id}` : "";
             return {
                 models,
                 activeForm,
+                sharable,
+                sharableUrl,
             };
         });
     }
