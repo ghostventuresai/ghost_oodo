@@ -636,3 +636,27 @@ test("should toggle bold across nested spans", async () => {
     bold(editor);
     expect(getContent(el)).toBe(`<p><span><span>[A</span> </span></p><p>B]</p>`);
 });
+
+test("should toggle bold across sibling strongs with intervening space", async () => {
+    const { el, editor } = await setupEditor(`<p><strong>[A</strong> <strong>B]</strong></p>`);
+    bold(editor);
+    expect(getContent(el)).toBe(`<p>[A B]</p>`);
+    bold(editor);
+    expect(getContent(el)).toBe(`<p><strong>[A B]</strong></p>`);
+});
+
+test("toggle bold across <strong>s with intervening unformatted word applies bold", async () => {
+    await testEditor({
+        contentBefore: `<p><strong>[AB</strong> CD <strong>EF]</strong></p>`,
+        stepFunction: bold,
+        contentAfter: `<p><strong>[AB CD EF]</strong></p>`,
+    });
+});
+
+test("toggle bold on a selection that is only a formatted space", async () => {
+    await testEditor({
+        contentBefore: `<p>A<strong>[ ]</strong>B</p>`,
+        stepFunction: bold,
+        contentAfter: `<p>A[ ]B</p>`,
+    });
+});

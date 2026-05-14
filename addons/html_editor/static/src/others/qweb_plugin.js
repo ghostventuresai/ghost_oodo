@@ -71,6 +71,7 @@ export class QWebPlugin extends Plugin {
                 return true;
             }
         },
+        is_formattable_node_predicates: (node) => node.matches?.(PROTECTED_QWEB_SELECTOR),
 
         /** Providers */
         color_target_providers: (node) => closestElement(node, PROTECTED_QWEB_SELECTOR),
