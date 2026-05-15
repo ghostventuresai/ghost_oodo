@@ -9,28 +9,19 @@ import {
     hasPseudoElementContent,
     hasSameClasses,
     hasSameStyleAttributes,
-    hasVisibleContent,
     isContentEditable,
     isElement,
-    isEmptyBlock,
     isPhrasingContent,
     isSelfClosingElement,
     isStylable,
     isTextNode,
-    isVisible,
     isVisibleTextNode,
     isZWS,
     previousLeaf,
     PROTECTED_QWEB_SELECTOR,
 } from "../utils/dom_info";
 import { isFakeLineBreak } from "../utils/dom_state";
-import {
-    childNodes,
-    closestElement,
-    descendants,
-    findFurthest,
-    selectElements,
-} from "../utils/dom_traversal";
+import { childNodes, closestElement, descendants, selectElements } from "../utils/dom_traversal";
 import { formatsSpecs, FORMATTABLE_TAGS } from "../utils/formatting";
 import { boundariesIn, leftPos, rightPos } from "../utils/position";
 import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
@@ -38,15 +29,11 @@ import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
 const allWhitespaceRegex = /^[\s\u200b]*$/;
 const NOT_A_NUMBER = /[^\d]/g;
 
-function isFormatted(formatPlugin, format) {
-    return (sel, nodes) => formatPlugin.isFormatActive(format, nodes);
-}
-
 /**
  * @typedef {Object} FormatShared
  * @property { FormatPlugin['insertAndSelectZws'] } insertAndSelectZws
  * @property { FormatPlugin['mergeAdjacentInlines'] } mergeAdjacentInlines
- * @property { FormatPlugin['formatSelection'] } formatSelection
+ * @property { FormatPlugin['requestFormat'] } requestFormat
  */
 
 /**
@@ -77,7 +64,7 @@ export class FormatPlugin extends Plugin {
         "areSimilarElements",
         "insertAndSelectZws",
         "mergeAdjacentInlines",
-        "formatSelection",
+        "requestFormat",
         "removeFormats",
     ];
     /** @type {import("plugins").EditorResources} */
@@ -87,34 +74,34 @@ export class FormatPlugin extends Plugin {
                 id: "formatBold",
                 description: _t("Toggle bold"),
                 icon: "fa-bold",
-                run: this.formatSelection.bind(this, "bold"),
+                run: this.requestFormat.bind(this, "bold"),
                 isAvailable: this.canFormatContent.bind(this),
             },
             {
                 id: "formatItalic",
                 description: _t("Toggle italic"),
                 icon: "fa-italic",
-                run: this.formatSelection.bind(this, "italic"),
+                run: this.requestFormat.bind(this, "italic"),
                 isAvailable: this.canFormatContent.bind(this),
             },
             {
                 id: "formatUnderline",
                 description: _t("Toggle underline"),
                 icon: "fa-underline",
-                run: this.formatSelection.bind(this, "underline"),
+                run: this.requestFormat.bind(this, "underline"),
                 isAvailable: this.canFormatContent.bind(this),
             },
             {
                 id: "formatStrikethrough",
                 description: _t("Toggle strikethrough"),
                 icon: "fa-strikethrough",
-                run: this.formatSelection.bind(this, "strikeThrough"),
+                run: this.requestFormat.bind(this, "strikeThrough"),
                 isAvailable: this.canFormatContent.bind(this),
             },
             {
                 id: "formatFontSize",
                 run: ({ size }) =>
-                    this.formatSelection("fontSize", {
+                    this.requestFormat("fontSize", {
                         applyStyle: true,
                         formatProps: { size },
                     }),
@@ -123,7 +110,7 @@ export class FormatPlugin extends Plugin {
             {
                 id: "formatFontSizeClassName",
                 run: ({ className }) =>
-                    this.formatSelection("setFontSizeClassName", {
+                    this.requestFormat("setFontSizeClassName", {
                         applyStyle: true,
                         formatProps: { className },
                     }),
@@ -155,7 +142,8 @@ export class FormatPlugin extends Plugin {
                 groupId: "decoration",
                 namespaces: ["compact", "expanded"],
                 commandId: "formatBold",
-                isActive: isFormatted(this, "bold"),
+                isActive: () =>
+                    this.activeFormats["bold"]?.applyStyle ?? this.isFormatActive("bold"),
                 isDisabled: (sel, nodes) => nodes.some((node) => !isStylable(node)),
             },
             {
@@ -164,7 +152,8 @@ export class FormatPlugin extends Plugin {
                 groupId: "decoration",
                 namespaces: ["compact", "expanded"],
                 commandId: "formatItalic",
-                isActive: isFormatted(this, "italic"),
+                isActive: () =>
+                    this.activeFormats["italic"]?.applyStyle ?? this.isFormatActive("italic"),
                 isDisabled: (sel, nodes) => nodes.some((node) => !isStylable(node)),
             },
             {
@@ -173,7 +162,8 @@ export class FormatPlugin extends Plugin {
                 groupId: "decoration",
                 namespaces: ["compact", "expanded"],
                 commandId: "formatUnderline",
-                isActive: isFormatted(this, "underline"),
+                isActive: () =>
+                    this.activeFormats["underline"]?.applyStyle ?? this.isFormatActive("underline"),
                 isDisabled: (sel, nodes) => nodes.some((node) => !isStylable(node)),
             },
             {
@@ -181,7 +171,9 @@ export class FormatPlugin extends Plugin {
                 description: _t("Strikethrough (Ctrl + 5)"),
                 groupId: "decoration",
                 commandId: "formatStrikethrough",
-                isActive: isFormatted(this, "strikeThrough"),
+                isActive: () =>
+                    this.activeFormats["strikeThrough"]?.applyStyle ??
+                    this.isFormatActive("strikeThrough"),
                 isDisabled: (sel, nodes) => nodes.some((node) => !isStylable(node)),
             },
             withSequence(20, {
@@ -194,9 +186,10 @@ export class FormatPlugin extends Plugin {
         ],
         /** Handlers */
         on_beforeinput_handlers: withSequence(20, this.onBeforeInput.bind(this)),
-        on_selectionchange_handlers: this.removeEmptyInlineElement.bind(this),
+        on_selectionchange_handlers: this.clearPendingFormats.bind(this),
         on_will_set_tag_handlers: this.removeFontSizeFormat.bind(this),
-        before_insert_processors: this.unwrapEmptyFormat.bind(this),
+        before_insert_handlers: this.beforeInsert.bind(this),
+        on_deleted_handlers: this.checkEmptyElementAndFormat.bind(this),
 
         /** Processors */
         clean_for_save_processors: this.cleanForSave.bind(this),
@@ -209,6 +202,10 @@ export class FormatPlugin extends Plugin {
             }
         },
     };
+
+    setup() {
+        this.activeFormats = {};
+    }
 
     /**
      * @param {string[]} formats
@@ -229,24 +226,45 @@ export class FormatPlugin extends Plugin {
         }
     }
 
-    unwrapEmptyFormat(insertedNode) {
-        const anchorNode = this.dependencies.selection.getEditableSelection().anchorNode;
-        if (!allWhitespaceRegex.test(insertedNode.textContent)) {
-            return insertedNode;
+    checkEmptyElementAndFormat() {
+        const selection = this.dependencies.selection.getEditableSelection();
+        const anchorNode = selection.anchorNode;
+        let element = closestElement(anchorNode);
+        if (!isZWS(element) || !isPhrasingContent(element)) {
+            return;
         }
-        const emptyZWS = closestElement(anchorNode, "[data-oe-zws-empty-inline]");
-        if (
-            !emptyZWS ||
-            !emptyZWS.parentElement.isContentEditable ||
-            this.dependencies.delete.isUnremovable(emptyZWS)
+        const cursor = this.dependencies.selection.preserveSelection();
+        const restore = prepareUpdate(...leftPos(anchorNode), ...rightPos(anchorNode));
+        while (
+            isZWS(element) &&
+            isPhrasingContent(element) &&
+            !this.dependencies.delete.isUnremovable(element) &&
+            element.getAttributeNames().length <= 1
         ) {
-            return insertedNode;
+            const format = Object.keys(formatsSpecs).find((format) => {
+                const spec = formatsSpecs[format];
+                return spec.isTag?.(element) || spec.hasStyle?.(element);
+            });
+            if (!format) {
+                break;
+            }
+            cursor.update(callbacksForCursorUpdate.unwrap(element));
+            unwrapContents(element);
+            this.activeFormats[format] = { applyStyle: true };
+            element = anchorNode.parentElement;
         }
-        const cursors = this.dependencies.selection.preserveSelection();
-        cursors.update(callbacksForCursorUpdate.remove(emptyZWS));
-        emptyZWS.remove();
-        cursors.restore();
-        return insertedNode;
+        if (
+            Object.keys(this.activeFormats).length &&
+            anchorNode.isConnected &&
+            anchorNode.nodeType === Node.TEXT_NODE &&
+            anchorNode.textContent === "\u200b"
+        ) {
+            cursor.update(callbacksForCursorUpdate.remove(anchorNode));
+            anchorNode.remove();
+            restore();
+            this.skipNextFormatClear = true;
+        }
+        cursor.restore();
     }
 
     removeAllFormats() {
@@ -331,6 +349,26 @@ export class FormatPlugin extends Plugin {
         );
     }
 
+    requestFormat(formatName, options) {
+        const sel = this.dependencies.selection.getEditableSelection();
+        if (!sel.isCollapsed) {
+            this.formatSelection(formatName, options);
+            return;
+        }
+        const domActive = this.isFormatActive(formatName);
+        const pending = this.activeFormats[formatName];
+        const effectiveActive = pending?.applyStyle ?? domActive;
+        if (pending?.applyStyle === !domActive) {
+            delete this.activeFormats[formatName];
+        } else {
+            this.activeFormats[formatName] = {
+                applyStyle: !effectiveActive,
+                formatProps: options?.formatProps,
+            };
+        }
+        this.trigger("on_format_requested_handlers");
+    }
+
     formatSelection(formatName, options) {
         if (this._formatSelection(formatName, options) && !options?.removeFormat) {
             this.dependencies.history.commit();
@@ -351,7 +389,7 @@ export class FormatPlugin extends Plugin {
         }
         this.dependencies.selection.selectAroundNonEditable();
         // note: does it work if selection is in opposite direction?
-        const selection = this.dependencies.split.splitSelection();
+        this.dependencies.split.splitSelection();
         if (typeof applyStyle === "undefined") {
             applyStyle = !this.isFormatActive(formatName);
         }
@@ -364,21 +402,6 @@ export class FormatPlugin extends Plugin {
             })
         ) {
             return;
-        }
-
-        let zws;
-        if (selection.isCollapsed) {
-            if (isTextNode(selection.anchorNode) && selection.anchorNode.textContent === "\u200b") {
-                zws = selection.anchorNode;
-                this.dependencies.selection.setSelection({
-                    anchorNode: zws,
-                    anchorOffset: 0,
-                    focusNode: zws,
-                    focusOffset: 1,
-                });
-            } else {
-                zws = this.insertAndSelectZws();
-            }
         }
 
         const cursor = this.dependencies.selection.preserveSelection();
@@ -435,27 +458,17 @@ export class FormatPlugin extends Plugin {
                     parentNode.dataset.textEffect) &&
                 (parentNode.classList.length === 0 || isClassListSplittable(parentNode.classList))
             ) {
-                const isUselessZws =
-                    parentNode.tagName === "SPAN" &&
-                    parentNode.hasAttribute("data-oe-zws-empty-inline") &&
-                    parentNode.getAttributeNames().length === 1;
-
-                if (isUselessZws) {
-                    cursor.update(callbacksForCursorUpdate.unwrap(parentNode));
-                    unwrapContents(parentNode);
-                } else {
-                    const newLastAncestorInlineFormat = this.dependencies.split.splitAroundUntil(
-                        currentNode,
-                        parentNode
-                    );
-                    removeFormat(newLastAncestorInlineFormat, formatSpec, cursor);
-                    if (["setFontSizeClassName", "fontSize"].includes(formatName) && applyStyle) {
-                        removeClass(newLastAncestorInlineFormat, "o_default_font_size");
-                    }
-                    if (newLastAncestorInlineFormat.isConnected) {
-                        inlineAncestors.push(newLastAncestorInlineFormat);
-                        currentNode = newLastAncestorInlineFormat;
-                    }
+                const newLastAncestorInlineFormat = this.dependencies.split.splitAroundUntil(
+                    currentNode,
+                    parentNode
+                );
+                removeFormat(newLastAncestorInlineFormat, formatSpec, cursor);
+                if (["setFontSizeClassName", "fontSize"].includes(formatName) && applyStyle) {
+                    removeClass(newLastAncestorInlineFormat, "o_default_font_size");
+                }
+                if (newLastAncestorInlineFormat.isConnected) {
+                    inlineAncestors.push(newLastAncestorInlineFormat);
+                    currentNode = newLastAncestorInlineFormat;
                 }
 
                 parentNode = currentNode.parentElement;
@@ -506,30 +519,22 @@ export class FormatPlugin extends Plugin {
             }
         }
 
-        if (zws) {
-            const siblings = [...zws.parentElement.childNodes];
-            if (
-                !isBlock(zws.parentElement) &&
-                unformattedTextNodes.includes(siblings[0]) &&
-                unformattedTextNodes.includes(siblings[siblings.length - 1])
-            ) {
-                zws.parentElement.setAttribute("data-oe-zws-empty-inline", "");
-            } else {
-                const span = this.document.createElement("span");
-                span.setAttribute("data-oe-zws-empty-inline", "");
-                cursor.update(callbacksForCursorUpdate.before(zws, span));
-                zws.before(span);
-                cursor.update(callbacksForCursorUpdate.append(span, zws));
-                span.append(zws);
-            }
-        }
         cursor.restore();
         if (
             unformattedTextNodes.length === 1 &&
             unformattedTextNodes[0] &&
             unformattedTextNodes[0].textContent === "\u200B"
         ) {
-            this.dependencies.selection.setCursorEnd(unformattedTextNodes[0]);
+            const [anchorNode, anchorOffset, focusNode, focusOffset] = [
+                ...leftPos(unformattedTextNodes[0]),
+                ...rightPos(unformattedTextNodes[0]),
+            ];
+            this.dependencies.selection.setSelection({
+                anchorNode,
+                anchorOffset,
+                focusNode,
+                focusOffset,
+            });
             // To ensure history step is added when overrides apply formatting.
             // @see formatSelection
             return !!formattedNodes.size;
@@ -574,32 +579,6 @@ export class FormatPlugin extends Plugin {
             }
         }
         this.mergeAdjacentInlines(root, { preserveSelection });
-    }
-
-    removeEmptyInlineElement(selectionData) {
-        const { anchorNode } = selectionData.editableSelection;
-        const blockEl = closestBlock(anchorNode);
-        if (!blockEl) {
-            return;
-        }
-        const inlineElement = findFurthest(
-            closestElement(anchorNode),
-            blockEl,
-            (e) => isPhrasingContent(e) && !isVisible(e) && !hasVisibleContent(e)
-        );
-        if (
-            this.lastEmptyInlineElement?.isConnected &&
-            this.lastEmptyInlineElement !== inlineElement
-        ) {
-            // Remove last empty inline element.
-            this.cleanElement(this.lastEmptyInlineElement, { preserveSelection: true });
-        }
-        // Skip if current block is empty.
-        if (inlineElement && !isEmptyBlock(blockEl)) {
-            this.lastEmptyInlineElement = inlineElement;
-        } else {
-            this.lastEmptyInlineElement = null;
-        }
     }
 
     cleanElement(element, { preserveSelection }) {
@@ -677,6 +656,34 @@ export class FormatPlugin extends Plugin {
         return zws;
     }
 
+    clearPendingFormats() {
+        if (this.skipNextFormatClear) {
+            this.skipNextFormatClear = false;
+            return;
+        }
+        this.activeFormats = {};
+    }
+
+    applyPendingFormats() {
+        if (!Object.keys(this.activeFormats).length) {
+            return;
+        }
+        this.insertAndSelectZws();
+        for (const [formatName, { applyStyle, formatProps }] of Object.entries(
+            this.activeFormats
+        )) {
+            this.formatSelection(formatName, { applyStyle, formatProps });
+        }
+    }
+
+    beforeInsert() {
+        const selection = this.dependencies.selection.getEditableSelection();
+        if (!selection.isCollapsed) {
+            return;
+        }
+        this.applyPendingFormats();
+    }
+
     onBeforeInput(ev) {
         if (
             ev.inputType.startsWith("format") &&
@@ -689,23 +696,7 @@ export class FormatPlugin extends Plugin {
             if (!selection.isCollapsed) {
                 return;
             }
-            // Links are a special case here. When typing, link
-            // element gets removed automatically whereas
-            // other inline tags would be preserved.
-            const element = closestElement(selection.anchorNode, ":not(a)");
-            if (element.hasAttribute("data-oe-zws-empty-inline")) {
-                // Select its ZWS content to make sure the text will be
-                // inserted inside the element, and not before (outside) it.
-                // This addresses an undesired behavior of the
-                // contenteditable.
-                const [anchorNode, anchorOffset, focusNode, focusOffset] = boundariesIn(element);
-                this.dependencies.selection.setSelection({
-                    anchorNode,
-                    anchorOffset,
-                    focusNode,
-                    focusOffset,
-                });
-            }
+            this.applyPendingFormats();
         }
     }
 
@@ -853,6 +844,12 @@ function removeFormat(node, formatSpec, cursor) {
             }
             cursor?.remapNode(node, newNode);
             node.parentNode.replaceChild(newNode, node);
+        } else if (
+            node.getAttributeNames().length === 1 &&
+            node.hasAttribute("data-oe-zws-empty-inline")
+        ) {
+            cursor?.update(callbacksForCursorUpdate.remove(node));
+            node.remove();
         } else {
             cursor?.update(callbacksForCursorUpdate.unwrap(node));
             unwrapContents(node);
