@@ -131,6 +131,8 @@
             or (pager and isinstance(pager, dict) and pager.get('page', {}).get('num', 1) != 1)
         "/>
         <meta t-if="no_index" name="robots" content="noindex"/>
+        <link rel="alternate" type="text/markdown" href="/llms.txt"/>
+        <meta name="llms" content="/llms.txt"/>
         <t t-set="seo_object" t-value="seo_object or main_object"/>
         <t t-set="record" t-value="seo_object.view_id.sudo() if seo_object._name in ('website.page', 'website.controller.page') else seo_object.sudo()"/>
         <t t-set="needs_translation" t-value="request.lang and request.website and request.lang.id != request.website.default_lang_id.id"/>
