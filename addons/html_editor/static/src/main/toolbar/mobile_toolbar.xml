@@ -1,7 +1,20 @@
 <templates xml:space="preserve">
     <t t-name="html_editor.MobileToolbar">
+<<<<<<< 3542248df716450a5e051424e70176ec831814a5
         <div t-custom-ref="toolbarWrapper" class="o-toolbar-above-keyboard">
             <Toolbar t-props="this.props"/>
+||||||| e6e2d69820f327af58c00df400b549c9031c99fd
+        <div t-ref="toolbarWrapper" class="o-toolbar-above-keyboard">
+            <Toolbar t-props="this.props"/>
+=======
+        <div t-ref="toolbarWrapper" class="o-toolbar-above-keyboard">
+            <Toolbar
+                state="props.state"
+                getSelection="props.getSelection"
+                focusEditable="props.focusEditable"
+                class="props.class"
+            />
+>>>>>>> eea63011944baea56af5bac64c105566f2acd3b8
         </div>
     </t>
 </templates>
