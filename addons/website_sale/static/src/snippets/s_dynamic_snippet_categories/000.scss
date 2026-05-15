@@ -1,6 +1,12 @@
 .s_dynamic_snippet_category {
+    
+    --category-overlay-color: rgba(0, 0, 0, 0.25);
+     .s_category_filter {
+        background: var(--category-overlay-color);
+    }
     .o_category_container {
         grid-template-columns: repeat(var(--DynamicCategory-columns), 1fr);
+        margin-top: 1rem;
     }
 
     &:not([data-columns="2"]) .o_category_container {

@@ -30,7 +30,7 @@
                 t-thumbnail="/website/static/src/img/snippets_thumbs/s_instagram_page.svg"/>
             <t t-if="debug" snippet-group="debug" t-snippet="website.s_snippet_group" string="Debug"
                 t-thumbnail="/website/static/src/img/snippets_thumbs/s_debug_group.png"/>
-            <t snippet-group="catalog" t-snippet="website.s_snippet_group" string="Catalog"
+            <t snippet-group="catalog" t-snippet="website.s_snippet_group" string="eCommerce"
                 t-thumbnail="/website/static/src/img/snippets_thumbs/s_catalog.svg"/>
             <t id="installed_snippets_hook"/>
             <t snippet-group="blogs" string="Blogs" t-install="website_blog"
@@ -405,11 +405,11 @@
             </t>
 
             <!-- Catalog group -->
-            <t t-snippet="website.s_floating_blocks" string="Floating Cards" group="catalog">
-                <keywords>hero, animation, animated, cards, float, stacked, promo, categories, ecommerce, shop</keywords>
-            </t>
             <t t-snippet="website.s_attributes_horizontal" string="Horizontal Attributes" group="catalog">
                 <keywords>services, icons, features, characteristic, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion, overview, specifications</keywords>
+            </t>
+            <t t-snippet="website.s_floating_blocks" string="Floating Cards" group="catalog">
+                <keywords>hero, animation, animated, cards, float, stacked, promo, categories, ecommerce, shop</keywords>
             </t>
             <t t-snippet="website.s_bento_grid" string="Bento Grid" group="catalog">
                 <keywords>cards, shop, grid, column, cart, product, ecommerce, categories, highlights, pictures, photos, illustration, media, visuals, intro, home, coupon, code, description, rounded, card, call to action, cta, marketing, showcase, mosaic, collage, arrangement, collection, visual-grid</keywords>
@@ -432,11 +432,11 @@
             <t t-snippet="website.s_attributes_vertical" string="Vertical Attributes" group="catalog">
                 <keywords>services, icons, features, characteristic, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion, overview, specifications</keywords>
             </t>
-            <t t-snippet="website.s_announcement_scroll" string="Announcement Scroll" group="catalog" label="Scroll">
-                <keywords>banner, announcement, scrolling text, trust indicators, info bar, site-wide banner, minimal design, trendy, bold, presentation</keywords>
-            </t>
             <t t-snippet="website.s_bento_grid_avatars" string="Bento Avatars" group="catalog">
                 <keywords>cards, shop, grid, avatars, column, cart, product, ecommerce, categories, highlights, pictures, photos, illustration, media, visuals, intro, home, coupon, code, description, rounded, card, call to action, cta, marketing, showcase, mosaic, collage, arrangement, collection, visual-grid</keywords>
+            </t>
+            <t t-snippet="website.s_announcement_scroll" string="Announcement Scroll" group="catalog" label="Scroll">
+                <keywords>banner, announcement, scrolling text, trust indicators, info bar, site-wide banner, minimal design, trendy, bold, presentation</keywords>
             </t>
             <t id="sale_products_hook"/>
 
