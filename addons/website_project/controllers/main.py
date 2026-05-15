@@ -50,20 +50,21 @@ class WebsiteForm(form.WebsiteForm):
             partners_list = request.env['mail.thread'].sudo()._mail_find_partner_from_emails([values['email_from']])
             partner = partners_list[0] if partners_list else self.env['res.partner']
             data['record']['email_from'] = values['email_from']
-            if partner:
-                data['record']['partner_id'] = partner.id
-                custom = [
+            if not partner:
+                partner_vals = {
+                    'email': values['email_from'],
+                    'name': values.get('partner_name', values['email_from']),
+                }
+                if values.get('partner_phone'):
+                    partner_vals['phone'] = values['partner_phone']
+                if values.get('partner_company_name'):
+                    partner_vals['company_name'] = values['partner_company_name']
+                partner = request.env['res.partner'].sudo().create(partner_vals)
+            data['record']['partner_id'] = partner.id
+            custom = [
                    (field, data['record'].pop(field))
                    for field in ['partner_name', 'partner_phone', 'partner_company_name']
                    if data['record'].get(field)
                 ]
-                data['custom'] += "\n" + "\n".join(["%s : %s" % c for c in custom])
-            else:
-                data['record']['email_cc'] = values['email_from']
-                if values.get('partner_phone'):
-                    data['record']['partner_phone'] = values['partner_phone']
-                if values.get('partner_name'):
-                    data['record']['partner_name'] = values['partner_name']
-                if values.get('partner_company_name'):
-                    data['record']['partner_company_name'] = values['partner_company_name']
+            data['custom'] += "\n" + "\n".join(["%s : %s" % c for c in custom])
         return data
