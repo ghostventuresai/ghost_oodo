@@ -7,6 +7,7 @@ import { renderToElement, renderToString } from "@web/core/utils/render";
 import { toCanvas } from "../utils/html-to-image";
 import { logPosImage, logPosMessage } from "../utils/pretty_console_log";
 import { waitImages } from "@point_of_sale/utils";
+import { isAndroidApp, isIosApp } from "@web/core/browser/feature_detection";
 
 export const posTicketPrinterService = {
     dependencies: ["dialog", "pos_data", "notification"],
@@ -74,7 +75,7 @@ export class PosTicketPrinterService {
         return generator.generateReceiptData();
     }
 
-    printWeb(iframe) {
+    async printWeb(iframe) {
         // By default ticket scale will be full width, when printing
         // this can be changed from the print dialog
         if (odoo.debug === "assets") {
@@ -82,9 +83,43 @@ export class PosTicketPrinterService {
                 logPosImage(image);
             });
         }
-
         iframe.contentWindow.focus();
-        iframe.contentWindow.print();
+        if (isAndroidApp || isIosApp) {
+            const iframeStyles = iframe.contentDocument.head.innerHTML;
+            const iframeContent = iframe.contentDocument.body.innerHTML;
+            
+            const container = document.getElementById("receipt-iframe-container");
+            container.innerHTML = `
+                ${iframeStyles}
+                <div id="pos-receipt">
+                    ${iframeContent}
+                </div>
+            `;
+            const style = document.createElement('style');
+            style.innerHTML = `
+                @media print {
+                    html, body { 
+                        display: block !important; 
+                        visibility: visible !important; 
+                        opacity: 1 !important;
+                    }
+                    #receipt-iframe-container { 
+                        display: block !important; 
+                        visibility: visible !important; 
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+            window.print();
+            setTimeout(() => {
+                if (style && style.parentNode) {
+                    style.parentNode.removeChild(style);
+                }
+            }, 3000);
+        }
+        else {
+            iframe.contentWindow.print();
+        }
     }
 
     showPrinterErrorDialog(message, retryFunction, fallbackFunction = undefined) {
