@@ -58,8 +58,7 @@ test("should apply font-size to completely selected list item (2)", async () => 
 test("should apply font-size to completely selected multiple list items", async () => {
     await testEditor({
         contentBefore: "<ul><li>[abc</li><li>def]</li></ul>",
-        stepFunction: (editor) =>
-            execCommand(editor, "formatFontSizeClassName", { className: "h2-fs" }),
+        stepFunction: (editor) => execCommand(editor, "formatFontSize", { className: "h2-fs" }),
         contentAfter: '<ul><li class="h2-fs">[abc</li><li class="h2-fs">def]</li></ul>',
     });
 });
@@ -149,8 +148,7 @@ test("should apply font-size to completely selected and partially selected list 
 test("should apply font-size to completely selected list items and paragraph tag", async () => {
     await testEditor({
         contentBefore: "<ul><li>[abc</li><li>def</li></ul><p>ghi]</p>",
-        stepFunction: (editor) =>
-            execCommand(editor, "formatFontSizeClassName", { className: "h2-fs" }),
+        stepFunction: (editor) => execCommand(editor, "formatFontSize", { className: "h2-fs" }),
         contentAfter: `<ul><li class="h2-fs">[abc</li><li class="h2-fs">def</li></ul><p><span class="h2-fs">ghi]</span></p>`,
     });
 });
@@ -293,7 +291,7 @@ test("should pad list based on font-size", async () => {
     const className = "h2-fs";
     await testEditor({
         contentBefore: "<ol><li>[a]</li></ol>",
-        stepFunction: (editor) => execCommand(editor, "formatFontSizeClassName", { className }),
+        stepFunction: (editor) => execCommand(editor, "formatFontSize", { className: className }),
         contentAfter: `<ol><li class="${className}">[a]</li></ol>`,
     });
 });
