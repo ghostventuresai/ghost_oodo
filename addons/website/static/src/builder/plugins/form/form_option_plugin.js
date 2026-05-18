@@ -195,12 +195,28 @@ export class FormOptionPlugin extends Plugin {
                 dropNear: ".s_website_form_field",
                 dropLockWithin: "form",
             },
+            {
+                plugin: this,
+                get selector() {
+                    return [
+                        ...this.plugin.getResource("so_content_addition_selectors"),
+                        ".s_card",
+                    ].join(", ");
+                },
+                exclude:
+                    ".o_facebook_page, .s_accordion, .s_chart, .s_countdown, .s_instagram_page, .s_online_appointment",
+                dropNear: ".s_website_form_field",
+            },
         ],
-        so_content_addition_selectors: [".s_website_form"],
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
+        on_element_dropped_handlers: this.onElementDropped.bind(this),
         on_cloned_handlers: this.onCloned.bind(this),
         is_unremovable_selectors: ".s_website_form_send, .s_website_form_submit",
         immutable_link_selectors: [".s_website_form_send"],
+        is_movable_selectors: {
+            selector: ".s_website_form .s_website_form_inner_content",
+            direction: "vertical",
+        },
     };
 
     setup() {
@@ -803,8 +819,26 @@ export class FormOptionPlugin extends Plugin {
      * @param {HTMLElement} params.snippetEl - The dropped snippet element.
      */
     async onSnippetDropped({ snippetEl }) {
-        // Re-render the fields to ensure each field gets a unique ID.
+        // Inner snippets dropped into forms are wrapped in a `div`
+        // element to improve the layout and facilitate editing.
+        this.wrapFormInnerSnippet(snippetEl);
+
+        // If snippetEl contains one or more fields, re-render the fields to
+        // ensure each field gets a unique ID.
         await this.rerenderFieldsInElement(snippetEl);
+    }
+
+    /**
+     * Handler called when a snippet is dragged.
+     *
+     * @param {Object} params
+     * @param {HTMLElement} params.snippetEl - The dragged snippet element.
+     */
+    async onElementDropped({ droppedEl }) {
+        // Inner snippets dropped into forms are wrapped in a `div`
+        // element to improve the layout and facilitate editing. If an element
+        // is dragged out of a wrapper, it should be wrapped again.
+        this.wrapFormInnerSnippet(droppedEl);
     }
 
     /**
@@ -875,6 +909,32 @@ export class FormOptionPlugin extends Plugin {
         delete fieldEl.dataset.errorMessage;
         delete fieldEl.dataset.requirementBetween;
         delete fieldEl.dataset.requirementCondition;
+    }
+
+    /**
+     * Wrap el in a `div` element, unless it is already wrapped. Done to
+     * improve the look and the editing of forms.
+     *
+     * @params {HTMLElement} el - The element to wrap.
+     */
+    wrapFormInnerSnippet(el) {
+        // Skip if snippet was not dropped in a form
+        if (!el.matches(".s_website_form_rows > *")) {
+            return;
+        }
+        // Skip if snippet is already wrapped or dropped in a wrap
+        const wrapperSelector = "div.s_website_form_inner_content";
+        if (el.matches(wrapperSelector) || el.closest(wrapperSelector)) {
+            return;
+        }
+        // Skip if snippet doesn't need wrapping (has 'col' class)
+        if (Array.from(el.classList).some((c) => c.startsWith("col-"))) {
+            return;
+        }
+        const wrapper = document.createElement("div");
+        wrapper.classList.add(["s_website_form_inner_content", "col-12"]);
+        el.replaceWith(wrapper);
+        wrapper.appendChild(el);
     }
 }
 
