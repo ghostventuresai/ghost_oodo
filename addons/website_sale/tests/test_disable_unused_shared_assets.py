@@ -1,10 +1,12 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+# ruff: noqa: E501
 
 from odoo.tests import tagged
+
 from odoo.addons.website.tests.test_disable_unused_snippets_assets import TestDisableSnippetsAssets
 
 
-@tagged('post_install', '-at_install')
+@tagged("post_install", "-at_install")
 class TestDisableSharedAssets(TestDisableSnippetsAssets):
     def setUp(self):
         super().setUp()
@@ -15,25 +17,31 @@ class TestDisableSharedAssets(TestDisableSnippetsAssets):
         # scenarios where the assets `s_dynamic_snippet[_carousel]/000.scss`
         # should be disabled, the test will always fail because this inline
         # snippet still depends on them.
-        alternative_products_view = self.env.ref('website_sale.alternative_products')
-        alternative_products_view.write({'arch': alternative_products_view.arch_db.replace(
-            'data-snippet="s_dynamic_snippet_products"',
-            'data-snippet="s_dynamic_snippet_products" t-att-data-s_dynamic_snippet-vcss="001" t-att-data-s_dynamic_snippet_carousel-vcss="001"'
-        )})
+        alternative_products_view = self.env.ref("website_sale.alternative_products")
+        alternative_products_view.write({
+            "arch": alternative_products_view.arch_db.replace(
+                'data-snippet="s_dynamic_snippet_products"',
+                'data-snippet="s_dynamic_snippet_products" t-att-data-s_dynamic_snippet-vcss="001" t-att-data-s_dynamic_snippet_carousel-vcss="001"',
+            )
+        })
 
     def test_dynamic_snippet_new_generic_carousel_new_shared_specific_carousel(self):
         snippets = f"""
-            {self.generic_dynamic_snippet_carousel('001', '001')}
-            {self.specific_dynamic_snippet_carousel('', '', '001')}
+            {self.generic_dynamic_snippet_carousel("001", "001")}
+            {self.specific_dynamic_snippet_carousel("", "", "001")}
             """
-        self.homepage.write({'arch_db': self.dynamic_snippet_homepage(snippets)})
+        self.homepage.write({"arch_db": self.dynamic_snippet_homepage(snippets)})
         self.homepage.flush_recordset()
         self.Website._disable_unused_snippets_assets()
 
-        s_dynamic_snippet_000_scss = self._get_snippet_asset('s_dynamic_snippet', '000', 'scss')
-        s_dynamic_snippet_001_scss = self._get_snippet_asset('s_dynamic_snippet', '001', 'scss')
-        s_dynamic_snippet_carousel_000_scss = self._get_snippet_asset('s_dynamic_snippet_carousel', '000', 'scss')
-        s_dynamic_snippet_carousel_001_scss = self._get_snippet_asset('s_dynamic_snippet_carousel', '001', 'scss')
+        s_dynamic_snippet_000_scss = self._get_snippet_asset("s_dynamic_snippet", "000", "scss")
+        s_dynamic_snippet_001_scss = self._get_snippet_asset("s_dynamic_snippet", "001", "scss")
+        s_dynamic_snippet_carousel_000_scss = self._get_snippet_asset(
+            "s_dynamic_snippet_carousel", "000", "scss"
+        )
+        s_dynamic_snippet_carousel_001_scss = self._get_snippet_asset(
+            "s_dynamic_snippet_carousel", "001", "scss"
+        )
 
         # `s_dynamic_snippet/000.scss` is still used by the specific snippet
         # (no `data-s_dynamic_snippet-vcss`) and `s_dynamic_snippet/001.scss`
@@ -48,17 +56,21 @@ class TestDisableSharedAssets(TestDisableSnippetsAssets):
 
     def test_dynamic_snippet_new_generic_new_shared_specific_carousel(self):
         snippets = f"""
-            {self.generic_dynamic_snippet('001')}
-            {self.specific_dynamic_snippet_carousel('001', '001', '001')}
+            {self.generic_dynamic_snippet("001")}
+            {self.specific_dynamic_snippet_carousel("001", "001", "001")}
             """
-        self.homepage.write({'arch_db': self.dynamic_snippet_homepage(snippets)})
+        self.homepage.write({"arch_db": self.dynamic_snippet_homepage(snippets)})
         self.homepage.flush_recordset()
         self.Website._disable_unused_snippets_assets()
 
-        s_dynamic_snippet_000_scss = self._get_snippet_asset('s_dynamic_snippet', '000', 'scss')
-        s_dynamic_snippet_001_scss = self._get_snippet_asset('s_dynamic_snippet', '001', 'scss')
-        s_dynamic_snippet_carousel_000_scss = self._get_snippet_asset('s_dynamic_snippet_carousel', '000', 'scss')
-        s_dynamic_snippet_carousel_001_scss = self._get_snippet_asset('s_dynamic_snippet_carousel', '001', 'scss')
+        s_dynamic_snippet_000_scss = self._get_snippet_asset("s_dynamic_snippet", "000", "scss")
+        s_dynamic_snippet_001_scss = self._get_snippet_asset("s_dynamic_snippet", "001", "scss")
+        s_dynamic_snippet_carousel_000_scss = self._get_snippet_asset(
+            "s_dynamic_snippet_carousel", "000", "scss"
+        )
+        s_dynamic_snippet_carousel_001_scss = self._get_snippet_asset(
+            "s_dynamic_snippet_carousel", "001", "scss"
+        )
 
         # The `s_dynamic_snippet/000.scss` asset will be disabled and
         # `s_dynamic_snippet/001.scss` should still be active (both generic
@@ -73,17 +85,21 @@ class TestDisableSharedAssets(TestDisableSnippetsAssets):
 
     def test_dynamic_snippet_new_generic_new_generic_carousel(self):
         snippets = f"""
-            {self.generic_dynamic_snippet('001')}
-            {self.generic_dynamic_snippet_carousel('001', '')}
+            {self.generic_dynamic_snippet("001")}
+            {self.generic_dynamic_snippet_carousel("001", "")}
             """
-        self.homepage.write({'arch_db': self.dynamic_snippet_homepage(snippets)})
+        self.homepage.write({"arch_db": self.dynamic_snippet_homepage(snippets)})
         self.homepage.flush_recordset()
         self.Website._disable_unused_snippets_assets()
 
-        s_dynamic_snippet_000_scss = self._get_snippet_asset('s_dynamic_snippet', '000', 'scss')
-        s_dynamic_snippet_001_scss = self._get_snippet_asset('s_dynamic_snippet', '001', 'scss')
-        s_dynamic_snippet_carousel_000_scss = self._get_snippet_asset('s_dynamic_snippet_carousel', '000', 'scss')
-        s_dynamic_snippet_carousel_001_scss = self._get_snippet_asset('s_dynamic_snippet_carousel', '001', 'scss')
+        s_dynamic_snippet_000_scss = self._get_snippet_asset("s_dynamic_snippet", "000", "scss")
+        s_dynamic_snippet_001_scss = self._get_snippet_asset("s_dynamic_snippet", "001", "scss")
+        s_dynamic_snippet_carousel_000_scss = self._get_snippet_asset(
+            "s_dynamic_snippet_carousel", "000", "scss"
+        )
+        s_dynamic_snippet_carousel_001_scss = self._get_snippet_asset(
+            "s_dynamic_snippet_carousel", "001", "scss"
+        )
 
         # `s_dynamic_snippet/000.scss` and `s_dynamic_snippet/001.scss` are
         # both used (no `data-s_dynamic_snippet-vcss` on the carousel generic
@@ -96,17 +112,21 @@ class TestDisableSharedAssets(TestDisableSnippetsAssets):
 
     def test_dynamic_snippet_new_specific_carousel_new_specific_carousel(self):
         snippets = f"""
-            {self.specific_dynamic_snippet_carousel('', '001', '')}
-            {self.specific_dynamic_snippet_carousel('', '001', '001')}
+            {self.specific_dynamic_snippet_carousel("", "001", "")}
+            {self.specific_dynamic_snippet_carousel("", "001", "001")}
             """
-        self.homepage.write({'arch_db': self.dynamic_snippet_homepage(snippets)})
+        self.homepage.write({"arch_db": self.dynamic_snippet_homepage(snippets)})
         self.homepage.flush_recordset()
         self.Website._disable_unused_snippets_assets()
 
-        s_dynamic_snippet_000_scss = self._get_snippet_asset('s_dynamic_snippet', '000', 'scss')
-        s_dynamic_snippet_001_scss = self._get_snippet_asset('s_dynamic_snippet', '001', 'scss')
-        s_dynamic_snippet_carousel_000_scss = self._get_snippet_asset('s_dynamic_snippet_carousel', '000', 'scss')
-        s_dynamic_snippet_carousel_001_scss = self._get_snippet_asset('s_dynamic_snippet_carousel', '001', 'scss')
+        s_dynamic_snippet_000_scss = self._get_snippet_asset("s_dynamic_snippet", "000", "scss")
+        s_dynamic_snippet_001_scss = self._get_snippet_asset("s_dynamic_snippet", "001", "scss")
+        s_dynamic_snippet_carousel_000_scss = self._get_snippet_asset(
+            "s_dynamic_snippet_carousel", "000", "scss"
+        )
+        s_dynamic_snippet_carousel_001_scss = self._get_snippet_asset(
+            "s_dynamic_snippet_carousel", "001", "scss"
+        )
 
         # `s_dynamic_snippet/000.scss` should be disabled
         # (`data-s_dynamic_snippet-vcss` on both snippets).
@@ -118,10 +138,18 @@ class TestDisableSharedAssets(TestDisableSnippetsAssets):
         self.assertEqual(s_dynamic_snippet_carousel_000_scss.active, True)
         self.assertEqual(s_dynamic_snippet_carousel_001_scss.active, True)
 
-    def specific_dynamic_snippet_carousel(self, vcss, dynamic_snippet_vcss, dynamic_snippet_carousel_vcss):
-        data_vcss = f'data-vcss="{vcss}"' if vcss else ''
-        data_dynamic_snippet_vcss = f'data-s_dynamic_snippet-vcss="{dynamic_snippet_vcss}"' if dynamic_snippet_vcss else ''
-        data_dynamic_snippet_carousel_vcss = f'data-s_dynamic_snippet_carousel-vcss="{dynamic_snippet_carousel_vcss}"' if dynamic_snippet_carousel_vcss else ''
+    def specific_dynamic_snippet_carousel(
+        self, vcss, dynamic_snippet_vcss, dynamic_snippet_carousel_vcss
+    ):
+        data_vcss = f'data-vcss="{vcss}"' if vcss else ""
+        data_dynamic_snippet_vcss = (
+            f'data-s_dynamic_snippet-vcss="{dynamic_snippet_vcss}"' if dynamic_snippet_vcss else ""
+        )
+        data_dynamic_snippet_carousel_vcss = (
+            f'data-s_dynamic_snippet_carousel-vcss="{dynamic_snippet_carousel_vcss}"'
+            if dynamic_snippet_carousel_vcss
+            else ""
+        )
         return f"""
         <section data-snippet="s_dynamic_snippet_products" class="s_dynamic_snippet_products oe_website_sale s_dynamic pt64 pb64 s_product_product_products_item o_colored_level"
             data-name="Products"
@@ -133,7 +161,7 @@ class TestDisableSharedAssets(TestDisableSnippetsAssets):
             data-number-of-elements="4"
             data-number-of-elements-small-devices="2"
             data-carousel-interval="5000"
-            {' '.join(filter(bool, [data_vcss, data_dynamic_snippet_vcss, data_dynamic_snippet_carousel_vcss]))}>
+            {" ".join(filter(bool, [data_vcss, data_dynamic_snippet_vcss, data_dynamic_snippet_carousel_vcss]))}>
             <div class="s_dynamic_snippet_container container">
                 <div class="row s_nb_column_fixed">
                     <section class="s_dynamic_snippet_holder d-none px-4 placeholder-glow o_colored_level">
