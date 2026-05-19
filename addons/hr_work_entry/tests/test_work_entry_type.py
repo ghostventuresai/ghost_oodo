@@ -119,3 +119,55 @@ class TestWorkEntryType(TransactionCase):
                 'country_id': country_be.id,
             },
         ])
+
+    def test_copy_work_entry_type_generates_unique_code(self):
+        """
+        Test that copying a work entry type generates a unique code automatically
+        """
+        country_us = self.env.ref('base.us')
+        work_entry_us = self.env['hr.work.entry.type'].create({
+            'code': "MYTEST",
+            'name': "My Test",
+            'country_id': country_us.id,
+        })
+
+        # First copy should get MYTEST_1
+        work_entry_copy1 = work_entry_us.copy()
+        self.assertEqual(work_entry_copy1.code, 'MYTEST_1')
+        self.assertEqual(work_entry_copy1.country_id, country_us)
+        work_entry_copy2 = work_entry_us.copy()
+        self.assertEqual(work_entry_copy2.code, 'MYTEST_2')
+        work_entry_copy3 = work_entry_us.copy()
+        self.assertEqual(work_entry_copy3.code, 'MYTEST_3')
+
+        # Batch duplication
+        batch_copy_entries = (work_entry_copy1 | work_entry_copy2).copy()
+        self.assertEqual(batch_copy_entries.mapped('code'), ['MYTEST_1_1', 'MYTEST_2_1'])
+
+    def test_copy_work_entry_type_different_countries(self):
+        """
+        Test that copying work entry types with different countries allows same base code
+        """
+        country_us = self.env.ref('base.us')
+        country_be = self.env.ref('base.be')
+
+        work_entry_us, work_entry_be = self.env['hr.work.entry.type'].create([
+            {
+                'code': "MYTEST",
+                'name': "My Test US",
+                'country_id': country_us.id,
+            },
+            {
+                'code': "MYTEST",
+                'name': "My Test BE",
+                'country_id': country_be.id,
+            }
+        ])
+        # Copy US version should get MYTEST_1 for US
+        work_entry_us_copy = work_entry_us.copy()
+        self.assertEqual(work_entry_us_copy.code, 'MYTEST_1')
+        self.assertEqual(work_entry_us_copy.country_id, country_us)
+        # Copy BE version should get MYTEST_1 for BE (independent from US)
+        work_entry_be_copy = work_entry_be.copy()
+        self.assertEqual(work_entry_be_copy.code, 'MYTEST_1')
+        self.assertEqual(work_entry_be_copy.country_id, country_be)
