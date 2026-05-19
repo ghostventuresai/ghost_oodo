@@ -248,7 +248,7 @@
             </select>
         </div>
         <div class="w-100"/>
-        <t t-if="zip_before_city">
+        <t t-if="country.zip_required != 'not_applicable' and zip_before_city">
             <div id="div_zip" class="col-md-4 mb-2">
                 <label
                     for="o_zip_before_city"
@@ -299,7 +299,7 @@
                 />
             </select>
         </div>
-        <t t-if="not zip_before_city">
+        <t t-if="country.zip_required != 'not_applicable' and not zip_before_city">
             <div id="div_zip" class="col-md-4 mb-2">
                 <label
                     for="o_zip_after_city"

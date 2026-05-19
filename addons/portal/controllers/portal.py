@@ -437,6 +437,7 @@ class CustomerPortal(Controller):
                     country_sudo._get_partner_city_field()
                 )
             ),
+
             'vat_label': (
                 country_sudo.vat_label
                 or (partner_sudo.company_id or request.env.company).country_id.vat_label
@@ -884,6 +885,7 @@ class CustomerPortal(Controller):
         return {
             'address_fields': address_fields,
             'required_fields': list(required_fields),
+            "zip_required": country.zip_required,
             'zip_before_city': (
                 'zip' in address_fields
                 and address_fields.index('zip') < address_fields.index(
@@ -1124,6 +1126,9 @@ class CustomerPortal(Controller):
             'city',
         ]
 
+        if country.zip_required != 'required':
+            address_format_fields.remove('zip')
+
         # Maps `res.country` 'address_format' fields to `res.partner` fields that have to be set on
         # the address page.
         mapping = self._get_address_format_fields_mapping()
@@ -1189,7 +1194,7 @@ class CustomerPortal(Controller):
         }
         if country_sudo.state_required:
             field_names.add('state_id')
-        if country_sudo.zip_required:
+        if country_sudo.zip_required == "required":
             field_names.add('zip')
 
         return field_names
