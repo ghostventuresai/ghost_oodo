@@ -116,8 +116,7 @@ class SaleOrderLine(models.Model):
         return super()._can_be_edited_on_portal() and self._is_line_optional()
 
     def _prepare_template_line_values(self):
-        """
-        Prepare create values for a sale order template line from a sale order line.
+        """Prepare create values for a sale order template line from a sale order line.
 
         Designed to be overridden by other modules to add extra fields.
 

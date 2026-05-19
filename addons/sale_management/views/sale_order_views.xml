@@ -44,6 +44,6 @@
         <field name="binding_view_types">form</field>
         <field name="group_ids" eval="[(4, ref('sale_management.group_sale_order_template'))]"/>
         <field name="state">code</field>
-        <field name="code">action = records.action_create_quotation_template()</field>
+        <field name="code">if records: action = records.action_create_quotation_template()</field>
     </record>
 </odoo>
