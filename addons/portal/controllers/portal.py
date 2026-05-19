@@ -885,7 +885,7 @@ class CustomerPortal(Controller):
         return {
             'address_fields': address_fields,
             'required_fields': list(required_fields),
-            "zip_required": country.zip_required,
+            "zip_applicability": country.zip_applicability,
             'zip_before_city': (
                 'zip' in address_fields
                 and address_fields.index('zip') < address_fields.index(
@@ -1126,7 +1126,7 @@ class CustomerPortal(Controller):
             'city',
         ]
 
-        if country.zip_required != 'required':
+        if country.zip_applicability != 'required':
             address_format_fields.remove('zip')
 
         # Maps `res.country` 'address_format' fields to `res.partner` fields that have to be set on
@@ -1194,7 +1194,7 @@ class CustomerPortal(Controller):
         }
         if country_sudo.state_required:
             field_names.add('state_id')
-        if country_sudo.zip_required == "required":
+        if country_sudo.zip_applicability == "required":
             field_names.add('zip')
 
         return field_names

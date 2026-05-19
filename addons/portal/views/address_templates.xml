@@ -248,7 +248,7 @@
             </select>
         </div>
         <div class="w-100"/>
-        <t t-if="country.zip_required != 'not_applicable' and zip_before_city">
+        <t t-if="country.zip_applicability != 'not_applicable' and zip_before_city">
             <div id="div_zip" class="col-md-4 mb-2">
                 <label
                     for="o_zip_before_city"
@@ -268,7 +268,7 @@
         <div
             id="div_city"
             class="col-md-8 mb-2"
-            t-att-style="cities and 'display:none;'"
+            t-att-style="country._enforce_city_choice() and 'display:none;'"
         >
             <label class="col-form-label" for="o_city">City</label>
             <input
@@ -282,7 +282,7 @@
         <div
             id="div_city_id"
             class="col-md-8 mb-2"
-            t-att-style="(not cities) and 'display:none;'"
+            t-att-style="not country._enforce_city_choice() and 'display:none;'"
         >
             <label class="col-form-label" for="city_id">City</label>
             <select id="city_id" name="city_id" class="form-select">
@@ -299,7 +299,7 @@
                 />
             </select>
         </div>
-        <t t-if="country.zip_required != 'not_applicable' and not zip_before_city">
+        <t t-if="country.zip_applicability != 'not_applicable' and not zip_before_city">
             <div id="div_zip" class="col-md-4 mb-2">
                 <label
                     for="o_zip_after_city"
@@ -316,7 +316,6 @@
                 />
             </div>
         </t>
-        <!-- TODO VFE Street and number split logic -->
         <div id="div_street" class="col-lg-12 mb-2">
             <label class="col-form-label" for="o_street">
                 Street and Number
