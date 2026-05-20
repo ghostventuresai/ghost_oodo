@@ -28,9 +28,12 @@ export class AttributeValueSelector extends Component {
     get badgeLabel() {
         const record = this.props.record;
         return (
-            record._parentRecord?.resModel === "product.template"
-            && record.fields.image_type.selection.find(([key]) => key === record.data.image_type)?.[1]
-        ) || "";
+            (record._parentRecord?.resModel === "product.template" &&
+                record.fields.image_type.selection.find(
+                    ([key]) => key === record.data.image_type
+                )?.[1]) ||
+            ""
+        );
     }
 
     get showDropdown() {
@@ -46,7 +49,7 @@ export class AttributeValueSelector extends Component {
         this.state.attribute_value_mapping = await this.orm.call(
             "product.template",
             "get_attribute_value_mapping",
-            [this.props.record.data.product_tmpl_id.id],
+            [this.props.record.data.product_tmpl_id.id]
         );
 
         this.state.selectedValues = new Set(this.props.record.data[this.props.name].currentIds);
@@ -65,16 +68,14 @@ export class AttributeValueSelector extends Component {
             const finalValues = [...this.state.selectedValues];
 
             if (
-                initialValues.length === finalValues.length
-                && initialValues.every(value => finalValues.includes(value))
+                initialValues.length === finalValues.length &&
+                initialValues.every((value) => finalValues.includes(value))
             ) {
                 return;
-            };
+            }
 
             this.props.record.update({
-                [this.props.name]: [
-                    x2ManyCommands.set(finalValues),
-                ],
+                [this.props.name]: [x2ManyCommands.set(finalValues)],
             });
         }
     }

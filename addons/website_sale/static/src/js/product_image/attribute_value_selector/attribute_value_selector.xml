@@ -6,7 +6,7 @@
             t-if="this.showDropdown"
             state="this.dropdownState"
             beforeOpen.bind="this.beforeOpen"
-            onStateChanged.bind="onDropdownStateChanged"
+            onStateChanged.bind="this.onDropdownStateChanged"
         >
             <button t-attf-class="btn btn-outline-secondary border-top-0 rounded-0 w-100">
                 <div class="d-flex align-items-center justify-content-between">

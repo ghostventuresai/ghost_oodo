@@ -18,7 +18,6 @@ export const productImageX2ManyMediaViewer = {
     component: ProductImageX2ManyMediaViewer,
 };
 
-registry.category("fields").add(
-    "product_image_x2_many_media_viewer",
-    productImageX2ManyMediaViewer
-);
+registry
+    .category("fields")
+    .add("product_image_x2_many_media_viewer", productImageX2ManyMediaViewer);

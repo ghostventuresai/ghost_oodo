@@ -1,7 +1,10 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import base64
+import io
 import logging
+
+from PIL import Image
 
 from odoo.exceptions import ValidationError
 from odoo.fields import Command
@@ -34,11 +37,17 @@ class TestProductPictureController(HttpCase):
         super().setUpClass()
         cls.website = cls.env.ref("website.default_website")
         cls.WebsiteSaleController = WebsiteSale()
+
+        f = io.BytesIO()
+        Image.new("RGB", (1920, 1080), "#4169E1").save(f, "JPEG")
+        f.seek(0)
+        cls.image = BinaryBytes(f.read())
         cls.product = cls.env["product.product"].create({
             "name": "Storage Test Box",
             "standard_price": 70.0,
             "list_price": 79.0,
             "website_published": True,
+            "image_1920": cls.image,
         })
 
         cls.attachments = cls.env["ir.attachment"].create([

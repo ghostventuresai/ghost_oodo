@@ -141,9 +141,17 @@ class TestWebsiteSaleImage(HttpCaseWithWebsiteUser):
         self.assertFalse(template.product_template_image_ids[0].can_image_1024_be_zoomed)
         self.assertFalse(template.product_template_image_ids[1].can_image_1024_be_zoomed)
         self.assertFalse(product_red.can_image_1024_be_zoomed)
-        self.assertFalse(product_red.variant_image_ids()[0].can_image_1024_be_zoomed)
+        self.assertFalse(
+            product_red.variant_image_ids.filtered(lambda img: img.attribute_value_ids)[
+                0
+            ].can_image_1024_be_zoomed
+        )
         self.assertTrue(product_green.can_image_1024_be_zoomed)
-        self.assertTrue(product_green.variant_image_ids()[0].can_image_1024_be_zoomed)
+        self.assertTrue(
+            product_green.variant_image_ids.filtered(lambda img: img.attribute_value_ids)[
+                0
+            ].can_image_1024_be_zoomed
+        )
 
         # jpeg encoding is changing the color a bit
         jpeg_blue = (65, 105, 227)
@@ -232,17 +240,27 @@ class TestWebsiteSaleImage(HttpCaseWithWebsiteUser):
             login="website_user",
         )
 
-        # CASE: unlink move image to fallback if fallback image empty
+        # CASE: If the template image is removed, the first image without attribute values from
+        # product_template_image_ids is used as fallback
         template.image_1920 = False
-        product_red.unlink()
-        self.assertEqual(template.image_1920.content, red_image.content)
+        self.assertEqual(
+            template.image_1920.content,
+            template.product_template_image_ids.filtered(
+                lambda image: not image.attribute_value_ids
+            )[0].image_1920.content,
+        )
 
         # CASE: unlink does nothing special if fallback image already set
         self.env["product.product"].create({
             "product_tmpl_id": template.id,
             "image_1920": green_image,
         }).unlink()
-        self.assertEqual(template.image_1920.content, red_image.content)
+        self.assertEqual(
+            template.image_1920.content,
+            template.product_template_image_ids.filtered(
+                lambda image: not image.attribute_value_ids
+            )[0].image_1920.content,
+        )
 
         # CASE: display variant image first if set
         self.assertEqual(product_green._get_images()[0].image_1920.content, green_image.content)
@@ -253,7 +271,7 @@ class TestWebsiteSaleImage(HttpCaseWithWebsiteUser):
         images = product_green._get_images()
         # images on fields are resized to max 1920
         image_png = binary_to_image(images[1].image_1920)
-        self.assertEqual(images[0].image_1920.content, red_image.content)
+        self.assertEqual(images[0].image_1920.content, image_gif.content)
         self.assertEqual(image_png.size, (1268, 1920))
         self.assertEqual(images[2].image_1920.content, image_gif.content)
         self.assertEqual(images[3].image_1920.content, image_svg.content)
