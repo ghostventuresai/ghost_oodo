@@ -261,57 +261,6 @@
                                     <field name="is_body_empty" invisible="1"/>
                                 </div>
                             </page>
-                            <page string="A/B Tests" name="ab_testing">
-                                <group>
-                                    <group>
-                                        <label for="ab_testing_enabled"/>
-                                        <span class="d-flex">
-                                            <field name="ab_testing_enabled" readonly="state != 'draft'" force_save="1"/>
-                                            <span class="d-flex" invisible="not ab_testing_enabled">
-                                                on <field name="ab_testing_pc" class="mx-1 text-center"
-                                                    readonly="state != 'draft'"/> %
-                                            </span>
-                                        </span>
-                                        <field name="ab_testing_version_name" invisible="not ab_testing_enabled"
-                                            placeholder="e.g. 'Header with product picture'"/>
-                                        <field name="ab_testing_winner_selection"
-                                            invisible="not ab_testing_enabled or mailing_type != 'mail'"
-                                            readonly="state != 'draft'"
-                                            required="ab_testing_enabled and mailing_type == 'mail'"/>
-                                        <field name="ab_testing_schedule_datetime"
-                                            invisible="not ab_testing_enabled or ab_testing_winner_selection == 'manual'"
-                                            readonly="not ab_testing_enabled or state != 'draft'"
-                                            required="ab_testing_enabled and ab_testing_winner_selection != 'manual'"/>
-                                        <field name="is_ab_test_sent" invisible="1"/>
-                                    </group>
-                                    <div>
-                                        <field name="ab_testing_mailings_count" invisible="1"/>
-                                        <field name="ab_testing_completed" invisible="1"/>
-                                        <field name="ab_testing_description" nolabel="1"/>
-                                        <div id="mailing_form_ab_buttons" invisible="ab_testing_mailings_count &lt; 2 or not ab_testing_enabled">
-                                            <button name="action_compare_versions" type="object" class="btn btn-link d-block">
-                                                <i class="fa fa-bar-chart"/> Compare Version
-                                            </button>
-                                            <button name="action_duplicate" type="object" class="btn btn-link d-block" invisible="ab_testing_completed">
-                                                <i class="fa fa-copy"/> Create an Alternative
-                                            </button>
-                                            <button name="action_send_winner_mailing" type="object" class="btn btn-link d-block" invisible="not is_ab_test_sent or ab_testing_completed or ab_testing_winner_selection == 'manual'">
-                                                <i class="fa fa-envelope"/><span name="ab_test_auto">
-                                                    Send Winner Now
-                                                </span>
-                                            </button>
-                                            <button name="action_select_as_winner" type="object" class="btn btn-link d-block"
-                                                invisible="ab_testing_completed or ab_testing_winner_selection != 'manual'">
-                                                <i class="fa fa-envelope"/> Send this as winner
-                                            </button>
-                                        </div>
-                                        <button name="action_duplicate" type="object" class="btn btn-primary"
-                                            invisible="ab_testing_mailings_count &gt;= 2 or not ab_testing_enabled">
-                                            Create an Alternative Version
-                                        </button>
-                                    </div>
-                                </group>
-                            </page>
                             <page string="Settings" name="settings">
                                 <group>
                                     <group string="Email Content" name="email_content" invisible="mailing_type != 'mail'">
@@ -359,11 +308,61 @@
                                         <field name="user_id" widget="many2one_avatar_user"
                                             domain="[('share', '=', False)]"/>
                                     </group>
-                                    <group string="Advanced" groups="base.group_no_one">
+                                    <group string="Advanced Options" groups="base.group_no_one">
                                         <field name="mail_server_available" invisible="1"/>
                                         <field name="mail_server_id" invisible="not mail_server_available" readonly="state in ('sending', 'done')"/>
                                         <field name="keep_archives" readonly="state in ('sending', 'done')"/>
                                     </group>
+                                </group>
+                                <group string="A/B Tests" name="ab_testing">
+                                    <group>
+                                        <label for="ab_testing_enabled"/>
+                                        <span class="d-flex">
+                                            <field name="ab_testing_enabled" readonly="state != 'draft'" force_save="1"/>
+                                            <span class="d-flex" invisible="not ab_testing_enabled">
+                                                on <field name="ab_testing_pc" class="mx-1 text-center"
+                                                    readonly="state != 'draft'"/> %
+                                            </span>
+                                        </span>
+                                        <field name="ab_testing_version_name" invisible="not ab_testing_enabled"
+                                            placeholder="e.g. 'Header with product picture'"/>
+                                        <field name="ab_testing_winner_selection"
+                                            invisible="not ab_testing_enabled or mailing_type != 'mail'"
+                                            readonly="state != 'draft'"
+                                            required="ab_testing_enabled and mailing_type == 'mail'"/>
+                                        <field name="ab_testing_schedule_datetime"
+                                            invisible="not ab_testing_enabled or ab_testing_winner_selection == 'manual'"
+                                            readonly="not ab_testing_enabled or state != 'draft'"
+                                            required="ab_testing_enabled and ab_testing_winner_selection != 'manual'"/>
+                                        <field name="is_ab_test_sent" invisible="1"/>
+                                    </group>
+                                    <div>
+                                        <field name="ab_testing_mailings_count" invisible="1"/>
+                                        <field name="ab_testing_completed" invisible="1"/>
+                                        <field name="ab_testing_description" nolabel="1"/>
+                                        <div id="mailing_form_ab_buttons" invisible="ab_testing_mailings_count &lt; 2 or not ab_testing_enabled">
+                                            <button name="action_compare_versions" type="object" class="btn btn-link d-block">
+                                                <i class="fa fa-bar-chart"/> Compare Version
+                                            </button>
+                                            <button name="action_duplicate" type="object" class="btn btn-link d-block" invisible="ab_testing_completed">
+                                                <i class="fa fa-copy"/> Create an Alternative
+                                            </button>
+                                            <button name="action_send_winner_mailing" type="object" class="btn btn-link d-block" invisible="not is_ab_test_sent or ab_testing_completed or ab_testing_winner_selection == 'manual'">
+                                                <i class="fa fa-envelope"/><span name="ab_test_auto">
+                                                    Send Winner Now
+                                                </span>
+                                            </button>
+                                            <button name="action_select_as_winner" type="object" class="btn btn-link d-block"
+                                                invisible="ab_testing_completed or ab_testing_winner_selection != 'manual'">
+                                                <i class="fa fa-envelope"/> Send this as winner
+                                            </button>
+                                        </div>
+                                        <button name="action_duplicate" type="object" class="btn btn-primary"
+                                            invisible="ab_testing_mailings_count &gt;= 2 or not ab_testing_enabled">
+                                            Create an Alternative Version
+                                        </button>
+                                    </div>
+
                                 </group>
                             </page>
                         </notebook>
