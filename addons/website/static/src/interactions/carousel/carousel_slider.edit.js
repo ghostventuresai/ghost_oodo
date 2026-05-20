@@ -12,6 +12,12 @@ const CarouselSliderEdit = I => class extends I {
     onContentChanged() {
         this.computeMaxHeight();
     }
+
+    setup() {
+        super.setup();
+        window.top.$(this.el).on('content_changed', () => this.onContentChanged());
+        window.top.$(this.el).on('image_changed', () => this.onContentChanged());
+    }
 };
 
 registry
