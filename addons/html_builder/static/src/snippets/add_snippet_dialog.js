@@ -1,5 +1,5 @@
 import { onWillRender, useRef, useState } from "@web/owl2/utils";
-import { Component, onMounted, onWillUnmount } from "@odoo/owl";
+import { Component, onMounted, onPatched, onWillUnmount } from "@odoo/owl";
 import { loadBundle, loadCSS } from "@web/core/assets";
 import { isBrowserFirefox } from "@web/core/browser/feature_detection";
 import { Dialog } from "@web/core/dialog/dialog";
@@ -44,6 +44,7 @@ export class AddSnippetDialog extends Component {
             showIframe: false,
             hasNoSearchResults: false,
             isMobilePreviewMode: false,
+            updateSnippetViewer: false,
         });
         this.snippetViewerProps = {
             state: this.state,
@@ -100,6 +101,12 @@ export class AddSnippetDialog extends Component {
             if (!this.props.snippetModel.hasCustomGroup && this.state.groupSelected === "custom") {
                 this.state.groupSelected = this.props.snippetModel.snippetGroups[0].groupName;
             }
+        });
+
+        onPatched(() => {
+            // Hack to force a patch of SnippetViewer. Otherwise, it is updated
+            // before the parent's layout is adapted.
+            this.state.updateSnippetViewer = this.state.isMobilePreviewMode;
         });
 
         onWillUnmount(() => {
