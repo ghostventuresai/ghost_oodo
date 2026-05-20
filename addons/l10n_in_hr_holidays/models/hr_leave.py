@@ -117,7 +117,10 @@ class HolidaysRequest(models.Model):
 
         date_from = self.request_date_from
         date_to = self.request_date_to
-        public_holiday_dates = public_holidays_date_by_company.get(self.company_id, {})
+        if self.holiday_status_id.include_public_holidays_in_duration:
+            public_holiday_dates = {}
+        else:
+            public_holiday_dates = public_holidays_date_by_company.get(self.company_id, {})
         is_non_working_from = not self._l10n_in_is_working(date_from, public_holiday_dates, self.resource_calendar_id)
         is_non_working_to = not self._l10n_in_is_working(date_to, public_holiday_dates, self.resource_calendar_id)
 
