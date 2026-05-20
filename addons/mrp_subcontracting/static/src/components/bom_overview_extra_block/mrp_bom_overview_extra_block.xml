@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-inherit="mrp.BomOverviewExtraBlock" t-inherit-mode="extension">
+        <xpath expr="//BomOverviewSpecialLine" position="attributes">
+            <attribute name="hasSubcontractCol">this.hasSubcontractCol</attribute>
+        </xpath>
+        <xpath expr="//BomOverviewLine" position="attributes">
+            <attribute name="hasSubcontractCol">this.hasSubcontractCol</attribute>
+        </xpath>
+    </t>
+
+</templates>
