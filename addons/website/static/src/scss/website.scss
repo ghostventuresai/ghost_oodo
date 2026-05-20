@@ -3602,3 +3602,9 @@ img.o_image_popup {
         transition: none;
     }
 }
+
+*:has(> .stretched-link:focus-visible) {
+    outline: auto;
+    outline-color: black;
+    outline-offset: 2px;
+}
