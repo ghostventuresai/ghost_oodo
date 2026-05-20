@@ -118,7 +118,7 @@ class GoogleEventSync(models.AbstractModel):
         self.unlink()
 
     @api.model
-    def _sync_google2odoo(self, google_events: GoogleEvent, write_dates=None, calendar=None, default_reminders=()):
+    def _sync_google2odoo(self, google_events: GoogleEvent, calendar, write_dates=None, default_reminders=()):
         """Synchronize Google recurrences in Odoo. Creates new recurrences, updates
         existing ones.
 
@@ -223,8 +223,7 @@ class GoogleEventSync(models.AbstractModel):
             _logger.warning(error_log)
 
             body = Markup(_("The following event could not be synced with Google Calendar.<br/>"
-                            "It will not be synced as long as it is not updated.<br/>"
-                            "%(reason)s")) % {"reason": reason}
+                            "It will not be synced as long as it is not updated.<br/>")) + reason
 
             if event:
                 event.message_post(
