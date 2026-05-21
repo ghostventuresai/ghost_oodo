@@ -46,8 +46,8 @@ class MailingFilter(models.Model):
     @api.depends('mailing_model_id', 'mailing_domain')
     def _compute_recipient_count(self):
         for record in self:
-            model = self.env[record.mailing_model_id.model]
-            record.recipient_count = model.search_count(literal_eval(record.mailing_domain))
+            model = record.mailing_model_id.model
+            record.recipient_count = self.env[model].search_count(literal_eval(record.mailing_domain)) if model else 0
 
     @api.depends('recipient_count')
     @api.depends_context('formatted_display_name')
