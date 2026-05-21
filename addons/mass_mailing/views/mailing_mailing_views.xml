@@ -233,7 +233,11 @@
                                         <label for="mailing_filter_ids" string="Dynamic Lists:" class="oe_edit_only pe-3"/>
                                         <field name="mailing_filter_ids" widget="many2many_tags"
                                             placeholder="Select dynamic lists..." class="oe_inline mb-0"
-                                            context="{'form_view_ref': 'mass_mailing.mailing_filter_view_form_simplified', 'default_mailing_model_id': mailing_model_id}"
+                                            context="{
+                                                'form_view_ref': 'mass_mailing.mailing_filter_view_form_simplified', 
+                                                'default_mailing_model_id': mailing_model_id,
+                                                'in_mailing': 1
+                                            }"
                                             options="{'no_quick_create': True, 'on_tag_click': 'open_form', 'color_field': 'color'}"
                                             readonly="state in ('sending', 'done')"/>
                                     </div>
