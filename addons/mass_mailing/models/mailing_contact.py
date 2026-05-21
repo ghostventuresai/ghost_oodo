@@ -135,7 +135,7 @@ class MailingContact(models.Model):
         grouped_clicks = dict(self.env['link.tracker.click']._read_group(
             domain=[('mailing_trace_id.model', '=', 'mailing.contact'), ('mailing_trace_id.res_id', 'in', self.ids)],
             groupby=[('mailing_trace_id.res_id')],
-            aggregates=[('id:count_distinct')]
+            aggregates=[('mailing_trace_id:count_distinct')]
         ))
         for contact in self:
             contact.clicks_ratio = float_round(100 * grouped_clicks.get(contact.id, 0) / grouped_mailings.get(contact.id, 1), precision_digits=2)
