@@ -175,23 +175,10 @@ class ProductTemplate(models.Model):
     show_availability = fields.Boolean(string="Show availability Qty", default=False)
     out_of_stock_message = fields.Html(string="Out-of-Stock Message", translate=html_translate)
 
-    website_sale_auto_unpublished = fields.Boolean(
-        string="Auto-Unpublished Due to Stock",
+    auto_unpublished_date = fields.Datetime(
+        string="Auto-Unpublished Date",
         copy=False,
-        default=False,
-        help=(
-            "Set when the system automatically unpublished this product because all variants "
-            "ran out of stock. Cleared when stock is restored and the product is republished."
-        ),
-    )
-    website_sale_manual_published = fields.Boolean(
-        string="Manually Published Override",
-        copy=False,
-        default=False,
-        help=(
-            "True when a user manually published this product while it was out of stock. "
-            "Prevents automatic unpublishing."
-        ),
+        help="Set when the system auto-unpublishes this product due to zero stock.",
     )
 
     # === INDEXES === #
@@ -314,15 +301,8 @@ class ProductTemplate(models.Model):
         ):
             return super().write(vals)
 
-        if "is_published" in vals:
-            vals = dict(vals)
-            if vals["is_published"]:
-                vals["website_sale_manual_published"] = True
-                vals["website_sale_auto_unpublished"] = False
-            else:
-                # Clear both flags so stock restore won't republish a manually unpublished product.
-                vals["website_sale_manual_published"] = False
-                vals["website_sale_auto_unpublished"] = False
+        if "is_published" in vals and not vals["is_published"]:
+            vals = dict(vals, auto_unpublished_date=False)
 
         # Clear empty ecommerce description content to avoid side-effects on product pages
         # when there is no content to display anyway.
