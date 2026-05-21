@@ -1124,7 +1124,6 @@ registry.category("web_tour.tours").add("test_only_existing_lots", {
             Chrome.startPoS(),
             Dialog.confirm("Open Register"),
             ProductScreen.clickDisplayedProduct("Product with existing lots"),
-            ProductScreen.selectNthLotNumber(1),
             ProductScreen.selectedOrderlineHas("Product with existing lots", "1.0"),
             inLeftSide({
                 trigger: ".order-container .orderline .lot-number:contains('Lot Number 1001')",
