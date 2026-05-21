@@ -143,7 +143,7 @@ export class AttendeeCalendarModel extends CalendarModel {
                 "|",
                     ["partner_ids", "in", [user.partnerId]],
                     ["partner_id", "=", user.partnerId],
-                ["calendar_id", "not in", this.calendarIds],
+                ["calendar_id", "not in", this.calendarIds ?? []],
             ]);
         }
         return Domain.or(filterDomains).toList();

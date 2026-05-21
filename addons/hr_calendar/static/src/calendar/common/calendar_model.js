@@ -110,7 +110,7 @@ patch(AttendeeCalendarModel.prototype, {
             (location) => location.user_id !== user.userId
         );
         const filters = data.filterSections.calendar_id?.filters;
-        data.userFilterActive = filters?.length > 0 && (filters.filter((filter) => filter.isPrimary)[0].active);
+        data.userFilterActive = filters?.length > 0 && (filters.filter((filter) => filter.isPrimary)[0]?.active);
         const events = {};
         let previousDay;
         const rangeInterval = Interval.fromDateTimes(
