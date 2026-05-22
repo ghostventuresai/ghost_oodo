@@ -109,17 +109,17 @@ patch(PaymentForm.prototype, {
             // https://developer.paypal.com/sdk/js/configuration/#link-queryparameters
             const { client_id, currency_code } = inlineFormValues;
             const paypalSDKURL = `https://www.paypal.com/sdk/js?client-id=${
-                client_id}&components=buttons&currency=${currency_code}&intent=capture`;
+                client_id}&components=buttons&currency=${currency_code}&enable-funding=paylater,venmo&disable-funding=credit&intent=capture`;
             this.paypalData[paymentOptionId]['sdkURL'] = paypalSDKURL;
             await this.waitFor(this._paypalLoadSDK(paypalSDKURL));
 
-            // Create the two sets of PayPal buttons.
+            // Create the two sets of standard PayPal buttons.
             // See https://developer.paypal.com/sdk/js/reference.
             this.paypalData[paymentOptionId]['enabledButtons'] = [];
             document.querySelectorAll('[id^="o_paypal_enabled_button"]').forEach(domButton => {
                 const enabledButton = paypal.Buttons({
-                    fundingSource: paypal.FUNDING.PAYPAL,
                     style: { // https://developer.paypal.com/sdk/js/reference/#link-style
+                        layout: 'vertical',
                         color: paypalColor,
                         label: 'paypal',
                         disableMaxWidth: true,
@@ -137,9 +137,9 @@ patch(PaymentForm.prototype, {
             this.paypalData[paymentOptionId]['disabledButtons'] = [];
             document.querySelectorAll('[id^="o_paypal_disabled_button"]').forEach(domButton => {
                 const disabledButton = paypal.Buttons({
-                    fundingSource: paypal.FUNDING.PAYPAL,
                     style: { // https://developer.paypal.com/sdk/js/reference/#link-style
-                        color: 'silver',
+                        layout: 'vertical',
+                        color: 'white',
                         label: 'paypal',
                         disableMaxWidth: true,
                         borderRadius: 6,
