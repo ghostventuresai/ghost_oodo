@@ -201,6 +201,14 @@ export class BaseProductPageAction extends BuilderAction {
 
     async extraMediaSave(el, type, attachments, extraImageEls) {
         if (type === "image") {
+            const attachmentIds = attachments.filter((m) => m.id).map((m) => m.id);
+            if (attachmentIds.length) {
+                await this.services.orm.write("ir.attachment", attachmentIds, {
+                    public: true,
+                    res_model: "ir.attachment",
+                    res_id: 0,
+                });
+            }
             for (const index in attachments) {
                 const attachment = attachments[index];
                 if (attachment.mimetype.startsWith("image/")) {
