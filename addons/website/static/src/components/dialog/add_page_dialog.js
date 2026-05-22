@@ -1,10 +1,12 @@
-import { useRef, useState, useSubEnv } from "@web/owl2/utils";
+import { useExternalListener, useRef, useState, useSubEnv } from "@web/owl2/utils";
 import { isBrowserFirefox } from "@web/core/browser/feature_detection";
 import { getActiveHotkey } from "@web/core/hotkeys/hotkey_service";
 import { rpc } from "@web/core/network/rpc";
 import { renderToElement } from "@web/core/utils/render";
 import { useAutofocus, useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
+import { utils as uiUtils, SIZES } from "@web/core/ui/ui_service";
+import { useDebounced } from "@web/core/utils/timing";
 import { WebsiteDialog } from "@website/components/dialog/dialog";
 import { useMatrixKeyNavigation } from "@html_builder/utils/keyboard_navigation";
 import { Switch } from "@html_editor/components/switch/switch";
@@ -17,6 +19,10 @@ import { Component, onWillStart, onMounted, status } from "@odoo/owl";
 import { onceAllImagesLoaded } from "@website/utils/images";
 
 const NO_OP = () => {};
+
+function isMobileView() {
+    return uiUtils.getSize() < SIZES.MD;
+}
 
 export class AddPageConfirmDialog extends Component {
     static template = "website.AddPageConfirmDialog";
@@ -310,7 +316,7 @@ class AddPageTemplatePreviews extends Component {
             type: Array,
             element: Object,
         },
-        singleColumn: {
+        isSingleColumn: {
             type: Boolean,
             optional: true,
         },
@@ -332,7 +338,7 @@ class AddPageTemplatePreviews extends Component {
     }
 
     get columns() {
-        const result = [[], [], [], []];
+        const result = this.props.isSingleColumn ? [[]] : [[], [], [], []];
         let currentColumnIndex = 0;
         for (const template of this.props.templates) {
             result[currentColumnIndex].push(template);
@@ -359,6 +365,7 @@ class AddPageTemplates extends Component {
         this.panesRef = useRef("panes");
         useAutofocus();
 
+        const isMobile = isMobileView();
         this.state = useState({
             pages: [
                 {
@@ -369,14 +376,32 @@ class AddPageTemplates extends Component {
                     props: { templates: [] },
                 },
             ],
-            activePageId: "loading",
-            mobileSelectedPageId: null,
+            activePageId: isMobile ? null : "loading",
+            isMobile: isMobile,
         });
         this.pages = undefined;
+
+        const onResize = () => {
+            const isMobile = isMobileView();
+            if (isMobile !== this.state.isMobile) {
+                this.state.isMobile = isMobile;
+                if (!isMobile && !this.state.activePageId) {
+                    this.state.activePageId = this.state.pages[0]?.id;
+                }
+            }
+        };
+        useExternalListener(window, "resize", useDebounced(onResize, 100));
 
         onWillStart(() => {
             this.preparePages().then((pages) => {
                 this.state.pages = pages;
+
+                // Show the menu directly if we open the dialog in mobile view.
+                if (this.state.isMobile) {
+                    this.state.activePageId = null;
+                    return;
+                }
+
                 if (
                     this.props.defaultTemplateId &&
                     this.state.pages.some((page) => page.id === this.props.defaultTemplateId)
@@ -434,18 +459,12 @@ class AddPageTemplates extends Component {
         this.env.addPage();
     }
 
-    get selectedMobilePage() {
-        return this.state.pages.find((p) => p.id === this.state.mobileSelectedPageId);
+    get selectedPage() {
+        return this.state.pages.find((p) => p.id === this.state.activePageId);
     }
 
-    onMobileCategoryClick(id) {
-        this.state.mobileSelectedPageId = id;
-        const tabEl = this.tabsRef.el?.querySelector(`[data-id="${id}"]`);
-        this.props.onTemplatePageChanged(tabEl?.textContent?.trim() || "");
-    }
-
-    onMobileBack() {
-        this.state.mobileSelectedPageId = null;
+    onMobileBackClick() {
+        this.state.activePageId = null;
     }
 
     onTabListBtnKeydown(ev) {
