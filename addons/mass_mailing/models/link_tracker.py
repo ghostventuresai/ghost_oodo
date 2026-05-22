@@ -45,24 +45,31 @@ class LinkTrackerClick(models.Model):
 
         return click
 
-    def _action_view_mailing_statistics(self, domain):
-        """Display the click statistics for the given domain"""
-        context = {
-            **self.env.context,
-            'create': False,
-            'search_default_groupby_email': True,
-            'stacked': False,
-            'graph_mode': 'pie'
-        }
-        views = [(self.env.ref('mass_mailing.link_tracker_click_view_list_simplified').id, 'list'), (False, 'graph')]
+    def _action_view_mailing_statistics(self, domain, group_by_field=None, graph_mode=None):
+        """Display the click statistics for the given domain
+
+        :param domain: the domain to be applied to filter the clicks.
+        :param group_by_field: the field by which to group the clicks. E.g. `email`.
+        By default, no grouping is applied.
+        :param graph_mode: the graph mode to set for the view. E.g. `pie`."""
+        context = {**self.env.context, 'create': False}
+        views = [(self.env.ref('mass_mailing.link_tracker_click_view_list_simplified').id, 'list')]
+        view_mode = 'list'
+        if graph_mode:
+            context = {**self.env.context, 'graph_mode': graph_mode, 'stacked': False}
+            views.append((False, 'graph'))
+            view_mode = f'{view_mode},graph'
+        if group_by_field:
+            group_by = f'search_default_groupby_{group_by_field}'
+            context = {**self.env.context, f'{group_by}': True}
         helper_header = _("No Recipient clicked your mailing yet!")
         helper_message = _(
             "Come back once your mailing has been sent to track who clicked on the embedded links.")
         action = {
             'name': _('Link Clicks'),
             'type': 'ir.actions.act_window',
-            'view_mode': 'list,graph',
             'res_model': 'link.tracker.click',
+            'view_mode': view_mode,
             'views': views,
             'domain': domain,
             'context': context,

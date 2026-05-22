@@ -193,7 +193,7 @@ class MailingTrace(models.Model):
         traces.write({'trace_status': 'cancel'})
         return traces
 
-    def _action_view_mailing_statistics_filtered(self, domain, view_filter):
+    def _action_view_mailing_statistics_filtered(self, domain: Domain, view_filter: str):
         """Display the mailing statistics for the given domain and KPI
 
         :param domain: the base domain
