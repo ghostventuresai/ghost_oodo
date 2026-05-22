@@ -769,7 +769,9 @@ class CrmTeam(models.Model):
 
     def action_open_unassigned_opportunities(self):
         action = self.action_open_opportunities()
+        action['domain'] = []
         context = self.env['crm.lead'].with_context(force_active_id=self.id)._evaluate_context_from_action(action)
+        context.pop('default_type', None)
         action['context'] = context | {'search_default_unassigned': True}
         return action
 
