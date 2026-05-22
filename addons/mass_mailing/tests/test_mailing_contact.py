@@ -47,7 +47,7 @@ class TestMailingContact(MassMailCommon):
             trace.set_sent()
 
     def test_compute_mailing_count(self):
-        # Pepare
+        # Prepare
         test_params = [
             # (contact, expected)
             (self.contacts[0], 2),
@@ -79,7 +79,7 @@ class TestMailingContact(MassMailCommon):
         self.traces[1].mass_mailing_id = mailing_2.id
         self.traces[2].mass_mailing_id = mailing_3.id
 
-        # Execte
+        # Execute
         res_action = self.contacts[0].action_view_mailings()
 
         # Assert

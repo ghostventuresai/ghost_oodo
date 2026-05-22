@@ -243,8 +243,8 @@
                                     </div>
                                 </div>
                             </div>
-                            <label for="mailing_domain" string="Domain" invisible="not mailing_model_id or mailing_on_mailing_list or mailing_filter_ids"/>
-                            <div invisible="not mailing_model_id or mailing_on_mailing_list or mailing_filter_ids">
+                            <label for="mailing_domain" string="Domain" invisible="not mailing_model_id or mailing_on_mailing_list"/>
+                            <div invisible="not mailing_model_id or mailing_on_mailing_list">
                                 <field name="mailing_domain" widget="mass_mailing_domain"
                                         options="{'model': 'mailing_model_real', 'foldable': True}"
                                         readonly="state in ('sending', 'done')"/>

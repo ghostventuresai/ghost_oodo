@@ -24,8 +24,7 @@ class MailingFilter(models.Model):
     mailing_domain = fields.Char(string='Filter Domain', required=True)
     mailing_model_id = fields.Many2one('ir.model', string='Recipients Model', required=True, ondelete='cascade', domain=[('is_mailing_enabled', '=', True)])
     mailing_model_name = fields.Char(string='Recipients Model Name', related='mailing_model_id.model')
-    mailing_count = fields.Integer(string="Number of Mailing", compute="_compute_mailing_count")
-    recipient_count = fields.Integer(compute='_compute_recipient_count', string="Recipient Count")
+    mailing_count = fields.Integer('Number of Mailing', compute='_compute_mailing_count')
 
     @api.constrains('mailing_domain', 'mailing_model_id')
     def _check_mailing_domain(self):
@@ -42,21 +41,6 @@ class MailingFilter(models.Model):
     # ------------------------------------------------------
     # COMPUTE
     # ------------------------------------------------------
-
-    @api.depends('mailing_model_id', 'mailing_domain')
-    def _compute_recipient_count(self):
-        for record in self:
-            model = record.mailing_model_id.model
-            record.recipient_count = self.env[model].search_count(literal_eval(record.mailing_domain)) if model else 0
-
-    @api.depends('recipient_count')
-    @api.depends_context('formatted_display_name')
-    def _compute_display_name(self):
-        for filter in self:
-            if self.env.context.get('formatted_display_name'):
-                filter.display_name = f"{filter.name}\t --{filter.recipient_count} {_('Recipients')}--"
-            else:
-                filter.display_name = filter.name
 
     def _compute_mailing_count(self):
         if self.ids:
@@ -115,7 +99,7 @@ class MailingFilter(models.Model):
     def get_dynamic_list_templates_info(self):
         return {
             'start_from_scratch': {
-                'title': _('Strat from Scratch'),
+                'title': _('Start from Scratch'),
                 'description': _('Define your own rules'),
                 'icon': '/mass_mailing/static/img/strike.svg',
                 'function': 'get_mailing_list_template_values',
@@ -138,9 +122,6 @@ class MailingFilter(models.Model):
         }
 
     def get_mailing_list_template_values(self, domain, title):
-        if not self.env.su and not self.env.user.has_group('mass_mailing.group_mass_mailing_user'):
-            raise AccessError(_('To use this feature you should be an administrator or belong to the mass mailing group.'))
-
         mailing_contact_model_id = self.env['ir.model']._get_id('mailing.contact')
         ctx = dict(
             **self.env.context,
@@ -150,7 +131,7 @@ class MailingFilter(models.Model):
             ctx['default_mailing_domain'] = domain
 
         return {
-            'name': '',
+            'name': 'Create a Dynamic List',
             'type': 'ir.actions.act_window',
             'res_model': 'mailing.filter',
             'views': [(self.env.ref("mass_mailing.mailing_filter_view_form_simplified").id, 'form')],

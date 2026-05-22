@@ -182,7 +182,7 @@ class MailingMailing(models.Model):
     mailing_filter_ids = fields.Many2many(
         'mailing.filter', 'mail_mass_mailing_filter_rel', 'mailing_mailing_id', 'mailing_filter_id', compute='_compute_mailing_filter_ids',
         readonly=False, store=True, string="Dynamic Lists", domain="[('mailing_model_name', '=', mailing_model_name)]")
-    mailing_filter_domain = fields.Char('Favorite filter domain', compute='_compute_mailing_filter_domain')
+    mailing_filter_domain = fields.Char('Filter domain', compute='_compute_mailing_filter_domain')
     # A/B Testing
     ab_testing_completed = fields.Boolean(related='campaign_id.ab_testing_completed')
     ab_testing_description = fields.Html('A/B Testing Description', compute="_compute_ab_testing_description")
@@ -271,7 +271,7 @@ class MailingMailing(models.Model):
                 for mailing_filter_id in mailing.mailing_filter_ids
             ):
                 raise ValidationError(
-                    _("The saved filters targetdifferent recipients and are incompatible with this mailing.")
+                    _("The saved filters target different recipients and are incompatible with this mailing.")
                 )
 
     @api.depends('campaign_id.ab_testing_winner_mailing_id')
@@ -735,19 +735,19 @@ class MailingMailing(models.Model):
         return action
 
     def action_view_clicked(self):
-        return self.env['link.tracker.click']._action_view_mailing_statistics(Domain('mass_mailing_id', '=', self.id))
+        return self.env['link.tracker.click']._action_view_mailing_statistics(Domain('mass_mailing_id', 'in', self.ids), group_by_field='email', graph_mode='pie')
 
     def action_view_opened(self):
-        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(Domain('mass_mailing_id', '=', self.id), view_filter='open')
+        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(Domain('mass_mailing_id', 'in', self.ids), view_filter='open')
 
     def action_view_replied(self):
-        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(Domain('mass_mailing_id', '=', self.id), view_filter='reply')
+        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(Domain('mass_mailing_id', 'in', self.ids), view_filter='reply')
 
     def action_view_bounced(self):
-        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(Domain('mass_mailing_id', '=', self.id), view_filter='bounce')
+        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(Domain('mass_mailing_id', 'in', self.ids), view_filter='bounce')
 
     def action_view_delivered(self):
-        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(Domain('mass_mailing_id', '=', self.id), view_filter='delivered')
+        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(Domain('mass_mailing_id', 'in', self.ids), view_filter='delivered')
 
     def action_import_mailing_contacts(self):
         """Display the mailing contact import-by-paste wizard for this mailing's contact lists"""
