@@ -2052,6 +2052,8 @@ class ProjectTask(models.Model):
     def action_create_from_template(self, values=None):
         self.ensure_one()
         values = values or {}
+        if self.date_deadline and 'date_deadline' not in values:
+            values['date_deadline'] = fields.Date.today() + (self.date_deadline.date() - self.create_date.date())
         default = {
                       key[8:]: value
                       for key, value in self.env.context.items()
