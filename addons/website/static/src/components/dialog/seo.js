@@ -29,6 +29,7 @@ export const seoContext = reactive({
     updatedAlts: [],
     brokenLinks: [],
     generated: false,
+    altAttributes: [],
 });
 
 const LINK_CHECK_BASE_OPTIONS = {
@@ -176,7 +177,23 @@ const getSeo = async (self, onlyKeywords = false) => {
     if (!onlyKeywords) {
         self.seoContext.title = htmlToTextContentInline(self.seoContext.defaultTitle);
         self.seoContext.description = extractDescription();
+        self.seoContext.altAttributes.forEach(async (img) => {
+            if (img.alt || img.decorative) {
+                return;
+            }
+            img.updated = true;
+            const response = await fetch(img.src);
+            const contentDisposition = response.headers.get("Content-Disposition");
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
+                if (filenameMatch[1]) {
+                    console.log(filenameMatch[1])
+                    img.alt = filenameMatch[1];
+                }
+            }
+        });
     }
+    self.seoContext.updatedAlts = self.seoContext.altAttributes.filter((img) => img.updated);
     self.seoContext.generated = true;
 };
 
@@ -781,7 +798,6 @@ export class SeoChecks extends Component {
         } = this.website.currentWebsite;
         this.object = seoObject || mainObject;
         this.state = useState({
-            altAttributes: [],
             checkingLinks: false,
             checkedLinks: false,
             counterLinks: 0,
@@ -789,7 +805,7 @@ export class SeoChecks extends Component {
         });
         this.imgUpdated = this.imgUpdated.bind(this);
         onWillStart(async () => {
-            this.state.altAttributes = await this.getAltAttributes();
+            this.seoContext.altAttributes = await this.getAltAttributes();
             this.seoContext.updatedAlts = [];
         });
         onMounted(() => {
@@ -799,7 +815,7 @@ export class SeoChecks extends Component {
 
     imgUpdated(img) {
         img.updated = true;
-        this.seoContext.updatedAlts = this.state.altAttributes.filter((img) => img.updated);
+        this.seoContext.updatedAlts = this.seoContext.altAttributes.filter((img) => img.updated);
     }
 
     async getAltAttributes() {
