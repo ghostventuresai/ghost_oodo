@@ -26,7 +26,6 @@ export class RangeFilter extends Interaction {
 
         const values = this._values;
 
-        // Initialize multirange
         const instance = new Multirange(input, {
             displayCounterInput: true,
         });
@@ -48,36 +47,36 @@ export class RangeFilter extends Interaction {
         instance.rightInput.disabled = true;
     }
 
-   onRangeChange(ev) {
-    const range = ev.currentTarget;
-    const min = Math.round(range.valueLow);
-    const max = Math.round(range.valueHigh);
-    const attributeId = range.dataset.attributeId;
+    onRangeChange(ev) {
+        const range = ev.currentTarget;
+        const min = Math.round(range.valueLow);
+        const max = Math.round(range.valueHigh);
+        const attributeId = range.dataset.attributeId;
 
-    const valueIds = JSON.parse(range.dataset.valueIds || '[]');
-    const minId = valueIds[min];
-    const maxId = valueIds[max];
+        const valueIds = JSON.parse(range.dataset.valueIds || '[]');
+        const minId = valueIds[min];
+        const maxId = valueIds[max];
 
-    const url = new URL(window.location.href);
-    const existing = url.searchParams.get('attribute_range') || '';
-    const ranges = existing
-        ? existing.split(',').filter(r => !r.startsWith(`${attributeId}-`))
-        : [];
+        const url = new URL(window.location.href);
+        const existing = url.searchParams.get('attribute_range') || '';
+        const ranges = existing
+            ? existing.split(',').filter(r => !r.startsWith(`${attributeId}-`))
+            : [];
 
-    if (!(min === 0 && max === Number(range.max))) {
-        ranges.push(`${attributeId}-${minId}<${maxId}`);
-    }
+        if (!(min === 0 && max === Number(range.max))) {
+            ranges.push(`${attributeId}-${minId}<${maxId}`);
+        }
 
-    if (ranges.length) {
-        url.searchParams.set('attribute_range', ranges.join(','));
-    } else {
-        url.searchParams.delete('attribute_range');
-    }
+        if (ranges.length) {
+            url.searchParams.set('attribute_range', ranges.join(','));
+        } else {
+            url.searchParams.delete('attribute_range');
+        }
 
-    document.querySelector('.o_wsale_products_grid_table_wrapper')
+        document.querySelector('.o_wsale_products_grid_table_wrapper')
         ?.classList.add('opacity-50');
-    redirect(`${url.pathname}?${url.searchParams.toString()}`);
-}
+        redirect(`${url.pathname}?${url.searchParams.toString()}`);
+    }
 }
 
 registry

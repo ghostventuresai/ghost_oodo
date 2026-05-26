@@ -828,7 +828,6 @@
                     <t t-set="max_pav_id" t-value="int(rest.split('&lt;')[1])"/>
                     <t t-set="min_idx" t-value="value_ids.index(min_pav_id) if min_pav_id in value_ids else 0"/>
                     <t t-set="max_idx" t-value="value_ids.index(max_pav_id) if max_pav_id in value_ids else len(values) - 1"/>
-            </t>
                 </t>
             </t>
             <input
@@ -844,6 +843,7 @@
                 step="1"
                 form=""
             />
+        </t>
     </template>
 
     <template

@@ -665,8 +665,10 @@ class ProductTemplate(models.Model):
                 )
 
             if uom_price_enabled:
-                template_price_vals["base_unit_price"] = template.product_variant_id._get_base_unit_price(
-                    template_price_vals["price_reduce"]
+                template_price_vals["base_unit_price"] = (
+                    template.product_variant_id._get_base_unit_price(
+                        template_price_vals["price_reduce"]
+                    )
                 )
 
             res[template.id] = template_price_vals
@@ -1225,7 +1227,6 @@ class ProductTemplate(models.Model):
         attribute_value_dict = options.get("attribute_value_dict")
         if extra_domain := options.get("extra_domain"):
             domains.append(extra_domain)
-
         if category:
             domains.append([
                 ("public_categ_ids", "child_of", self.env["ir.http"]._unslug(category)[1])
