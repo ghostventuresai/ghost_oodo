@@ -2583,7 +2583,21 @@ export class PosStore extends WithLazyGetterTrap {
         existingLots = existingLots.filter(
             (lot) => lot.product_qty > (usedLotsQty[lot.name]?.total || 0)
         );
-
+        // Auto-select the appropriate lot for new order lines based on the product's
+        // FIFO, LIFO removal strategy.
+        const removal_strategy = product.categ_id?.removal_strategy_id?.method;
+        if (removal_strategy && !packLotLinesToEdit.length && existingLots.length > 1) {
+            switch (removal_strategy) {
+                case "fifo":
+                    return {
+                        newPackLotLines: [{ lot_name: existingLots[0].name }],
+                    };
+                case "lifo":
+                    return {
+                        newPackLotLines: [{ lot_name: existingLots.at(-1).name }],
+                    };
+            }
+        }
         // Check if the input lot/serial name is already used in another order
         const isLotNameUsed = (itemValue) => {
             const totalQty = existingLots.find((lt) => lt.name == itemValue)?.product_qty || 0;

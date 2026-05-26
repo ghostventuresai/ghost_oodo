@@ -2191,11 +2191,17 @@ class TestUi(TestPointOfSaleHttpCommon):
             "The owner of the refund is not the same as the owner of the original order")
 
     def test_only_existing_lots(self):
+        removal_strategy = self.env['product.removal'].search([('method', '=', 'fifo')], limit=1)
+        category = self.env['product.category'].create({
+            'name': 'Test Category',
+            'removal_strategy_id': removal_strategy.id,
+        })
         product = self.env['product.product'].create({
             'name': 'Product with existing lots',
             'is_storable': True,
             'tracking': 'lot',
             'available_in_pos': True,
+            'categ_id': category.id,
         })
         self.env['stock.quant'].with_context(inventory_mode=True).create([{
             'product_id': product.id,
