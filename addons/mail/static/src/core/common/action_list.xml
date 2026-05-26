@@ -67,6 +67,7 @@
         'o-p-0_5': props.inline and !hasBtnBg and !env.inComposer,
         'border-0': props.inline and !hasBtnBg and action.icon,
         'border-2 o-px-0_5 o-mx-0_5': props.inline and !hasBtnBg and !action.icon,
+        'o-dropdown--no-caret': action.definition?.isMoreAction and ui.isSmall,
         'px-3 py-2': props.dropdown and ui.isSmall,
         'py-1': props.dropdown and !ui.isSmall,
         'text-start px-2': !props.inline and !ui.isSmall,
