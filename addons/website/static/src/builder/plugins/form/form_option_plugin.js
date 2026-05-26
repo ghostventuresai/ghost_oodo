@@ -47,6 +47,7 @@ import { getParsedDataFor } from "@website/js/utils";
 import { isTargetVisible } from "@html_builder/core/visibility_plugin";
 import { nodeSize } from "@html_editor/utils/position";
 import { applyFunDependOnSelectorAndExclude } from "@html_builder/plugins/utils";
+import { markup } from "@odoo/owl";
 
 /**
  * @typedef { Object } FormOptionShared
@@ -1134,8 +1135,8 @@ export class CustomFieldAction extends BuilderAction {
     apply({ editingElement: fieldEl, value, loadResult: fields }) {
         this.dependencies.websiteFormOption.clearValidationDataset(fieldEl);
         delete fieldEl.dataset.requirementComparator;
-        const oldLabelText = fieldEl.querySelector(".s_website_form_label_content").textContent;
-        const field = getCustomField(value, oldLabelText);
+        const oldLabel = markup(fieldEl.querySelector(".s_website_form_label_content").innerHTML);
+        const field = getCustomField(value, oldLabel);
         const isFieldRequired = field.required;
         const isCheckbox = (type) => type === "boolean";
 
