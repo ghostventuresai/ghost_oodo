@@ -11,6 +11,7 @@ import {
     fields,
     models,
     mountView,
+    onRpc,
     patchWithCleanup,
     stepAllNetworkCalls,
 } from "@web/../tests/web_test_helpers";
@@ -182,6 +183,23 @@ test("Many2OneAvatar with placeholder", async () => {
     });
 
     expect(".o_field_widget[name='user_id'] input").toHaveAttribute("placeholder", "Placeholder");
+});
+
+test("many2one_avatar adds a tooltip for formatted status text", async () => {
+    onRpc("web_name_search", () => [
+        {
+            id: 1,
+            display_name: "Marc Demo",
+            __formatted_display_name: "Marc Demo \t ✈ --Back on Apr 9, 2026--",
+        },
+    ]);
+    await mountView({
+        type: "form",
+        resModel: "partner",
+        arch: '<form><field name="user_id" widget="many2one_avatar"/></form>',
+    });
+    await contains(".o_field_many2one_avatar input").click();
+    expect(".o_field_many2one_avatar .dropdown-item[title='Back on Apr 9, 2026']").toHaveCount(1);
 });
 
 test.tags("desktop");
