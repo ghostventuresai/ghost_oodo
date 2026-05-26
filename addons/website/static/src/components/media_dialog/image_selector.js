@@ -13,24 +13,23 @@ patch(HtmlImageSelector.prototype, {
             return domain;
         }
 
-        // Hide website binary-field attachments (logo, favicon, ...). The
-        // bound logo is a downscaled copy of its upload; showing it would
-        // duplicate the picture blurry. Needed for the header logo dialog
-        // too, where the base domain (res_model=website) pulls them in.
+        // Surface this site's uploaded media (res_field=false) - icluding
+        // logos uploaded via the media manager - n every media dialog. The
+        // bound `website.logo` row (res_field='logo') is kept hidden: its
+        // `/web/image/website/<id>/logo` URL serves a downscaled render that
+        // looks blurry next to the original upload.
         const regular = Domain.and([
             domain,
-            ["!", "&", ["res_model", "=", "website"], ["res_field", "!=", false]],
+            ["|", ["res_model", "!=", "website"], ["res_field", "=", false]],
         ]);
-        // Show the actual uploaded files (current/previous logos), kept as
-        // standalone website attachments without `res_field`.
-        const websiteImages = new Domain([
+        const websiteUploads = new Domain([
             "&",
             "&",
             ["res_model", "=", "website"],
             ["res_id", "=", websiteId],
             ["res_field", "=", false],
         ]);
-        return Domain.or([websiteImages, regular]).toList();
+        return Domain.or([websiteUploads, regular]).toList();
     },
 });
 
