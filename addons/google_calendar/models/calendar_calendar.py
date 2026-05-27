@@ -84,10 +84,6 @@ class CalendarCalendar(models.Model):
 
         # Create
         self._create_odoo_calendars(new)
-        # Link primary
-        if primary:
-            primary_odoo = self.browse(primary.odoo_id(self.env))
-            primary_odoo.google_id = primary.id
         # Delete
         deleted_odoo = self.browse(deleted.odoo_ids(self.env)).filtered(lambda odoo: not odoo.is_primary)
         if deleted_odoo:
