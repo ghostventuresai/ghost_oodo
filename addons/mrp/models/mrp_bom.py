@@ -768,6 +768,19 @@ class MrpBomLine(models.Model):
                 values['product_uom_id'] = self.env['product.product'].browse(values['product_id']).uom_id.id
         return super(MrpBomLine, self).create(vals_list)
 
+    @api.constrains('product_uom_id')
+    def _check_product_uom_id(self):
+        for line in self:
+            if not line.product_id.uom_id._has_common_reference(line.product_uom_id):
+                raise ValidationError(_(
+                    "BoM line UoM '%(line_uom)s' is incompatible with the "
+                    "product UoM '%(product_uom)s' for component '%(product)s'. "
+                    "They must belong to the same UoM family.",
+                    line_uom=line.product_uom_id.display_name,
+                    product_uom=line.product_id.uom_id.display_name,
+                    product=line.product_id.display_name,
+                ))
+
     def _skip_bom_line(self, product, never_attribute_values=False):
         """ Control if a BoM line should be produced, can be inherited to add custom control.
             cases:
