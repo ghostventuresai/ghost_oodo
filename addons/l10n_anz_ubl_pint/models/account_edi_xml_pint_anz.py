@@ -77,14 +77,16 @@ class AccountEdiXmlPint_Anz(models.AbstractModel):
                         'schemeID': '0151' if commercial_partner.country_code == 'AU' else '0088',
                     },
                 }]
-            elif commercial_partner.peppol_eas and commercial_partner.peppol_endpoint:
-                vals['party_node']['cac:PartyLegalEntity'] = [{
-                    'cbc:RegistrationName': {'_text': commercial_partner.name},
-                    'cbc:CompanyID': {
-                        '_text': commercial_partner.peppol_endpoint,
-                        'schemeID': commercial_partner.peppol_eas,
-                    },
-                }]
+            else:
+                eas, value, _meta = self._get_party_identifier(commercial_partner)
+                if eas and value:
+                    vals['party_node']['cac:PartyLegalEntity'] = [{
+                        'cbc:RegistrationName': {'_text': commercial_partner.name},
+                        'cbc:CompanyID': {
+                            '_text': value,
+                            'schemeID': eas,
+                        },
+                    }]
 
     def _ubl_add_customization_id_node(self, vals):
         # EXTENDS account.edi.xml.ubl_bis3
@@ -141,9 +143,10 @@ class AccountEdiXmlPint_Anz(models.AbstractModel):
         # ALIGNED-IBR-001-AUNZ and ALIGNED-IBR-002-AUNZ
         for partner_type in ('supplier', 'customer'):
             partner = vals[partner_type]
-            if partner.country_code == 'AU' and partner.peppol_eas != '0151':
+            partner_eas = self._get_party_identifier(partner)[0]
+            if partner.country_code == 'AU' and partner_eas != '0151':
                 constraints[f'au_{partner_type}_eas_0151'] = _("The Peppol EAS must be set to ABN (0151) if the partner country is Australia.")
-            elif partner.country_code == 'NZ' and partner.peppol_eas != '0088':
+            elif partner.country_code == 'NZ' and partner_eas != '0088':
                 constraints[f'nz_{partner_type}_eas_0088'] = _("The Peppol EAS must be set to EAN (0088) if the partner country is New Zealand.")
 
         return constraints

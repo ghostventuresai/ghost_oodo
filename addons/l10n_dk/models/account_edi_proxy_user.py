@@ -94,9 +94,9 @@ class AccountEdiProxyClientUser(models.Model):
     def _get_proxy_identification(self, company, proxy_type):
         if proxy_type != 'nemhandel':
             return super()._get_proxy_identification(company, proxy_type)
-        if not company.nemhandel_identifier_type or not company.nemhandel_identifier_value:
+        if not company.partner_id.ubl_endpoint:
             raise UserError(_("Please fill in the Identifier Type and Value."))
-        return f'{company.nemhandel_identifier_type}:{company.nemhandel_identifier_value}'
+        return company.partner_id.ubl_endpoint
 
     def _register_proxy_user(self, company, proxy_type, edi_mode):
         ''' Override to avoid using the deprecated route on IAP '''
@@ -365,7 +365,8 @@ class AccountEdiProxyClientUser(models.Model):
             raise UserError(_('Cannot register a user with a %s application', nemhandel_state_translated))
 
         company_vat = company.vat[2:] if company.vat and company.vat[:2].isalpha() else company.vat
-        if company.nemhandel_identifier_type == '0184' and company_vat != company.nemhandel_identifier_value:
+        endpoint_eas, _sep, endpoint_value = (company.partner_id.ubl_endpoint or '').partition(':')
+        if endpoint_eas == '0184' and company_vat != endpoint_value:
             raise ValidationError(_("If you try to register with your CVR, please make sure your company has the same VAT"))
 
         self._check_user_on_alternative_service()

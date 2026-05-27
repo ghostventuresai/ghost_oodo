@@ -7,11 +7,16 @@ from hashlib import md5
 from urllib import parse
 
 from odoo import api, fields, models
-from odoo.addons.account.models.company import PEPPOL_LIST
 from odoo.addons.account_peppol.tools.demo_utils import handle_demo
-
+from odoo.addons.account_peppol.tools.peppol_iap_connector import PeppolIAPConnector
+from odoo.addons.account.models.company import PEPPOL_LIST
+from odoo.addons.account.tools.partner_identifiers import (
+    ISO_IDENTIFIERS_METADATA,
+    format_participant_identifier,
+)
 
 TIMEOUT = 10
+PEPPOL_CACHE_TTL_DAYS = 7
 _logger = logging.getLogger(__name__)
 
 
@@ -22,7 +27,6 @@ class ResPartner(models.Model):
     invoice_sending_method = fields.Selection(
         selection_add=[('peppol', 'by Peppol')],
     )
-    peppol_eas = fields.Selection(string="Peppol ID", selection_add=[('odemo', 'Odoo Demo ID')])  # Not a real EAS, used for demonstration.
     available_peppol_sending_methods = fields.Json(compute='_compute_available_peppol_sending_methods')
     available_peppol_edi_formats = fields.Json(compute='_compute_available_peppol_edi_formats')
     peppol_verification_state = fields.Selection(
@@ -35,8 +39,9 @@ class ResPartner(models.Model):
         string='Peppol status',
         company_dependent=True,
     )
+    peppol_metadata = fields.Json(string="Peppol metadata")  # Cache of the last successful SMP/SML lookup.
 
-    @api.onchange('invoice_edi_format', 'peppol_endpoint', 'peppol_eas')
+    @api.onchange('invoice_edi_format', 'ubl_endpoint')
     def _onchange_verify_peppol_status(self):
         if not self.commercial_partner_id:
             # avoid issue when commercial_partner_id is on the view
@@ -64,17 +69,53 @@ class ResPartner(models.Model):
             else:
                 partner.available_peppol_edi_formats = list(dict(self._fields['invoice_edi_format'].selection))
 
-    def _compute_available_peppol_eas(self):
-        # EXTENDS 'account_edi_ubl_cii'
-        super()._compute_available_peppol_eas()
-        eas_codes = set(self[:1].available_peppol_eas)
-        if self.env.company._get_peppol_edi_mode() != 'demo' and 'odemo' in eas_codes:
-            eas_codes.remove('odemo')
-            self.available_peppol_eas = list(eas_codes)
-
     # -------------------------------------------------------------------------
     # HELPERS
     # -------------------------------------------------------------------------
+
+    def _peppol_get_possible_identifiers(self, enrich=False):
+        """All `<EAS>:<value>` identifiers this partner could be reached at on Peppol."""
+        self.ensure_one()
+        identifiers = set()
+        for key, value in self._get_all_identifiers(enrich=enrich).items():
+            if peppol_id := format_participant_identifier(key, value):
+                identifiers.add(peppol_id)
+        return sorted(
+            identifiers,
+            key=lambda endpoint: ISO_IDENTIFIERS_METADATA.get(endpoint.partition(':')[0], {}).get('sequence', 100),
+        )
+
+    def _peppol_lookup(self, peppol_identifier):
+        """Single SMP/SML lookup through Odoo's Peppol proxy (returns dict or None)."""
+        self.ensure_one()
+        return PeppolIAPConnector.lookup(self.env, peppol_identifier)
+
+    def _peppol_find_partner_on_network(self):
+        """Probe every possible identifier; return the first SMP hit (or None)."""
+        self.ensure_one()
+        for peppol_identifier in self._peppol_get_possible_identifiers(enrich=True):
+            if info := self._peppol_lookup(peppol_identifier):
+                return info
+        return None
+
+    def _peppol_sync_partner_metadata(self, force=False):
+        """Refresh ``peppol_metadata`` when missing or older than the TTL.
+
+        ``force=True`` re-queries regardless of the cached ``checked_at``. The
+        TTL timestamp lives inside the JSON so we don't need a separate field.
+        """
+        self.ensure_one()
+        metadata = self.peppol_metadata or {}
+        if not force and (checked_at_str := metadata.get('checked_at')):
+            try:
+                checked_at = fields.Datetime.from_string(checked_at_str)
+            except (TypeError, ValueError):
+                checked_at = None
+            if checked_at and checked_at > fields.Datetime.subtract(fields.Datetime.now(), days=PEPPOL_CACHE_TTL_DAYS):
+                return
+        info = self._peppol_find_partner_on_network() or {}
+        info['checked_at'] = fields.Datetime.to_string(fields.Datetime.now())
+        self.peppol_metadata = info
 
     @api.model
     def _get_participant_info(self, edi_identification):
@@ -168,8 +209,8 @@ class ResPartner(models.Model):
     def _update_peppol_state_per_company(self, vals=None):
         partners = self.env['res.partner']
         if vals is None:
-            partners = self.filtered(lambda p: all([p.peppol_eas, p.peppol_endpoint, p.is_ubl_format, p.country_code in PEPPOL_LIST]))
-        elif {'peppol_eas', 'peppol_endpoint', 'invoice_edi_format'}.intersection(vals.keys()):
+            partners = self.filtered(lambda p: all([p.ubl_endpoint, p.is_ubl_format, p.country_code in PEPPOL_LIST]))
+        elif {'ubl_endpoint', 'invoice_edi_format'}.intersection(vals.keys()):
             partners = self.filtered(lambda p: p.country_code in PEPPOL_LIST)
 
         all_companies = None
@@ -199,43 +240,34 @@ class ResPartner(models.Model):
             res._update_peppol_state_per_company()
         return res
 
-    def _compute_peppol_endpoint(self):
-        # Don't recompute on partners corresponding to registered companies
+    def _compute_ubl_endpoint(self):
+        # EXTENDS account_edi_ubl_cii.
+        # Don't recompute on partners corresponding to registered companies: their
+        # routing identifier is locked in at Peppol-registration time.
         partners_not_to_recompute = self._get_partners_to_skip_peppol_computation()
         partners_to_recompute = self.browse([partner.id for partner in self if partner._origin not in partners_not_to_recompute])
-        super(ResPartner, partners_to_recompute)._compute_peppol_endpoint()
-
-    def _compute_peppol_eas(self):
-        # Don't recompute on partners corresponding to registered companies
-        partners_not_to_recompute = self._get_partners_to_skip_peppol_computation()
-        partners_to_recompute = self.browse([partner.id for partner in self if partner._origin not in partners_not_to_recompute])
-        super(ResPartner, partners_to_recompute)._compute_peppol_eas()
+        super(ResPartner, partners_to_recompute)._compute_ubl_endpoint()
 
     # -------------------------------------------------------------------------
     # BUSINESS ACTIONS
     # -------------------------------------------------------------------------
 
     def button_account_peppol_check_partner_endpoint(self, company=None):
-        """ A basic check for whether a participant is reachable at the given
-        Peppol participant ID - peppol_eas:peppol_endpoint (ex: '9999:test')
-        The SML (Service Metadata Locator) assigns a DNS name to each peppol participant.
-        This DNS name resolves into the SMP (Service Metadata Publisher) of the participant.
-        The DNS address is of the following form:
-        strip-trailing(base32(sha256(lowercase(ID-VALUE))),"=") + "." + ID-SCHEME + "." + SML-ZONE-NAME
-        The lookup should be done on NAPTR DNS from 2025-11-01
-        (ref:https://peppol.helger.com/public/locale-en_US/menuitem-docs-doc-exchange)
+        """ A basic check for whether a participant is reachable at the partner's
+        ``ubl_endpoint`` (``<EAS>:<value>``). The SML (Service Metadata Locator)
+        assigns a DNS name to each Peppol participant which resolves into the SMP
+        (Service Metadata Publisher).
         """
         self.ensure_one()
         if not company:
             company = self.env.company
 
         self_partner = self.with_company(company)
-        if not self_partner.peppol_eas or not self_partner.peppol_endpoint:
+        if not self_partner.ubl_endpoint:
             return False
         old_value = self_partner.peppol_verification_state
-        new_value = self_partner._get_peppol_verification_state(
-            self_partner.peppol_endpoint,
-            self_partner.peppol_eas,
+        new_value = self._get_peppol_verification_state(
+            self_partner.ubl_endpoint,
             self_partner._get_peppol_edi_format(),
         )
         if old_value != new_value:
@@ -249,28 +281,24 @@ class ResPartner(models.Model):
 
     @api.model
     @handle_demo
-    def _get_peppol_verification_state(self, peppol_endpoint, peppol_eas, invoice_edi_format, process_type='billing'):
-        if not (peppol_eas and peppol_endpoint) or invoice_edi_format not in self._get_peppol_formats():
+    def _get_peppol_verification_state(self, ubl_endpoint, invoice_edi_format, process_type='billing'):
+        if not ubl_endpoint or invoice_edi_format not in self._get_peppol_formats():
             return 'not_verified'
 
-        edi_identification = f"{peppol_eas}:{peppol_endpoint}".lower()
+        edi_identification = ubl_endpoint.lower()
         participant_info = self._peppol_lookup_participant(edi_identification)
         if participant_info is None:
             return 'not_valid'
-        else:
-            is_participant_on_network = self._check_peppol_participant_exists(participant_info, edi_identification)
-            if is_participant_on_network:
-                is_valid_format = self._check_document_type_support(participant_info, invoice_edi_format, process_type=process_type)
-                if is_valid_format:
-                    return 'valid'
-                else:
-                    return 'not_valid_format'
-            else:
-                return 'not_valid'
+        is_participant_on_network = self._check_peppol_participant_exists(participant_info, edi_identification)
+        if not is_participant_on_network:
+            return 'not_valid'
+        if self._check_document_type_support(participant_info, invoice_edi_format, process_type=process_type):
+            return 'valid'
+        return 'not_valid_format'
 
     def _get_frontend_writable_fields(self):
         frontend_writable_fields = super()._get_frontend_writable_fields()
-        frontend_writable_fields.update({'peppol_eas', 'peppol_endpoint'})
+        frontend_writable_fields.update({'ubl_endpoint'})
 
         return frontend_writable_fields
 

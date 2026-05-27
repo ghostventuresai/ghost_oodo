@@ -43,8 +43,6 @@ GLN_SHARED_VALS = {
     'validation_function': ean.validate,
 }
 
-SHADOWS_GLN = ['HR_EN', 'HU_EN', 'NZ_EN']
-
 TIN_CATEGORIES = ['TIN', 'VAT', 'GST']
 
 IDENTIFIERS_METADATA = {
@@ -188,6 +186,14 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['CY'],
     },
+    'CZ_EN': {
+        'sequence': 10,
+        'label': _lt('IČO'),
+        'help': _lt('Czech business identification number (IČO).'),
+        'placeholder': '12345678',
+        'category': 'EN',
+        'countries': ['CZ'],
+    },
     'CZ_VAT': {
         'scheme': '9929',
         'placeholder': 'CZ12345679',
@@ -200,6 +206,14 @@ IDENTIFIERS_METADATA = {
         'label': _lt('GEBA'),
         'help': _lt('German Electronic Business Address.'),
         'placeholder': '',
+        'countries': ['DE'],
+    },
+    'DE_HRB': {
+        'sequence': 20,
+        'label': _lt('HRB Nr'),
+        'help': _lt('German Commercial Register (Handelsregister) number.'),
+        'placeholder': 'HRB 12345',
+        'category': 'EN',
         'countries': ['DE'],
     },
     'DE_LTW': {
@@ -535,6 +549,13 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['MT'],
     },
+    'MU_BRN': {
+        'sequence': 10,
+        'label': _lt('BRN'),
+        'help': _lt('Mauritian Business Registration Number.'),
+        'category': 'EN',
+        'countries': ['MU'],
+    },
     'MX_RFC': {
         'placeholder': 'GODE561231GR8',
         'category': 'TIN',
@@ -597,6 +618,7 @@ IDENTIFIERS_METADATA = {
     'NZ_EN': {
         **GLN_SHARED_VALS,
         'sequence': 10,
+        'scheme': '0088',
         'label': _lt('NZBN'),
         'help': _lt('New Zealand Business Number.'),
         'category': 'EN',
@@ -826,17 +848,23 @@ def is_tin(identifier_type):
     return identifier_type in TIN_METADATA
 
 
+def is_additional_identifier(identifier_type):
+    """ Whether the identifier is a non-TIN additional identifier (EN, EDI routing, GLN, ...). """
+    return identifier_type in ADDITIONAL_IDENTIFIERS_METADATA
+
+
 def get_identifier_metadata(identifier_type):
     """Metadata dict for `identifier_type`."""
     return IDENTIFIERS_METADATA.get(identifier_type) or {}
 
 
-def select_preferred_identifier(identifiers, filter_func=None, sort_key=None):
+def pick_preferred_identifier(identifiers, filter_func=None, sort_key=None):
     """ Pick the best identifier from a candidates dict.
 
     :param identifiers: dict {identifier_type: value} as from `_get_all_identifiers()`
     :param filter_func: optional (key, value, metadata) -> bool
     :param sort_key: optional (key, value, metadata) -> comparable
+    :return: flat dict ``{'key': ..., 'value': ..., **metadata}`` of the winner, or ``{}`` if no candidate.
     """
     candidates = []
     for key, value in identifiers.items():
@@ -845,10 +873,11 @@ def select_preferred_identifier(identifiers, filter_func=None, sort_key=None):
             continue
         candidates.append((key, value, meta))
     if not candidates:
-        return (None, None)
+        return {}
     if sort_key:
         candidates.sort(key=lambda c: sort_key(*c))
-    return (candidates[0][0], candidates[0][1])
+    winner_key, winner_value, winner_meta = candidates[0]
+    return {'key': winner_key, 'value': winner_value, **winner_meta}
 
 
 def get_tin_metadata_of_country(country_code):
@@ -896,7 +925,7 @@ def get_deduced_identifiers(key, value):
     if key == 'AT_VAT':
         deduced['AT_EN'] = get_non_prefixed_identifier('AT', value)
     if key == 'AU_ACN':
-        deduced['AU_ANB'] = au_acn.to_abn(value)
+        deduced['AU_ABN'] = au_acn.to_abn(value)
     if key == 'BE_VAT':
         deduced['BE_EN'] = get_non_prefixed_identifier('BE', value)
     if key == 'DK_VAT':
@@ -905,8 +934,8 @@ def get_deduced_identifiers(key, value):
         deduced['FR_SIREN'] = fr_siret.to_siren(value)
     if key == 'SG_GST':
         deduced['SG_UEN'] = value
-    if key == 'LU_VAT':
-        deduced['LU_EN'] = get_non_prefixed_identifier('LU', value)
+    # NB: do NOT deduce LU_EN from LU_VAT — they are unrelated numbers
+    # (VAT = 8-digit Luxembourg VAT; matricule = 11/13-digit national registry id).
     return deduced
 
 
@@ -954,7 +983,11 @@ def validate_identifier(identifier_type, value):
     metadata = get_identifier_metadata(identifier_type)
     example = metadata.get('examples') or metadata.get('placeholder')
     function_validation = metadata.get('validation_function')
-    if not function_validation and metadata.get('category') == 'VAT':
+    # For VAT identifiers without a dedicated validator, fall back to eu_vat.validate
+    # only when the value looks like a prefixed EU VAT (starts with a 2-letter code).
+    # Otherwise accept the bare value — many countries (e.g. RO, AT_GOV) use the same
+    # digits as VAT but stored unprefixed.
+    if not function_validation and metadata.get('category') == 'VAT' and value[:2].isalpha():
         function_validation = eu_vat.validate
     if function_validation:
         try:

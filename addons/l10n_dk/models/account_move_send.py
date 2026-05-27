@@ -63,7 +63,7 @@ class AccountMoveSend(models.AbstractModel):
             if 'nemhandel' not in invoice_data['sending_methods']:
                 continue
 
-            if not partner.nemhandel_identifier_type or not partner.nemhandel_identifier_value:
+            if not partner.ubl_endpoint:
                 invoice.nemhandel_move_state = 'error'
                 invoice_data['error'] = _('The partner is missing Nemhandel Endpoint Type or Value.')
                 continue
@@ -91,7 +91,7 @@ class AccountMoveSend(models.AbstractModel):
                 )
                 continue
 
-            receiver_identification = f"{partner.nemhandel_identifier_type}:{partner.nemhandel_identifier_value}"
+            receiver_identification = partner.ubl_endpoint
             params['documents'].append({
                 'filename': filename,
                 'receiver': receiver_identification,

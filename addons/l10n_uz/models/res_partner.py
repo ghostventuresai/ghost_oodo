@@ -1,10 +1,3 @@
-from odoo import models
-
-
-class ResPartner(models.Model):
-    _inherit = 'res.partner'
-
-    def _get_company_registry_labels(self):
-        labels = super()._get_company_registry_labels()
-        labels['UZ'] = self.env._("VAT Registry (VAT ID)")
-        return labels
+# Part of Odoo. See LICENSE file for full copyright and licensing details.
+# Country-specific identifier labels now come from IDENTIFIERS_METADATA in
+# addons/account/tools/partner_identifiers.py.

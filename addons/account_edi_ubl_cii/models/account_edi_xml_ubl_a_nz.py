@@ -67,8 +67,8 @@ class AccountEdiXmlUbl_A_Nz(models.AbstractModel):
         if commercial_partner.country_code == 'AU' and commercial_partner.vat:
             vat = commercial_partner.vat.replace(" ", "")
             vals['party_node']['cbc:EndpointID']['_text'] = vat
-        elif commercial_partner.country_code == 'NZ' and commercial_partner.company_registry:
-            vals['party_node']['cbc:EndpointID']['_text'] = commercial_partner.company_registry
+        elif commercial_partner.country_code == 'NZ' and (nz_en := commercial_partner._get_additional_identifier('NZ_EN')):
+            vals['party_node']['cbc:EndpointID']['_text'] = nz_en
 
     def _ubl_add_party_tax_scheme_nodes(self, vals):
         # EXTENDS
@@ -78,7 +78,7 @@ class AccountEdiXmlUbl_A_Nz(models.AbstractModel):
 
         if (
             (commercial_partner.country_code == 'AU' and commercial_partner.vat)
-            or (commercial_partner.country_code == 'NZ' and commercial_partner.company_registry)
+            or (commercial_partner.country_code == 'NZ' and commercial_partner._get_additional_identifier('NZ_EN'))
         ):
             vals['party_node']['cac:PartyTaxScheme'] = [{
                 'cbc:CompanyID': {
@@ -104,7 +104,7 @@ class AccountEdiXmlUbl_A_Nz(models.AbstractModel):
                     'schemeID': '0151',
                 },
             }]
-        elif commercial_partner.country_code == 'NZ' and commercial_partner.company_registry:
+        elif commercial_partner.country_code == 'NZ' and commercial_partner._get_additional_identifier('NZ_EN'):
             vals['party_node']['cac:PartyLegalEntity'] = [{
                 'cbc:RegistrationName': {'_text': commercial_partner.name},
                 'cbc:CompanyID': {

@@ -27,8 +27,7 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
 
         cls.env.company.write({
             'country_id': cls.env.ref('base.be').id,
-            'peppol_eas': '0208',
-            'peppol_endpoint': '0477472701',
+            'ubl_endpoint': '0208:0477472701',
             'account_peppol_proxy_state': 'receiver',
         })
 
@@ -50,21 +49,18 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
             'name': 'Wintermute',
             'city': 'Charleroi',
             'country_id': cls.env.ref('base.be').id,
-            'peppol_eas': '0208',
-            'peppol_endpoint': '3141592654',
+            'ubl_endpoint': '0208:3141592654',
         }, {
             'name': 'Molly',
             'city': 'Namur',
             'email': 'Namur@company.com',
             'country_id': cls.env.ref('base.be').id,
-            'peppol_eas': '0208',
-            'peppol_endpoint': '2718281828',
+            'ubl_endpoint': '0208:2718281828',
         }, {
             'name': 'SupplierOfficialName Ltd',
             'vat': 'GB123456782',
             'country_id': cls.env.ref('base.uk').id,
-            'peppol_eas': '0088',
-            'peppol_endpoint': '9482348239847239874',
+            'ubl_endpoint': '0088:9482348239847239874',
         }])
 
         cls.env['res.partner.bank'].create({
@@ -187,7 +183,7 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         """If there's already account_edi_ubl_cii_configure_partner, the warning should not appear."""
         move = self.create_move(self.invalid_partner)
         move.action_post()
-        self.invalid_partner.peppol_endpoint = False
+        self.invalid_partner.ubl_endpoint = False
         with (
             mock_lookup_not_found('0208:3141592654'),
             mock_lookup_not_found('9925:be3141592654'),
@@ -343,21 +339,19 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         self.assertRecordValues(
             new_partner, [{
                 'peppol_verification_state': 'not_verified',
-                'peppol_eas': '0208',
-                'peppol_endpoint': False,
+                'ubl_endpoint': False,
             }])
 
-        new_partner.peppol_endpoint = '0477472701'
+        new_partner.ubl_endpoint = '0208:0477472701'
         with mock_lookup_success('0208:0477472701'):
             new_partner.button_account_peppol_check_partner_endpoint()
         self.assertRecordValues(
             new_partner, [{
                 'peppol_verification_state': 'valid',
-                'peppol_eas': '0208',
-                'peppol_endpoint': '0477472701',
+                'ubl_endpoint': '0208:0477472701',
             }])
 
-        new_partner.peppol_endpoint = '3141592654'
+        new_partner.ubl_endpoint = '0208:3141592654'
         with (
             mock_lookup_not_found('0208:3141592654'),
             mock_lookup_not_found('9925:be3141592654'),
@@ -366,14 +360,13 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         self.assertRecordValues(
             new_partner, [{
                 'peppol_verification_state': 'not_valid',
-                'peppol_eas': '0208',
-                'peppol_endpoint': '3141592654',
+                'ubl_endpoint': '0208:3141592654',
             }])
 
         # the participant exists on the network but cannot receive XRechnung
         new_partner.write({
             'invoice_edi_format': 'xrechnung',
-            'peppol_endpoint': '0477472701',
+            'ubl_endpoint': '0208:0477472701',
         })
         with (
             mock_lookup_success('0208:0477472701'),
@@ -383,15 +376,13 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
             self.assertRecordValues(
                 new_partner, [{
                     'peppol_verification_state': 'not_valid_format',
-                    'peppol_eas': '0208',
-                    'peppol_endpoint': '0477472701',
+                    'ubl_endpoint': '0208:0477472701',
                 }])
 
     def test_peppol_send_multi_async(self):
         company_2 = self.setup_other_company()['company']
         company_2.write({
-            'peppol_eas': '0230',
-            'peppol_endpoint': 'C2584563200',
+            'ubl_endpoint': '0230:C2584563200',
             'country_id': self.env.ref('base.be').id,
         })
         with mock_lookup_success('0208:0477472701'):
@@ -399,15 +390,14 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
                 'name': 'Deanna Troi',
                 'city': 'Namur',
                 'country_id': self.env.ref('base.be').id,
-                'peppol_endpoint': '0477472701',
+                'ubl_endpoint': '0208:0477472701',
                 'invoice_edi_format': 'ubl_bis3',
             })
 
         # partner is valid for company 1
         self.assertRecordValues(new_partner, [{
             'peppol_verification_state': 'valid',
-            'peppol_eas': '0208',
-            'peppol_endpoint': '0477472701',
+            'ubl_endpoint': '0208:0477472701',
             'invoice_edi_format': 'ubl_bis3',
         }])
         # but not valid for company 2
@@ -419,8 +409,7 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
             new_partner.button_account_peppol_check_partner_endpoint(company=company_2)
         self.assertRecordValues(new_partner.with_company(company_2), [{
             'peppol_verification_state': 'not_valid_format',
-            'peppol_eas': '0208',
-            'peppol_endpoint': '0477472701',
+            'ubl_endpoint': '0208:0477472701',
             'invoice_edi_format': 'nlcius',
         }])
         move_1 = self.create_move(new_partner)
@@ -458,8 +447,7 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         })
         self.assertRecordValues(peppol_partner, [{
             'peppol_verification_state': 'not_verified',
-            'peppol_eas': '0208',
-            'peppol_endpoint': '0477472701',
+            'ubl_endpoint': '0208:0477472701',
         }])
         not_peppol_partner = self.env['res.partner'].create({
             'name': 'Not Peppol partner',
@@ -572,16 +560,14 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
                 'name': 'BE Spoiled Kid',
                 'country_id': self.env.ref('base.be').id,
                 'parent_id': self.env.company.id,
-                'peppol_eas': '0208',
-                'peppol_endpoint': '0477472701',
+                'ubl_endpoint': '0208:0477472701',
                 'account_peppol_proxy_state': 'receiver',
             },
             {
                 'name': 'BE Independent Kid',
                 'country_id': self.env.ref('base.be').id,
                 'parent_id': self.env.company.id,
-                'peppol_eas': '0208',
-                'peppol_endpoint': '0477471111',
+                'ubl_endpoint': '0208:0477471111',
                 'account_peppol_proxy_state': 'receiver',
             },
         ])
@@ -641,18 +627,6 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         tree_independent = etree.fromstring(independent_move.ubl_cii_xml_id.raw.content)
         supplier_name_independent = tree_independent.xpath('//cac:AccountingSupplierParty/cac:Party/cac:PartyName/cbc:Name/text()', namespaces=namespaces)
         self.assertEqual(supplier_name_independent[0], branch_independent.name)
-
-    def test_compute_available_peppol_eas_multi_partner(self):
-        """Check _compute_available_peppol_eas works with multiple partners"""
-
-        # Create multiple partners
-        partners = self.env['res.partner'].create([
-            {'name': 'Partner A'},
-            {'name': 'Partner B'},
-        ])
-        partners._compute_available_peppol_eas()
-        for partner in partners:
-            self.assertFalse('odemo' in partner.available_peppol_eas)
 
     def test_send_self_billed_invoice_via_peppol(self):
         """Test sending a self-billed invoice (vendor bill) via Peppol.
@@ -900,8 +874,7 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         other_company.write(
             {
                 "country_id": self.env.ref("base.be").id,
-                "peppol_eas": "0208",
-                "peppol_endpoint": "0477472701",
+                "ubl_endpoint": "0208:0477472701",
                 "account_peppol_proxy_state": "receiver",
             }
         )

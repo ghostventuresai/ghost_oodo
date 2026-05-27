@@ -29,66 +29,11 @@ class ResPartner(models.Model):
         company_dependent=True,
     )
 
-    nemhandel_identifier_type = fields.Selection(
-        string='Nemhandel Endpoint Type',
-        help='Unique identifier used by OIOUBL and Nemhandel',
-        compute="_compute_nemhandel_identifier_type", store=True, readonly=False,
-        tracking=True,
-        selection=[
-            ('0088', "EAN/GLN"),
-            ('0184', "CVR"),
-            ('9918', "IBAN"),
-            ('0198', "SE"),
-        ],
-    )
-    nemhandel_identifier_value = fields.Char(
-        string='Nemhandel Endpoint',
-        help='Code used to identify the Endpoint on Nemhandel',
-        compute="_compute_nemhandel_identifier_value", store=True, readonly=False,
-        tracking=True,
-    )
-
     is_using_nemhandel = fields.Boolean(compute='_compute_is_using_nemhandel')
 
     # -------------------------------------------------------------------------
     # COMPUTE METHODS
     # -------------------------------------------------------------------------
-
-    @api.depends('vat', 'country_id')
-    def _compute_company_registry(self):
-        # OVERRIDE
-        # In Denmark, if you have a VAT number, it's also your company registry (CVR) number
-        super()._compute_company_registry()
-        for partner in self.filtered(lambda p: p.country_id.code == 'DK' and p.vat):
-            vat_country, vat_number = self._split_vat(partner.vat)
-            if vat_country in ('DK', '') and self._check_vat_number('DK', vat_number):
-                partner.company_registry = vat_number
-
-    @api.depends('country_code', 'vat', 'company_registry')
-    def _compute_nemhandel_identifier_type(self):
-        for partner in self:
-            partner.nemhandel_identifier_type = partner.nemhandel_identifier_type
-            country_code = partner._deduce_country_code()
-            if country_code == 'DK' and not partner.nemhandel_identifier_type:
-                partner.nemhandel_identifier_type = '0184'
-            elif country_code != 'DK':
-                partner.nemhandel_identifier_type = False
-
-    @api.depends('country_code', 'vat', 'company_registry', 'nemhandel_identifier_type')
-    def _compute_nemhandel_identifier_value(self):
-        for partner in self:
-            if partner.nemhandel_identifier_value != partner._origin.nemhandel_identifier_value:
-                # value changed, don't override it
-                partner.nemhandel_identifier_value = partner.nemhandel_identifier_value
-                continue
-            country_code = partner._deduce_country_code()
-            if country_code == 'DK' and partner.nemhandel_identifier_type == '0184':
-                vat_country, vat_number = partner._split_vat(partner.company_registry or '')
-                partner.nemhandel_identifier_value = vat_number if vat_country == 'DK' else partner.company_registry
-            elif country_code == 'DK':
-                partner.nemhandel_identifier_value = partner.nemhandel_identifier_value
-            else:
-                partner.nemhandel_identifier_value = ''
 
     @api.depends_context('allowed_company_ids')
     @api.depends('invoice_edi_format')
@@ -109,18 +54,6 @@ class ResPartner(models.Model):
     # -------------------------------------------------------------------------
     # OVERRIDE AND HELPERS
     # -------------------------------------------------------------------------
-
-    def _get_edi_builder(self, invoice_edi_format):
-        # EXTENDS 'account_edi_ubl_cii'
-        if invoice_edi_format == 'oioubl_21':
-            return self.env['account.edi.xml.oioubl_21']
-        return super()._get_edi_builder(invoice_edi_format)
-
-    def _get_ubl_cii_formats_info(self):
-        # EXTENDS 'account_edi_ubl_cii'
-        formats_info = super()._get_ubl_cii_formats_info()
-        formats_info['oioubl_21'] = {'countries': ['DK'], 'on_peppol': False}
-        return formats_info
 
     def _get_suggested_invoice_edi_format(self):
         # EXTENDS 'account'
@@ -204,8 +137,8 @@ class ResPartner(models.Model):
     def _update_nemhandel_state_per_company(self, vals=None):
         partners = self.env['res.partner']
         if vals is None:
-            partners = self.filtered(lambda p: all([p.nemhandel_identifier_type, p.nemhandel_identifier_value, p.is_using_nemhandel]))
-        elif {'nemhandel_identifier_type', 'nemhandel_identifier_value', 'is_using_nemhandel'}.intersection(vals.keys()):
+            partners = self.filtered(lambda p: p.ubl_endpoint and p.is_using_nemhandel)
+        elif {'ubl_endpoint', 'is_using_nemhandel'}.intersection(vals.keys()):
             partners = self.filtered(lambda p: p.is_using_nemhandel)
 
         all_companies = None
@@ -264,10 +197,10 @@ class ResPartner(models.Model):
     @handle_demo
     def _get_nemhandel_verification_state(self, invoice_edi_format):
         self.ensure_one()
-        if not self.nemhandel_identifier_type or not self.nemhandel_identifier_value or invoice_edi_format != 'oioubl_21':
+        if not self.ubl_endpoint or invoice_edi_format != 'oioubl_21':
             return 'not_verified'
 
-        edi_identification = f"{self.nemhandel_identifier_type}:{self.nemhandel_identifier_value}".lower()
+        edi_identification = self.ubl_endpoint.lower()
         participant_info = self._nemhandel_lookup_participant(edi_identification)
         if participant_info is None:
             return 'not_valid'

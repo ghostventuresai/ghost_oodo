@@ -7,7 +7,6 @@ ResCompany._records = [
         currency_id: 125,
         email: false,
         website: false,
-        company_registry: false,
         vat: false,
         name: "My FR Company",
         phone: "",

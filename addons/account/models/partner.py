@@ -975,14 +975,21 @@ class ResPartner(models.Model):
         self.ensure_one()
         partner = self.commercial_partner_id
         identifiers = partner.additional_identifiers or {}
-        if partner.vat and partner.country_code:
-            key = get_tin_metadata_of_country(partner.country_code).get('key', 'TIN')
-            identifiers = {key: partner.vat, **identifiers}
+        if partner.vat:
+            # Prefer the VAT's country prefix when it points to a known TIN country
+            # (e.g. a US-located partner with a Belgian VAT must yield BE_VAT, not US_TIN).
+            vat_country = partner.vat[:2].upper() if partner.vat[:2].isalpha() else None
+            country_code = vat_country if get_tin_metadata_of_country(vat_country) else partner.country_code
+            if country_code:
+                key = get_tin_metadata_of_country(country_code).get('key', 'TIN')
+                identifiers = {key: partner.vat, **identifiers}
         enriched_identifiers = {}
         if enrich:
             for identifier_type, value in identifiers.items():
                 enriched_identifiers.update(get_deduced_identifiers(identifier_type, value))
-        return {**identifiers, **enriched_identifiers}
+        # Stored/VAT identifiers win over deduced ones: an explicitly entered value (e.g. a
+        # Singapore UEN) must not be overridden by one derived from another identifier.
+        return {**enriched_identifiers, **identifiers}
 
     def _deduce_additional_identifiers_from_vat(self):
         """Populate companion identifiers freely derivable from the VAT (e.g. BE_VAT → BE_EN,

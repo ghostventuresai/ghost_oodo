@@ -178,7 +178,7 @@ class ResPartner(models.Model):
     _explanation = "Foundational model for all people and companies (customers, vendors, employees, etc.). Used for identifying individuals or organizations."
     _inherit = ['format.address.mixin', 'format.vat.label.mixin', 'avatar.mixin', 'properties.base.definition.mixin']
     _order = "complete_name ASC, id DESC"
-    _rec_names_search = ['complete_name', 'email', 'ref', 'vat', 'company_registry']  # TODO vat must be sanitized the same way for storing/searching
+    _rec_names_search = ['complete_name', 'email', 'ref', 'vat']  # TODO vat must be sanitized the same way for storing/searching
     _allow_sudo_commands = False
     _check_company_auto = True
     _check_company_domain = models.check_company_domain_parent_of
@@ -230,9 +230,6 @@ class ResPartner(models.Model):
     vat = fields.Char(string='Tax ID', index=True, help="The Tax Identification Number. Values here will be validated based on the country format. You can use '/' to indicate that the partner is not subject to tax.")
     vat_label = fields.Char(string='Tax ID Label', compute='_compute_vat_label')
     same_vat_partner_id: ResPartner = fields.Many2one('res.partner', string='Partner with same Tax ID', compute='_compute_same_vat_partner_id', store=False)
-    same_company_registry_partner_id: ResPartner = fields.Many2one('res.partner', string='Partner with same Company Registry', compute='_compute_same_vat_partner_id', store=False)
-    company_registry = fields.Char(string="Company ID", compute='_compute_company_registry', store=True, readonly=False, index='btree_not_null',
-       help="The registry number of the company. Use it if it is different from the Tax ID. It must be unique across all partners of a same country")
     bank_ids: ResPartnerBank = fields.One2many('res.partner.bank', 'partner_id', string='Banks')
     website = fields.Char('Website Link')
     comment = fields.Html(string='Notes')
@@ -435,7 +432,7 @@ class ResPartner(models.Model):
         for partner in self - super_partner:
             partner.partner_share = not partner.user_ids or not any(not user.share for user in partner.user_ids)
 
-    @api.depends('vat', 'company_id', 'company_registry', 'country_id')
+    @api.depends('vat', 'company_id', 'country_id')
     def _compute_same_vat_partner_id(self):
         for partner in self:
             # use _origin to deal with onchange()
@@ -465,14 +462,6 @@ class ResPartner(models.Model):
             # For VAT number being only one character, we will skip the check just like the regular check_vat
 
             partner.same_vat_partner_id = should_check_vat and not partner.parent_id and Partner.search(domain, limit=1)
-            # check company_registry
-            domain = [
-                ('company_registry', '=', partner.company_registry),
-                ('company_id', 'in', [False, partner.company_id.id]),
-            ]
-            if partner_id:
-                domain += [('id', '!=', partner_id), '!', ('id', 'child_of', partner_id)]
-            partner.same_company_registry_partner_id = bool(partner.company_registry) and not partner.parent_id and Partner.search(domain, limit=1)
 
     @api.depends_context('company')
     def _compute_vat_label(self):
@@ -508,11 +497,6 @@ class ResPartner(models.Model):
                 partner.commercial_partner_id = partner
             else:
                 partner.commercial_partner_id = partner.parent_id.commercial_partner_id
-
-    def _compute_company_registry(self):
-        # exists to allow overrides
-        for company in self:
-            company.company_registry = company.company_registry
 
     @api.constrains('parent_id')
     def _check_parent_id(self):
@@ -648,7 +632,7 @@ class ResPartner(models.Model):
         at update (if present in _synced_commercial_fields), and will be
         delegated to the parent `commercial entity`. The list is meant to be
         extended by inheriting classes. """
-        return self._synced_commercial_fields() + ['company_registry', 'industry_id']
+        return self._synced_commercial_fields() + ['industry_id']
 
     @api.model
     def _synced_commercial_fields(self):

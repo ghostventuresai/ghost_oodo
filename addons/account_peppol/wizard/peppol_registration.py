@@ -11,6 +11,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.tools.urls import urljoin
 
 from odoo.addons.account_peppol.tools.demo_utils import handle_demo
+from odoo.addons.account_peppol.tools.partner_identifiers import REGISTRABLE_EAS
 from odoo.addons.account_peppol.tools.peppol_iap_connector import PeppolIAPConnector
 
 _logger = logging.getLogger(__name__)
@@ -78,8 +79,26 @@ class PeppolRegistration(models.TransientModel):
         required=True,
     )
     phone_number = fields.Char(related='selected_company_id.account_peppol_phone_number', readonly=False)
-    peppol_eas = fields.Selection(related='selected_company_id.peppol_eas', readonly=False, required=True)
-    peppol_endpoint = fields.Char(related='selected_company_id.peppol_endpoint', readonly=False, required=True)
+    # The wizard exposes EAS + endpoint as two separate inputs for ergonomics
+    # (a Selection dropdown + a Char). They are seeded from the selected company's
+    # `ubl_endpoint` at create time and written back to it when the user registers.
+    peppol_eas = fields.Selection(
+        selection=lambda self: self._get_registrable_eas_selection(),
+        compute='_compute_peppol_eas_endpoint',
+        inverse='_inverse_peppol_eas_endpoint',
+        store=True, readonly=False,
+    )
+    peppol_endpoint = fields.Char(
+        compute='_compute_peppol_eas_endpoint',
+        inverse='_inverse_peppol_eas_endpoint',
+        store=True, readonly=False,
+    )
+    # Convenience input combining the two above; setting this populates both fields.
+    ubl_endpoint = fields.Char(
+        compute='_compute_ubl_endpoint',
+        inverse='_inverse_ubl_endpoint',
+        readonly=False,
+    )
     smp_registration = fields.Boolean(  # you're registering to SMP when you register as a sender+receiver
         string='Register as a receiver',
         compute='_compute_smp_registration_external_provider'
@@ -88,6 +107,47 @@ class PeppolRegistration(models.TransientModel):
     peppol_can_connect_data = fields.Json(compute='_compute_peppol_can_connect_data')
     display_itsme_login = fields.Boolean(compute='_compute_peppol_can_connect_data')
     display_no_auth_buttons = fields.Boolean(compute='_compute_peppol_can_connect_data')
+
+    # -------------------------------------------------------------------------
+    # COMPUTE / INVERSE for the split EAS + endpoint wizard inputs
+    # -------------------------------------------------------------------------
+
+    @api.model
+    def _get_registrable_eas_selection(self):
+        # Also expose the "Odoo Demo ID" pseudo-EAS used for demonstration mode.
+        return REGISTRABLE_EAS + [('odemo', "Odoo Demo ID")]
+
+    @api.depends('peppol_eas', 'peppol_endpoint')
+    def _compute_ubl_endpoint(self):
+        for wizard in self:
+            if wizard.peppol_eas and wizard.peppol_endpoint:
+                wizard.ubl_endpoint = f'{wizard.peppol_eas}:{wizard.peppol_endpoint}'
+            else:
+                wizard.ubl_endpoint = False
+
+    def _inverse_ubl_endpoint(self):
+        for wizard in self:
+            raw = wizard.ubl_endpoint or ''
+            eas, _sep, endpoint = raw.partition(':') if ':' in raw else ('', '', '')
+            wizard.peppol_eas = eas or False
+            wizard.peppol_endpoint = endpoint or False
+
+    @api.depends('selected_company_id.ubl_endpoint')
+    def _compute_peppol_eas_endpoint(self):
+        for wizard in self:
+            raw = wizard.selected_company_id.ubl_endpoint or ''
+            eas, _sep, endpoint = raw.partition(':') if ':' in raw else ('', '', '')
+            wizard.peppol_eas = eas or False
+            wizard.peppol_endpoint = endpoint or False
+
+    def _inverse_peppol_eas_endpoint(self):
+        for wizard in self:
+            if not wizard.selected_company_id:
+                continue
+            if wizard.peppol_eas and wizard.peppol_endpoint:
+                wizard.selected_company_id.ubl_endpoint = f"{wizard.peppol_eas}:{wizard.peppol_endpoint}"
+            else:
+                wizard.selected_company_id.ubl_endpoint = False
 
     # -------------------------------------------------------------------------
     # ONCHANGE METHODS
@@ -223,11 +283,12 @@ class PeppolRegistration(models.TransientModel):
 
     def _branch_with_same_address(self):
         self.ensure_one()
+        wizard_endpoint = f"{self.peppol_eas}:{self.peppol_endpoint}" if self.peppol_eas and self.peppol_endpoint else False
         return (
             not self.use_parent_connection
             and self.company_id != self.parent_company_id
-            and self.peppol_eas == self.parent_company_id.peppol_eas
-            and self.peppol_endpoint == self.parent_company_id.peppol_endpoint
+            and bool(wizard_endpoint)
+            and wizard_endpoint == self.parent_company_id.ubl_endpoint
         )
 
     def _ensure_mandatory_fields(self):
@@ -419,8 +480,7 @@ class PeppolRegistration(models.TransientModel):
 
         if self.use_parent_connection:
             self.company_id.write({
-                'peppol_eas': self.peppol_eas,
-                'peppol_endpoint': self.peppol_endpoint,
+                'ubl_endpoint': f'{self.peppol_eas}:{self.peppol_endpoint}',
                 'account_peppol_contact_email': self.contact_email,
                 'account_peppol_phone_number': self.phone_number,
             })
