@@ -1,3 +1,4 @@
+import { useRef } from "@web/owl2/utils";
 import { browser } from "@web/core/browser/browser";
 import {
     CardRenderer,
@@ -45,6 +46,8 @@ export class KanbanRecord extends CardRenderer {
         this.LONG_TOUCH_THRESHOLD = this.props.canResequence ? 600 : TOUCH_SELECTION_THRESHOLD;
         this.longTouchTimer = null;
         this.touchStartMs = 0;
+
+        this.rootRef = useRef("root");
     }
 
     get renderingContext() {

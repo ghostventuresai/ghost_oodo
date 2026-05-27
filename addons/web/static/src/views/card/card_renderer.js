@@ -12,10 +12,9 @@ import { getFormattedValue } from "../utils";
 import { CARD_ATTRIBUTE, MENU_ATTRIBUTE } from "./card_arch_parser";
 import { CardCompiler } from "./card_compiler";
 
-import { Component, computed, onWillUpdateProps, useRef, useState } from "@odoo/owl";
+import { Component, computed, onWillUpdateProps, useState } from "@odoo/owl";
 import { CardDropdownMenuWrapper } from "./card_dropdown_menu_wrapper";
 import { CardCoverImageDialog } from "./card_cover_image_dialog";
-// import { useViewButtons } from "../view_button/view_button_hook";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 
@@ -128,8 +127,6 @@ export class CardRenderer extends Component {
     static menuTemplate = "web.CardMenu";
     static Compiler = CardCompiler;
     static CoverImageDialog = CardCoverImageDialog;
-    static PROGRESS_COLOR_PREFIX = "o_card_color_";
-    static HIGHLIGHT_COLOR_PREFIX = "o_card_color_";
 
     _record = computed(() => getFormattedRecord(this.props.record));
 
@@ -150,12 +147,6 @@ export class CardRenderer extends Component {
         this.dataState = useState({ widget: {} });
         this.createWidget(this.props);
         onWillUpdateProps(this.createWidget);
-        this.rootRef = useRef("root");
-
-        // TODO AAB: breaks one2many field with virtual ids with kanban button
-        // useViewButtons(this.rootRef, {
-        //     reload: () => this.props.record.model.load(),
-        // });
     }
 
     get record() {

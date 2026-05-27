@@ -1,15 +1,16 @@
 import { Record } from "@web/model/record";
 import { extractFieldsFromArchInfo } from "@web/model/relational_model/utils";
+import { useViewButtons } from "@web/views/view_button/view_button_hook";
 
 import { CardRenderer } from "./card_renderer";
 import { CARD_ATTRIBUTE, MENU_ATTRIBUTE, CardArchParser } from "./card_arch_parser";
 
-import { Component, xml } from "@odoo/owl";
+import { Component, signal, useRef, xml } from "@odoo/owl";
 
 export class Card extends Component {
     static template = xml`
-        <div class="o_card">
-            <Record t-props="this.recordProps" t-slot-scope="data">
+        <div class="o_card" t-custom-ref="root">
+            <Record t-props="this.recordProps" t-slot-scope="data" t-key="this.key()">
                 <CardRenderer record="data.record" t-props="this.rendererProps"/>
             </Record>
         </div>`;
@@ -23,7 +24,10 @@ export class Card extends Component {
         "resModel",
         "resId",
         "fields",
+        "Compiler?",
+        "archiveRecord?",
         "context?",
+        "deleteRecord?",
         "hooks?",
         "openRecord?",
         "readonly?",
@@ -39,6 +43,14 @@ export class Card extends Component {
         this.archInfo = archInfo;
         this.activeFields = activeFields;
         this.fields = fields;
+
+        this.rootRef = useRef("root");
+        this.key = signal(1);
+        useViewButtons(this.rootRef, {
+            reload: () => {
+                this.key.set(this.key + 1);
+            },
+        });
     }
 
     get recordProps() {
@@ -55,6 +67,9 @@ export class Card extends Component {
     get rendererProps() {
         return {
             archInfo: this.archInfo,
+            Compiler: this.props.Compiler,
+            archiveRecord: this.props.archiveRecord,
+            deleteRecord: this.props.deleteRecord,
             openRecord: this.props.openRecord,
             readonly: this.props.readonly,
         };
