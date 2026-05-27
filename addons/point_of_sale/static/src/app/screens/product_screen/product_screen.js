@@ -445,6 +445,10 @@ export class ProductScreen extends Component {
             this.isValidatingOrder = false;
         }
     }
+
+    get isSmall() {
+        return this.pos.isSmallProductScreen;
+    }
 }
 
 registry.category("pos_pages").add("ProductScreen", {
