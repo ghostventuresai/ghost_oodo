@@ -112,6 +112,14 @@ DYNAMIC_SNIPPET_SHARED_ASSETS_CONFIG = [
     },
 ]
 
+# Maps configurator page codes to their new page template category ids.
+# The category id must match a group defined in new_page_template_groups.
+# Pages not listed here fall back to 'about_us'.
+CONFIGURATOR_PAGE_CATEGORY = {
+    'homepage': 'about_us',
+    'pricing': 'pricing',
+}
+
 
 class Website(models.CachedModel):
     _name = 'website'
@@ -1009,9 +1017,10 @@ class Website(models.CachedModel):
             page_view_id.save(value=f'<div class="oe_structure">{"".join(rendered_snippets)}</div>',
                               xpath="(//div[hasclass('oe_structure')])[last()]")
             # Copy the configurator pages to preserve the original untouched
-            # pages in the page category when creating a new page.
+            # pages in their matching category when creating a new page.
+            category = CONFIGURATOR_PAGE_CATEGORY.get(page_code, 'about_us')
             page_view_id.copy({
-                'key': f"{index}_{page_view_id.key}_configurator_pages_{page_code}",
+                'key': f"{index}_{page_view_id.key}_configurator_pages_{category}",
                 'website_id': website.id,
             })
 

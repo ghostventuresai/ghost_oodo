@@ -21,7 +21,7 @@ function createNewPage() {
         },
         {
             content: "Select Blank page",
-            trigger: ".o_website_page_templates_dialog [data-action='add_blank_page']",
+            trigger: ".o_website_page_templates_dialog [data-name='add_blank_page']",
             run: "click",
         },
         {

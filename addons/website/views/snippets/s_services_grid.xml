@@ -8,52 +8,37 @@
             <p class="lead">We offer a wide range of services to meet your needs.</p>
             <div class="row">
                 <div class="col-lg-4">
-                    <p><img src="/web/image/website.s_cover_default_image" class="img img-fluid rounded" alt=""/></p>
+                    <p><img src="/web/image/website.s_three_columns_default_image_1" class="img img-fluid rounded" alt=""/></p>
                     <h3 class="h5-fs">Reliability</h3>
-                    <p>Consistent performance and uptime ensure efficient, reliable service with minimal interruptions and quick response times.</p>
-                    <div class="s_hr pt32 pb32">
-                        <hr class="w-100 mx-auto"/>
-                    </div>
+                    <p>Stable systems, tested processes, and clear ownership keep your website dependable during peaks, updates, and everyday usage.</p>
                 </div>
                 <div class="col-lg-4">
-                    <p><img src="/web/image/website.s_cover_default_image" class="img img-fluid rounded" alt=""/></p>
+                    <p><img src="/web/image/website.s_three_columns_default_image_2" class="img img-fluid rounded" alt=""/></p>
                     <h3 class="h5-fs">Efficiency</h3>
-                    <p>We ensure efficient, reliable service with minimal interruptions and quick response times.</p>
-                    <div class="s_hr pt32 pb32">
-                        <hr class="w-100 mx-auto"/>
-                    </div>
+                    <p>Smart automation and streamlined content tools help you publish faster, reduce manual work, and focus on customers today.</p>
                 </div>
                 <div class="col-lg-4">
-                    <p><img src="/web/image/website.s_cover_default_image" class="img img-fluid rounded" alt=""/></p>
+                    <p><img src="/web/image/website.s_three_columns_default_image_3" class="img img-fluid rounded" alt=""/></p>
                     <h3 class="h5-fs">Quality</h3>
-                    <p>We ensure high quality service with minimal interruptions and quick response times.</p>
-                    <div class="s_hr pt32 pb32">
-                        <hr class="w-100 mx-auto"/>
-                    </div>
+                    <p>Careful design, consistent typography, and polished visuals make every section feel premium, coherent, and easy to scan quickly.</p>
                 </div>
                 <div class="col-lg-4">
-                    <p><img src="/web/image/website.s_cover_default_image" class="img img-fluid rounded" alt=""/></p>
+                    <t t-snippet-call="website.s_hr" string="Separator"/>
+                    <p><img src="/web/image/website.library_image_02" class="img img-fluid rounded" alt=""/></p>
                     <h3 class="h5-fs">Innovation</h3>
-                    <p>We ensure innovation with minimal interruptions and quick response times.</p>
-                    <div class="s_hr pt32 pb32">
-                        <hr class="w-100 mx-auto"/>
-                    </div>
+                    <p>New layouts, modern components, and flexible options let you experiment safely, iterate often, and stay ahead competitively online.</p>
                 </div>
                 <div class="col-lg-4">
-                    <p><img src="/web/image/website.s_cover_default_image" class="img img-fluid rounded" alt=""/></p>
-                    <h3 class="h5-fs">Reliability</h3>
-                    <p>We ensure reliable service with minimal interruptions and quick response times.</p>
-                    <div class="s_hr pt32 pb32">
-                        <hr class="w-100 mx-auto"/>
-                    </div>
+                    <t t-snippet-call="website.s_hr" string="Separator"/>
+                    <p><img src="/web/image/website.library_image_03" class="img img-fluid rounded" alt=""/></p>
+                    <h3 class="h5-fs">Security</h3>
+                    <p>Secure defaults, controlled permissions, and reliable hosting features protect your content, users, and data from threats common everywhere.</p>
                 </div>
                 <div class="col-lg-4">
-                    <p><img src="/web/image/website.s_cover_default_image" class="img img-fluid rounded" alt=""/></p>
-                    <h3 class="h5-fs">Reliability</h3>
-                    <p>We ensure reliable service with minimal interruptions and quick response times.</p>
-                    <div class="s_hr pt32 pb32">
-                        <hr class="w-100 mx-auto"/>
-                    </div>
+                    <t t-snippet-call="website.s_hr" string="Separator"/>
+                    <p><img src="/web/image/website.library_image_16" class="img img-fluid rounded" alt=""/></p>
+                    <h3 class="h5-fs">Support</h3>
+                    <p>Helpful guidance, quick answers, and proactive monitoring ensure issues are resolved fast, with minimal disruption for your team.</p>
                 </div>
             </div>
         </div>

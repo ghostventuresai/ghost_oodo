@@ -21,14 +21,12 @@
                             Happy customers
                         </p>
                     </div>
-                    <h1><span class="h2-fs">Built to last.<br/>Designed to Inspire.</span></h1>
+                    <h1 class="h2-fs">Built to last.<br/>Designed to Inspire.</h1>
                 </div>
             </section>
             <section class="s_announcement_scroll s_announcement_scroll_direction_left s_announcement_scroll_hover_pause w-100 pt24 pb24"
-                    style="--marquee-animation-speed: 5s; --marquee-item-font-size: 320;"
-                    role="marquee"
-                    data-snippet="s_announcement_scroll"
-                    data-name="Announcement Scroll">
+                     style="--marquee-animation-speed: 5s; --marquee-item-font-size: 320;"
+                     role="marquee" data-snippet="s_announcement_scroll" data-name="Announcement Scroll">
                 <div class="s_announcement_scroll_marquee_container d-flex s_announcement_scroll_heading_family">
                     <div class="o_not_editable s_announcement_scroll_marquee_item lh-1">• OUR SERVICES</div>
                 </div>
