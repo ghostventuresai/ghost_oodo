@@ -8,6 +8,28 @@ from odoo.exceptions import UserError, ValidationError
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
+    l10n_sa_edi_invoice_type = fields.Selection(
+        selection=[("tax", "Tax"), ("simplified", "Simplified")],
+        string="Invoice type",
+        compute="_compute_l10n_sa_edi_invoice_type",
+        store=True,
+        readonly=False,
+    )
+    l10n_sa_edi_transaction_type_ids = fields.Many2many(comodel_name="l10n_sa_edi.transaction.type", copy=False)
+    l10n_sa_is_csid_ready = fields.Boolean(compute='_compute_l10n_sa_is_csid_ready')
+    l10n_sa_compliance_checks_passed = fields.Boolean(related='journal_id.l10n_sa_compliance_checks_passed')
+
+    @api.depends('commercial_partner_id')
+    def _compute_l10n_sa_edi_invoice_type(self):
+        for move in self:
+            if move.country_code == 'SA' and move.is_sale_document():
+                move.l10n_sa_edi_invoice_type = 'tax' if move.commercial_partner_id.is_company else 'simplified'
+
+    @api.depends('journal_id.l10n_sa_production_csid_json')
+    def _compute_l10n_sa_is_csid_ready(self):
+        for move in self:
+            move.l10n_sa_is_csid_ready = bool(move.journal_id.sudo().l10n_sa_production_csid_json)
+
     def _l10n_sa_is_phase_2_applicable(self, check_document=True):
         return self._l10n_sa_is_phase_1_applicable() and self.is_sale_document() and self.state == 'posted' and \
                self.journal_id._l10n_sa_ready_to_submit_einvoices() and (self.l10n_sa_edi_document_id or not check_document)
@@ -233,6 +255,19 @@ class AccountMove(models.Model):
     def _get_l10n_sa_journal(self):
         self.ensure_one()
         return self.journal_id
+
+    def _get_l10n_sa_invoice_type_code(self):
+        """
+        Generates 7-character ZATCA transaction code (NNPNESB).
+        """
+        self.ensure_one()
+
+        code = '01' if self.l10n_sa_edi_invoice_type == 'tax' else '02'
+        transaction_types = ['party', 'nominal', 'export', 'summary', 'self_bill']  # as of now 'party' and 'self_bill' are not implemented
+        active_transaction_types = self.l10n_sa_edi_transaction_type_ids.mapped('code')
+        for transaction_type in transaction_types:
+            code += '1' if transaction_type in active_transaction_types else '0'
+        return code
 
     def action_open_chain_head(self):
         """
