@@ -100,7 +100,7 @@ class ProductAttribute(models.Model):
 
     @api.onchange('display_type')
     def _onchange_display_type(self):
-        if self.display_type == 'multi' and self.number_related_products == 0:
+        if (self.display_type == 'multi' or self.display_type == 'range') and self.number_related_products == 0:
             self.create_variant = 'no_variant'
 
     # === CRUD METHODS === #

@@ -227,24 +227,8 @@ class WebsiteSale(payment_portal.PaymentPortal):
         min_price=0.0,
         max_price=0.0,
         conversion_rate=1,
-        # attr_range_filters=None,
         **post,
     ):
-        # if attr_range_filters:
-        #     attribute_value_dict = dict(attribute_value_dict or {})
-        #     for attribute_id, (min_pav_id, max_pav_id) in attr_range_filters.items():
-        #         attribute = request.env['product.attribute'].browse(attribute_id)
-        #         pavs = attribute.value_ids.sorted(key=lambda v: v.sequence)
-        #         if not pavs:
-        #             continue
-        #         # Find PAVs between min and max ids by sequence
-        #         min_pav = request.env['product.attribute.value'].browse(min_pav_id)
-        #         max_pav = request.env['product.attribute.value'].browse(max_pav_id)
-        #         selected_pavs = pavs.filtered(
-        #             lambda p: min_pav.sequence <= p.sequence <= max_pav.sequence
-        #         )
-        #         if selected_pavs:
-        #             attribute_value_dict[attribute_id] = selected_pavs.ids
         return {
             "allowFuzzy": not post.get("noFuzzy"),
             "category": str(category.id) if category else None,
@@ -626,6 +610,24 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 aggregates=["id:recordset"],
             )
             pavs_per_attribute.update(grouped_pavs)
+            if (attr_range_filters):
+                product_query = self.env["product.template"]._search(
+                    request.website.sale_product_domain()
+                )
+                range_grouped_pavs = ProductAttributeValue._read_group(
+                    domain=[
+                        ("pav_attribute_line_ids.product_tmpl_id", "in", product_query),
+                        ("attribute_id", "in", list(attr_range_filters.keys())),
+                        ("attribute_id.visibility", "=", "visible"),
+                    ],
+                    groupby=["attribute_id"],
+                    order="attribute_id",
+                    aggregates=["id:recordset"],
+                )
+
+                for attribute, pavs in range_grouped_pavs:
+                    pavs_per_attribute[attribute] = pavs
+
             # Return attributes as recordset of `product.attribute`
             attributes = ProductAttribute.union(pavs_per_attribute.keys())
         else:

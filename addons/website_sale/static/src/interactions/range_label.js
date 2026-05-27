@@ -5,7 +5,6 @@ import { redirect } from '@web/core/utils/urls';
 
 export class RangeFilter extends Interaction {
     static selector = '.o_attr_range[multiple]';
-
     dynamicContent = {
         _root: {
             't-on-newRangeValue': this.onRangeChange,
@@ -15,7 +14,6 @@ export class RangeFilter extends Interaction {
     setup() {
         this._values = [];
         const input = this.el;
-
         try {
             this._values = JSON.parse(input.dataset.values || '[]');
         } catch{
@@ -23,9 +21,7 @@ export class RangeFilter extends Interaction {
         }
 
         if (!this._values.length) return;
-
         const values = this._values;
-
         const instance = new Multirange(input, {
             displayCounterInput: true,
         });
