@@ -33,7 +33,6 @@
         $-iframe-width: 1024;
         $-preview-width-lg: 408; // Empirically obtained
         box-shadow: 0 0 1rem rgba(0, 0, 0, 0.16);
-        margin: map-get($spacers, 3);
 
         @include media-breakpoint-between(md, lg) {
             width: #{$-preview-width-lg}px;

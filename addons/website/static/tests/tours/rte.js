@@ -78,8 +78,8 @@ registerWebsitePreviewTour(
             run: "click",
         },
         {
-            content: "click on 'Add Blank'",
-            trigger: "button[data-action='add_blank_page']",
+            content: "click on 'Blank Page'",
+            trigger: "button[data-name='add_blank_page']",
             run: "click",
         },
         {
@@ -119,8 +119,8 @@ registerWebsitePreviewTour(
             run: "click",
         },
         {
-            content: "click on 'Add Blank'",
-            trigger: "button[data-action='add_blank_page']",
+            content: "click on 'Blank Page'",
+            trigger: "button[data-name='add_blank_page']",
             run: "click",
         },
         {

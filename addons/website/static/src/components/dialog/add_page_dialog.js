@@ -59,30 +59,6 @@ export class AddPageConfirmDialog extends Component {
     }
 }
 
-class AddPageTemplateBlank extends Component {
-    static template = "website.AddPageTemplateBlank";
-    static props = {
-        firstRow: {
-            type: Boolean,
-            optional: true,
-        },
-        onPageKeydown: { type: Function },
-    };
-
-    setup() {
-        super.setup();
-        this.holderRef = useRef("holder");
-
-        onMounted(async () => {
-            this.holderRef.el.classList.add("o_ready");
-        });
-    }
-
-    select() {
-        this.env.addPage();
-    }
-}
-
 class AddPageTemplatePreview extends Component {
     static template = "website.AddPageTemplatePreview";
     static props = {
@@ -322,7 +298,6 @@ class AddPageTemplatePreviews extends Component {
         },
     };
     static components = {
-        AddPageTemplateBlank,
         AddPageTemplatePreview,
     };
 
@@ -338,7 +313,7 @@ class AddPageTemplatePreviews extends Component {
     }
 
     get columns() {
-        const result = this.props.isSingleColumn ? [[]] : [[], [], [], []];
+        const result = this.props.isSingleColumn ? [[]] : [[], [], []];
         let currentColumnIndex = 0;
         for (const template of this.props.templates) {
             result[currentColumnIndex].push(template);
@@ -373,7 +348,7 @@ class AddPageTemplates extends Component {
                     title: _t("Loading..."),
                     isPreloading: true,
                     id: "loading",
-                    props: { templates: [] },
+                    props: { id: "loading", templates: [{}] },
                 },
             ],
             activePageId: isMobile ? null : "loading",
@@ -386,7 +361,7 @@ class AddPageTemplates extends Component {
             if (isMobile !== this.state.isMobile) {
                 this.state.isMobile = isMobile;
                 if (!isMobile && !this.state.activePageId) {
-                    this.state.activePageId = this.state.pages[0]?.id;
+                    this.state.activePageId = this.state.pages[0]?.props.id;
                 }
             }
         };
@@ -408,7 +383,7 @@ class AddPageTemplates extends Component {
                 ) {
                     this.state.activePageId = this.props.defaultTemplateId;
                 } else {
-                    this.state.activePageId = this.state.pages[0]?.id;
+                    this.state.activePageId = this.state.pages[0]?.props.id;
                 }
             });
         });

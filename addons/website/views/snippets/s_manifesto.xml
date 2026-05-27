@@ -5,42 +5,36 @@
     <section class="s_manifesto pt64 pb64">
         <div class="container">
             <div class="row">
-                <div class="o_colored_level col-lg-4">
-                    <div class="overflow-hidden">
+                <div class="col-lg-4">
+                    <div>
                         <h3 class="h5-fs">Our features</h3>
                     </div>
                 </div>
-                <div class="o_colored_level col-lg-4">
+                <div class="col-lg-4">
                     <p>01.</p>
                     <h3 class="h5-fs">Performance</h3>
                     <p>Speed and efficiency ensure tasks are completed quickly and resources are used optimally, enhancing productivity and satisfaction.</p>
-                    <div class="s_hr pt32 pb32" data-snippet="s_hr" data-name="Separator">
-                        <hr class="w-100 mx-auto"/>
-                    </div>
                 </div>
-                <div class="col-lg-4 o_colored_level">
+                <div class="col-lg-4">
                     <p>02.</p>
                     <h3 class="h5-fs">Clarity</h3>
-                    <p>Speed and efficiency ensure tasks are completed quickly and resources are used optimally, enhancing productivity and satisfaction.</p>
+                    <p>Clear structure and plain language help everyone understand goals and next steps, reducing confusion and building trust across teams.</p>
+                </div>
+                <div class="col-lg-4 offset-lg-4">
                     <div class="s_hr pt32 pb32" data-snippet="s_hr" data-name="Separator">
                         <hr class="w-100 mx-auto"/>
                     </div>
-                </div>
-                <div class="o_colored_level col-lg-4 offset-lg-4">
                     <p>03.</p>
                     <h3 class="h5-fs">Assistance</h3>
-                    <p>Speed and efficiency ensure tasks are completed quickly and resources are used optimally, enhancing productivity and satisfaction.</p>
+                    <p>Responsive support and thoughtful guidance remove blockers when they appear, so people stay focused and confident as they move forward.</p>
+                </div>
+                <div class="col-lg-4">
                     <div class="s_hr pt32 pb32" data-snippet="s_hr" data-name="Separator">
                         <hr class="w-100 mx-auto"/>
                     </div>
-                </div>
-                <div class="o_colored_level col-lg-4">
                     <p>04.</p>
                     <h3 class="h5-fs">Iterations</h3>
-                    <p>Speed and efficiency ensure tasks are completed quickly and resources are used optimally, enhancing productivity and satisfaction.</p>
-                    <div class="s_hr pt32 pb32" data-snippet="s_hr" data-name="Separator">
-                        <hr class="w-100 mx-auto"/>
-                    </div>
+                    <p>Regular feedback loops and steady refinements turn early ideas into stronger outcomes, improving quality without slowing momentum.</p>
                 </div>
             </div>
         </div>

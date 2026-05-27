@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-<template name="Store Locator" id="s_store_locator">
+<template id="s_store_locator" name="Store Locator">
     <section class="s_store_locator o_cc o_cc1 pt80 pb80">
         <div class="container">
             <h2>Visit Us</h2>
             <p><br/></p>
             <div class="row s_nb_column_fixed">
-                <div class="o_colored_level o_cc o_cc2 col-lg-4 rounded pt24 pb24" style="border-radius: 9.6px !important;">
+                <div class="o_colored_level o_cc o_cc2 col-lg-3 rounded pt24 pb24" style="border-radius: 9.6px !important;">
                     <h3 class="h5-fs">Opening hours</h3>
                     <p><br/></p>
                     <p class="o_small-fs"><u>Monday</u><br/>8.00am-6.00pm</p>
                     <p class="o_small-fs"><u>Tuesday</u><br/>8.00am-6.00pm</p>
                     <p class="o_small-fs"><u>Wednesday</u><br/>8.00am-12.00pm</p>
                     <p class="o_small-fs"><u>Thursday</u><br/>8.00am-6.00pm</p>
-                    <p><a class="btn btn-primary" href="/contactus">Get direction</a></p>
+                    <p><a class="btn btn-primary" href="/contactus">Get directions</a></p>
                 </div>
-                <div class="col-lg-8">
+                <div class="col-lg-9">
                     <section class="s_map pt216 pb216 rounded-3 o_not_editable" data-map-type="m" data-map-zoom="12" t-att-data-map-address="' '.join(filter(None, (user_id.company_id.street, user_id.company_id.city, user_id.company_id.state_id.display_name, user_id.company_id.country_id.display_name)))" data-vxml="001" data-snippet="s_map" data-name="Map">
                         <div class="map_container">
                             <div class="css_non_editable_mode_hidden">

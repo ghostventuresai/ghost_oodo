@@ -75,7 +75,7 @@
             <t t-snippet="website.s_hero_about" string="Hero About" group="intro">
                 <keywords>hero, headline, header, introduction, home, picture, photo, about page, company, story, history, brand, mission, statement</keywords>
             </t>
-            <t t-snippet="website.s_banner_contained" string="Banner contained" group="intro">
+            <t t-snippet="website.s_banner_contained" string="Banner Contained" group="intro">
                 <keywords>hero, banner, picture, photo, cover, shape, background image, fullscreen, headline, intro, landing page, impactful</keywords>
             </t>
             <t t-snippet="website.s_banner_connected" string="Banner connected" group="intro">
@@ -117,7 +117,6 @@
             <t t-snippet="website.s_intro_countdown" string="Intro Countdown" group="intro">
                 <keywords>coming soon, countdown, launch, waitlist, timer, days hours minutes seconds, social media, teaser, pre-launch, fullscreen, dark</keywords>
             </t>
-            <t id="mass_mailing_intro_waiting_list_hook"/>
 
             <!-- Columns group -->
             <t t-snippet="website.s_three_columns" string="Columns" group="columns">
@@ -156,7 +155,7 @@
             <t t-snippet="website.s_cards_soft" string="Cards Soft" group="columns">
                 <keywords>description, containers, layouts, structures, multi-columns, modules, boxes, content, picture, photo, illustration, media, visual, article, story, combination, showcase, announcement, reveal</keywords>
             </t>
-            <t t-snippet="website.s_projects_two_columns" string="Projects Two Columns" group="columns">
+            <t t-snippet="website.s_achievements_list" string="Achievements List" group="columns">
                 <keywords>achievements, awards, recognitions, certifications, press, records, milestones, honors, two columns, list, stats, numbers, accomplishments, highlights</keywords>
             </t>
 
@@ -241,7 +240,7 @@
             <t t-snippet="website.s_manifesto" string="Manifesto" group="content">
                 <keywords>manifesto, mission, vision, values, principles, core values, core principles, numbered list, commitment, beliefs, statement</keywords>
             </t>
-            <t t-snippet="website.s_features_bento" string="Features Bento" group="content">
+            <t t-snippet="website.s_bento_features" string="Bento Features" group="content">
                 <keywords>features, benefits, highlights, bento, bento grid, commitments, promises, values, goals, cards</keywords>
             </t>
             <t t-snippet="website.s_projects_list" string="Projects List" group="content">
@@ -262,7 +261,7 @@
             <t t-snippet="website.s_features_image" string="Features Image" group="content">
                 <keywords>features, highlights, image, showcase, split layout, icon list, checklist, bullet points, product features, benefits, description, photo, key features</keywords>
             </t>
-            <t t-snippet="website.s_showcase_square" string="Features Square" group="content">
+            <t t-snippet="website.s_showcase_square" string="Showcase Square" group="content">
                 <keywords>features, icons, benefits, product features, split layout, image, icon list, advantages, highlights, product showcase, 4 features</keywords>
             </t>
             <t t-snippet="website.s_media_list" string="Media List" group="content">
@@ -284,7 +283,7 @@
                 <keywords>promotion, characteristic, quality, highlights, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion</keywords>
             </t>
             <t t-snippet="website.s_features_cards" string="Features Cards" group="content">
-                <keywords>features, benefits, highlights, cards, photo cards, image cards, grid, 2 columns, product features, services, quality</keywords>
+                <keywords>features, benefits, highlights, cards, photo cards, image cards, grid, two columns, product features, services, quality</keywords>
             </t>
             <t t-snippet="website.s_tabs" string="Tabs" group="content" label="Tab">
                 <keywords>navigation, sections, multi-tab, panel, toggle</keywords>
@@ -433,7 +432,7 @@
             <t t-snippet="website.s_title_split" string="Title Split" group="text">
                 <keywords>heading, headline, header, split, split text, split content, two columns, description, intro, section header, typography, large text</keywords>
             </t>
-            <t t-snippet="website.s_paragraph_bold" string="Paragraph Bold" group="text">
+            <t t-snippet="website.s_text_bold" string="Text Bold" group="text">
                 <keywords>bold, bold text, paragraph, statement, large text, tagline, typography, impactful, mission statement, quote, big text</keywords>
             </t>
             <t t-snippet="website.s_faq_collapse" string="FAQ Block" group="text">
@@ -463,7 +462,7 @@
                 <keywords>contact, collect, submission, input, fields, questionnaire, survey, registration, request</keywords>
             </t>
             <t t-snippet="website.s_opening_hours" string="Opening Hours" group="contact_and_forms"/>
-            <t t-snippet="website.s_store_locator" string="Store Locator" group="contact_and_forms">
+            <t t-snippet="website.s_store_locator" string="Store Locator" group="contact_and_forms" label="Map">
                 <keywords>store, locator, map, address, hours, opening hours, directions, location, visit us, find us, contact</keywords>
             </t>
             <t t-snippet="website.s_contact_info" string="Contact Info" group="contact_and_forms"/>
@@ -540,6 +539,7 @@
             <t id="mass_mailing_newsletter_sms_notifications_hook"/>
             <t id="mass_mailing_newsletter_benefits_popup_hook"/>
             <t id="mass_mailing_newsletter_aside_hook"/>
+            <t id="mass_mailing_intro_waiting_list_hook"/>
 
             <!-- Social group -->
             <t t-snippet="website.s_instagram_page" string="Instagram Page" group="social" label="Instagram"

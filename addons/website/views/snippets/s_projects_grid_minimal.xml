@@ -8,23 +8,23 @@
             <p class="lead" style="text-align: center;">Some of the latest projects we had the pleasure to work on</p>
             <p><br/></p>
             <div class="row">
-                <div class="col-12 o_colored_level col-lg-6">
-                    <p><img src="/web/image/website.s_cover_default_image" alt="" class="img img-fluid rounded"/></p>
+                <div class="col-lg-6">
+                    <p><img src="/web/image/website.library_image_02" alt="" class="img img-fluid rounded"/></p>
                     <h2 class="h3-fs">Project 1</h2>
                     <p>2026</p>
                 </div>
-                <div class="col-12 o_colored_level col-lg-6">
-                    <p><img src="/web/image/website.s_cover_default_image" alt="" class="img img-fluid rounded"/></p>
+                <div class="col-lg-6">
+                    <p><img src="/web/image/website.library_image_03" alt="" class="img img-fluid rounded"/></p>
                     <h2 class="h3-fs">Project 2</h2>
                     <p>2025</p>
                 </div>
-                <div class="col-12 o_colored_level col-lg-6 pt32">
-                    <p><img src="/web/image/website.s_cover_default_image" alt="" class="img img-fluid rounded"/></p>
+                <div class="col-lg-6 pt32">
+                    <p><img src="/web/image/website.library_image_16" alt="" class="img img-fluid rounded"/></p>
                     <h2 class="h3-fs">Project 3</h2>
                     <p>2024</p>
                 </div>
-                <div class="col-12 o_colored_level col-lg-6 pt32">
-                    <p><img src="/web/image/website.s_cover_default_image" alt="" class="img img-fluid rounded"/></p>
+                <div class="col-lg-6 pt32">
+                    <p><img src="/web/image/website.library_image_08" alt="" class="img img-fluid rounded"/></p>
                     <h2 class="h3-fs">Project 4</h2>
                     <p>2023</p>
                 </div>

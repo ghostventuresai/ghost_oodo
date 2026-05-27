@@ -12,4 +12,3 @@ export class ServicesPackOptionPlugin extends Plugin {
 }
 
 registry.category("website-plugins").add(ServicesPackOptionPlugin.id, ServicesPackOptionPlugin);
-

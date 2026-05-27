@@ -19,8 +19,8 @@ registerWebsitePreviewTour("website_seo_notification", {}, () => [
         run: "click",
     },
     {
-        content: "Click on 'Add Blank'",
-        trigger: "button[data-action='add_blank_page']",
+        content: "Click on 'Blank Page'",
+        trigger: "button[data-name='add_blank_page']",
         run: "click",
     },
     {

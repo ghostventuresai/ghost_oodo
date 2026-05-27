@@ -109,7 +109,7 @@ registry.category("web_tour.tours").add("configurator_translation", {
 registry.category("web_tour.tours").add("configurator_page_creation", {
     steps: () => [
         ...runConfiguratorFlow("abbey", "Pricing Plan"),
-        // Verify configurator page templates exist in pricing pages category.
+        // Verify configurator page templates exist in their matching category.
         {
             content: "Open create content menu",
             trigger: ".o_new_content_container button",
