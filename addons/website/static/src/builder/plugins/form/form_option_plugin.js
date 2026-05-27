@@ -48,6 +48,7 @@ import { isTargetVisible } from "@html_builder/core/visibility_plugin";
 import { nodeSize } from "@html_editor/utils/position";
 import { applyFunDependOnSelectorAndExclude } from "@html_builder/plugins/utils";
 import { markup } from "@odoo/owl";
+import { isEmpty, isZWS } from "@html_editor/utils/dom_info";
 
 /**
  * @typedef { Object } FormOptionShared
@@ -69,7 +70,7 @@ import { markup } from "@odoo/owl";
 const DEFAULT_EMAIL_TO_VALUE = "info@yourcompany.example.com";
 export class FormOptionPlugin extends Plugin {
     static id = "websiteFormOption";
-    static dependencies = ["builderActions", "builderOptions", "savePlugin"];
+    static dependencies = ["builderActions", "builderOptions", "savePlugin", "history"];
     static shared = [
         "prepareFormModel",
         "getModelsCache",
@@ -182,9 +183,10 @@ export class FormOptionPlugin extends Plugin {
             ".row > div:not(.s_website_form_field, .s_website_form_submit, .s_website_form_field *, .s_website_form_submit *)",
             ".s_website_form_label_content",
         ].map((selector) => `.s_website_form form ${selector}`),
-        clean_for_save_processors: (rootEl) => {
-            this.removeSuccessMessagePreviews(rootEl);
-        },
+        clean_for_save_processors: [
+            this.removeSuccessMessagePreviews.bind(this),
+            this.writeDefaultLabels.bind(this),
+        ],
         dropzone_selectors: [
             {
                 selector: ".s_website_form",
@@ -197,12 +199,14 @@ export class FormOptionPlugin extends Plugin {
                 dropLockWithin: "form",
             },
         ],
+        system_attributes: ["data-default-label-content"],
         so_content_addition_selectors: [".s_website_form"],
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
         on_cloned_handlers: this.onCloned.bind(this),
         is_unremovable_selectors: ".s_website_form_send, .s_website_form_submit",
         immutable_link_selectors: [".s_website_form_send"],
         normalize_processors: this.normalizeFieldName.bind(this),
+        on_will_save_handlers: () => Promise.all([...this.fetchingDefaultLabelProms]),
     };
     setup() {
         this.modelsCache = new SyncCache(this._fetchModels.bind(this));
@@ -215,6 +219,8 @@ export class FormOptionPlugin extends Plugin {
             this._getVisibilityConditionCachedRecords.bind(this),
             JSON.stringify
         );
+        this.fetchingDefaultLabelMap = new WeakMap();
+        this.fetchingDefaultLabelProms = new Set();
     }
     destroy() {
         super.destroy();
@@ -905,6 +911,41 @@ export class FormOptionPlugin extends Plugin {
         }
     }
 
+    writeDefaultLabels(rootEl) {
+        for (const labelEl of selectElements(rootEl, "[data-show-default-label]")) {
+            labelEl.textContent = labelEl.dataset.defaultLabelContent;
+            labelEl.removeAttribute("data-show-default-label");
+            const fieldEl = labelEl.closest(".s_website_form_field");
+            this.updateFieldName({ fieldEl, name: labelEl.textContent });
+        }
+        for (const labelEl of selectElements(rootEl, "[data-default-label-content]")) {
+            labelEl.removeAttribute("data-default-label-content");
+        }
+    }
+
+    normalizeDefaultLabel({ fieldEl, labelEl }) {
+        if (isEmpty(labelEl) || isZWS(labelEl)) {
+            labelEl.setAttribute("data-show-default-label", true);
+            this.fetchingDefaultLabelMap.delete(labelEl);
+            if (isFieldCustom(fieldEl)) {
+                labelEl.setAttribute("data-default-label-content", _t("Custom Field"));
+            } else {
+                const name = getFieldName(fieldEl);
+                const prom = this.prepareFields({ editingElement: fieldEl })
+                    .then((fields) => {
+                        if (this.fetchingDefaultLabelMap.get(labelEl) === prom) {
+                            labelEl.setAttribute("data-default-label-content", fields[name].string);
+                        }
+                    })
+                    .finally(() => this.fetchingDefaultLabelProms.delete(prom));
+                this.fetchingDefaultLabelProms.add(prom);
+                this.fetchingDefaultLabelMap.set(labelEl, prom);
+            }
+        } else {
+            labelEl.removeAttribute("data-show-default-label");
+        }
+    }
+
     /**
      * Normalize input names to match label's text content
      *
@@ -915,6 +956,7 @@ export class FormOptionPlugin extends Plugin {
             (labelEl) => {
                 const fieldEl = labelEl.closest(".s_website_form_field");
                 this.updateFieldName({ fieldEl, name: labelEl.textContent });
+                this.normalizeDefaultLabel({ fieldEl, labelEl });
             },
             root,
             { selector: ".s_website_form_label_content:not(.s_website_form_dnone *)" }
