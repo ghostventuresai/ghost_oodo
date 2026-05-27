@@ -62,6 +62,10 @@ registry.category("web_tour.tours").add("website_sale.cart_recovery", {
             run: "click",
         },
         {
+            content: "check the sales order row is selected",
+            trigger: "tr.o_data_row.o_data_row_selected",
+        },
+        {
             content: "click the actions button",
             trigger: 'button.o-dropdown:contains("Actions")',
             run: "click",
