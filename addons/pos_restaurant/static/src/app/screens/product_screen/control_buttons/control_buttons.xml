@@ -25,9 +25,20 @@
                 </button>
             </t>
             <t t-if="pos.config.module_pos_restaurant">
+<<<<<<< 9c3ad755628127d044298cc283abb1e137e3c7a0
                 <button t-att-class="buttonClass"
                     t-att-disabled="pos.getOrder()?.getOrderlines()?.filter((line) => line.isGlobalDiscountApplicable()).reduce((sum, line) => sum + line.qty, 0) lt 2"
                     t-on-click="openSplitPage">
+||||||| 3381e6e01657027da96ec6332997d89bbcd843b3
+                <button class="btn btn-secondary btn-lg py-5"
+                    t-att-disabled="pos.getOrder()?.getOrderlines()?.reduce((sum, line) => sum + line.qty, 0) lt 2"
+                    t-on-click="() => pos.showScreen('SplitBillScreen')">
+=======
+                 <button t-if="pos.config.iface_splitbill"
+                    class="btn btn-secondary btn-lg py-5"
+                    t-att-disabled="pos.getOrder()?.getOrderlines()?.reduce((sum, line) => sum + line.qty, 0) lt 2"
+                    t-on-click="() => pos.showScreen('SplitBillScreen')">
+>>>>>>> a83079296f32ea8bfbe399224bb88bde92a0de3d
                     <i class="fa fa-files-o me-1"/>Split
                 </button>
                 <button t-att-class="buttonClass" t-on-click.stop="() => this.clickTransferOrder()">
