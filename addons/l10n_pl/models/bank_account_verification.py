@@ -150,14 +150,28 @@ class BankAccountVerification(models.Model):
 
             partner_bank2verification = verifications.grouped(lambda verif: verif.partner_bank_account_number)
             for partner_bank in partner_banks:
+<<<<<<< 85b0d7f4fc06841866947c39b4d66c1bd9ce8907:addons/l10n_pl/models/bank_account_verification.py
                 if self.env['res.partner']._is_vat_void(partner_bank.partner_id.vat):
                     create_vals += self._get_creation_vals('incomplete_partner', partner_banks=partner_bank)
+||||||| ea3462fb38f1b7bc3de7599d38804d5d33c83acc:addons/l10n_pl_bank_verification/models/bank_account_verification.py
+                vat = partner_bank.partner_id.vat
+                if not vat or vat in ['/', 'na', 'NA']:  # void vat
+                    create_vals += self._get_creation_vals('incomplete_partner', partner_banks=partner_bank)
+=======
+                partner_bank_verif = partner_bank2verification.get(partner_bank.sanitized_account_number)
+                vat = partner_bank.partner_id.vat
+                if self.env['res.partner']._is_vat_void(vat):
+                    if not partner_bank_verif or not partner_bank_verif.filtered(lambda verif:
+                        verif.partner_id == partner_bank.partner_id
+                        and self.env['res.partner']._is_vat_void(verif.partner_vat)
+                    ):
+                        create_vals += self._get_creation_vals('incomplete_partner', partner_banks=partner_bank)
+>>>>>>> 21680f21a6fb6b6f04c9f00b2ef4538539cbe2c0:addons/l10n_pl_bank_verification/models/bank_account_verification.py
                     continue
 
                 # if partner bank already has a verification, check that status is failed and reason is not unknown (incomplete or not_found).
                 # If so, no need to check as we made the search on the same vat/bank account -> the combination (vat/bank account) will still fail.
                 # If the reason is unknown, let's check it again
-                partner_bank_verif = partner_bank2verification.get(partner_bank.sanitized_account_number)
                 if not partner_bank_verif or partner_bank_verif.verification_status == 'error':
                     partner_banks_to_check |= partner_bank
 
