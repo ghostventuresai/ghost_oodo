@@ -80,7 +80,8 @@ class ResUsers(models.Model):
     def _sync_google_calendars(self, calendar_service: GoogleCalendarService):
         # Google -> Odoo
         google_calendar_values = self._sync_calendars_request(calendar_service)
-        self.calendar_ids.with_user(self)._sync_calendars_google2odoo(google_calendar_values)
+        if google_calendar_values:
+            self.calendar_ids.with_user(self)._sync_calendars_google2odoo(google_calendar_values)
 
         # Odoo -> Google
         # Local calendars, which have not yet been synchronized with Google or need to be updated
