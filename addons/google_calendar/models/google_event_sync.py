@@ -285,7 +285,7 @@ class GoogleEventSync(models.AbstractModel):
                 return
             try:
                 status, _, _ = google_service.move(event.google_id, source_calendar_id, destination_calendar, self._is_event_over(), token=token, timeout=timeout)
-                event.last_google_calendar_sync_id = destination_calendar.google_id
+                event.last_google_calendar_sync_id = 'primary' if destination_calendar.is_primary else destination_calendar.google_id
                 if status == 404:
                     _logger.info(
                         "Google Calendar: Could not move event %s to calendar %s. "
