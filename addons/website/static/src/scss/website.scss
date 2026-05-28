@@ -3609,3 +3609,11 @@ img.o_image_popup {
         transition: none;
     }
 }
+
+// When the "bottom-only shadow" toggle is enabled, the focus/active box-shadow
+// is restricted to the bottom side only.
+@if o-website-value('input-focus-shadow') == 'bottom' {
+    .form-control:focus {
+        box-shadow: 0 $input-btn-focus-width 0 0 $input-btn-focus-color;
+    }
+}
