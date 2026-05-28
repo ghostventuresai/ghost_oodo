@@ -40,7 +40,7 @@
                                 </div>
                             </div>
                             <hr class="my-3 border-secondary opacity-75"/>
-                            <div class="d-flex flex-column gap-2">
+                            <div t-if="!this.isMobileOS" class="d-flex flex-column gap-2">
                                 <span t-if="this.store.settings.usePushToTalk and !this.isMobileOS and !this.pttExtService.isEnabled" class="small text-muted fst-italic alert alert-warning px-3 py-2 m-0" t-out="this.pttExtService.downloadText"/>
                                 <div class="d-flex flex-column border rounded">
                                     <t t-call="discuss.CallSettings.textToggler"
