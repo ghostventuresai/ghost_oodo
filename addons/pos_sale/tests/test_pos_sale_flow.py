@@ -1534,4 +1534,4 @@ class TestPoSSalePayment(TestPointOfSaleHttpCommon, AccountPaymentCommon):
         self.assertEqual(len(payment), 1)
         self.assertTrue(payment.payment_method_id.use_sale_order_payment)
         self.assertEqual(payment.payment_method_id.id, self.main_pos_config.sale_order_payment_method_id.id)
-        self.assertTrue(payment.account_payment_id.ids, sale_order.transaction_ids.payment_id.ids)
+        self.assertTrue(payment.online_account_payment_id.ids, sale_order.transaction_ids.payment_id.ids)

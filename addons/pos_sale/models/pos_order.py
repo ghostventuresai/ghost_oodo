@@ -56,8 +56,8 @@ class PosOrder(models.Model):
 
         # Link POS payment method on pre-paid account payments for sale order settlement payments.
         for payment in payments:
-            if payment.payment_method_id.use_sale_order_payment and not payment.account_payment_id.pos_payment_method_id:
-                payment.account_payment_id.pos_payment_method_id = payment.payment_method_id
+            if payment.payment_method_id.use_sale_order_payment and not payment.online_account_payment_id.pos_payment_method_id:
+                payment.online_account_payment_id.pos_payment_method_id = payment.payment_method_id
         return res
 
     @api.model

@@ -6,13 +6,11 @@ from odoo import api, fields, models
 class PosPaymentMethod(models.Model):
     _inherit = 'pos.payment.method'
 
-    # TODO-PARP: After REF accounting make use of type field
+    # TODO-PARP: After accounting REF make use of type field
     use_sale_order_payment = fields.Boolean(
         string='Sale Order Payment',
         help="When enabled, this payment method represents an online payment already "
-         "collected on a Sale Order. The amount will be reconciled against the "
-         "existing accounting entry instead of creating a new one. "
-         "No actual payment is collected at the Point of Sale.",
+         "collected on a Sale Order. No actual payment is collected at the Point of Sale."
     )
 
     @api.model_create_multi

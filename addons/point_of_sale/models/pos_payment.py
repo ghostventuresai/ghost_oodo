@@ -43,12 +43,6 @@ class PosPayment(models.Model):
     account_move_id = fields.Many2one('account.move', index='btree_not_null')
     uuid = fields.Char(string='Uuid', readonly=True, default=lambda self: str(uuid4()), copy=False)
     qr_code = fields.Char(string='QR Code', readonly=True, copy=False)
-    account_payment_id = fields.Many2one(
-        'account.payment',
-        string='Accounting Payment',
-        readonly=True,
-        help="Accounting payment linked to this POS payment."
-    )
 
     _unique_uuid = models.Constraint('unique (uuid)', 'A payment with this uuid already exists')
 
@@ -82,7 +76,7 @@ class PosPayment(models.Model):
     @api.constrains('payment_method_id')
     def _check_payment_method_id(self):
         for payment in self:
-            if payment.payment_method_id not in payment.session_id.config_id.payment_method_ids:
+            if payment.payment_method_id not in payment.session_id.config_id._get_allowed_payment_methods():
                 raise ValidationError(_('The payment method selected is not allowed in the config of the POS session.'))
 
     def _create_payment_moves(self, is_reverse=False):

@@ -166,7 +166,7 @@ patch(PosStore.prototype, {
             this.config.sale_order_payment_method_id || this.config.paymentMethods[0];
 
         const currentAccountPaymentIds = new Set(
-            posOrder.payment_ids.map((p) => p.account_payment_id?.id).filter(Boolean)
+            posOrder.payment_ids.map((p) => p.online_account_payment_id?.id).filter(Boolean)
         );
         for (const transaction of sale_order.transaction_ids) {
             if (
@@ -179,7 +179,7 @@ patch(PosStore.prototype, {
                 pos_order_id: posOrder,
                 payment_method_id: paymentMethod,
                 name: _t("Online Payment : %s", transaction.payment_id.name),
-                account_payment_id: transaction.payment_id,
+                online_account_payment_id: transaction.payment_id,
                 account_move_id: transaction.payment_id.move_id,
                 amount: transaction.amount,
                 payment_status: "done",

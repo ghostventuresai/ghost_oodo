@@ -59,3 +59,6 @@ class PosConfig(models.Model):
             vals['sale_order_payment_method_id'] = sale_order_payment_method.id
         if vals:
             self.with_context(active_test=False).search([]).write(vals)
+
+    def _get_allowed_payment_methods(self):
+        return super()._get_allowed_payment_methods() + self.sale_order_payment_method_id

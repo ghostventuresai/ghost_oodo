@@ -18,9 +18,6 @@ class SaleOrder(models.Model):
         compute='_compute_amount_unpaid',
         store=True,
     )
-    transaction_ids = fields.Many2many(
-        bypass_search_access=True,
-    )
 
     @api.model
     def _load_pos_data_domain(self, data, config):
@@ -50,6 +47,7 @@ class SaleOrder(models.Model):
             **product_tmpls,
         }
 
+    @api.depends('pos_order_line_ids')
     def _count_pos_order(self):
         for order in self:
             linked_orders = order.pos_order_line_ids.mapped('order_id')
