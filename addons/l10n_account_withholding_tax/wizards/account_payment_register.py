@@ -11,9 +11,13 @@ class AccountPaymentRegister(models.TransientModel):
     # ------------------
 
     display_withholding = fields.Boolean(compute='_compute_display_withholding')
-    should_withhold_tax = fields.Boolean(
-        string='Withhold Tax Amounts',
-        compute='_compute_should_withhold_tax',
+    payment_category = fields.Selection(
+        selection=[
+            ('withhold_pay', 'Withhold and Pay'),
+            ('withhold', 'Withhold'),
+            ('payment', 'Payment'),
+        ],
+        compute='_compute_payment_category',
         readonly=False,
         store=True,
         copy=False,
@@ -66,7 +70,7 @@ class AccountPaymentRegister(models.TransientModel):
             else:
                 wizard.withholding_net_amount = 0.0
 
-    @api.depends('withholding_payment_account_id', 'should_withhold_tax')
+    @api.depends('withholding_payment_account_id', 'payment_category')
     def _compute_withholding_outstanding_account_id(self):
         """
         We propose a default account by getting one from the latest payment which:
@@ -75,7 +79,7 @@ class AccountPaymentRegister(models.TransientModel):
          - Yet the payment has an outstanding_account_id
          """
         for wizard in self:
-            if not wizard.should_withhold_tax:
+            if wizard.payment_category == 'payment':
                 wizard.withholding_outstanding_account_id = False
                 continue
             if wizard.withholding_payment_account_id:
@@ -152,10 +156,12 @@ class AccountPaymentRegister(models.TransientModel):
                 )
 
     @api.depends('withholding_line_ids')
-    def _compute_should_withhold_tax(self):
-        """ Ensures that we display the line table if any withholding line has been added to the payment. """
+    def _compute_payment_category(self):
         for wizard in self:
-            wizard.should_withhold_tax = bool(wizard.withholding_line_ids)
+            if wizard.withholding_line_ids:
+                wizard.payment_category = 'withhold_pay'
+            else:
+                wizard.payment_category = 'payment'
 
     @api.depends('company_id')
     def _compute_withholding_hide_tax_base_account(self):
@@ -198,7 +204,7 @@ class AccountPaymentRegister(models.TransientModel):
         # EXTEND 'account'
         payment_vals = super()._create_payment_vals_from_wizard(batch_result)
 
-        if not self.withholding_line_ids or not self.should_withhold_tax:
+        if not self.withholding_line_ids or self.payment_category == 'payment':
             return payment_vals
 
         if self.withholding_net_amount < 0:
@@ -208,7 +214,6 @@ class AccountPaymentRegister(models.TransientModel):
         withholding_account = self.withholding_outstanding_account_id
         if withholding_account:
             payment_vals['outstanding_account_id'] = withholding_account.id
-        payment_vals['should_withhold_tax'] = self.should_withhold_tax
         payment_vals['withholding_line_ids'] = []
         for withholding_line_values in self.withholding_line_ids.with_context(active_test=False).copy_data():
             del withholding_line_values['payment_register_id']
