@@ -671,6 +671,9 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         ])
 
         # Branch uses parent's active peppol connection
+        parent_company = self.env.company
+        self.env.user.company_id = branch_spoiled
+        self.env.user.company_ids -= parent_company
         spoiled_move = self.create_move(self.valid_partner, company=branch_spoiled)
         spoiled_move.action_post()
         wizard = self.create_send_and_print(spoiled_move, sending_methods=['peppol'])
@@ -684,7 +687,7 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
             'cbc': "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
         }
         supplier_name = tree.xpath('//cac:AccountingSupplierParty/cac:Party/cac:PartyName/cbc:Name/text()', namespaces=namespaces)
-        self.assertEqual(supplier_name[0], self.env.company.name)
+        self.assertEqual(supplier_name[0], parent_company.name)
 
         # Branch uses peppol configuration independent of their parent
         independent_move = self.create_move(self.valid_partner, company=branch_independent)
