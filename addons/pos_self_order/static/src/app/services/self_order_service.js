@@ -792,7 +792,7 @@ export class SelfOrder extends Reactive {
     }
 
     shouldUpdateLastOrderChange() {
-        return this.config.self_ordering_mode !== "kiosk";
+        return true;
     }
 
     async sendDraftOrderToServer() {
