@@ -124,8 +124,9 @@ class GoogleEventSync(models.AbstractModel):
             record.with_user(record._get_event_owner())._google_insert(google_service, record.calendar_id, record._google_values())
         for record in updated_records:
             # If we moved the event to a different calendar since the last sync, move it in Google
-            if record.last_google_calendar_sync_id and record.last_google_calendar_sync_id != record.calendar_id.google_id:
-                record.with_user(record._get_event_user())._google_move(google_service, record, record.last_google_calendar_sync_id, record.calendar_id)
+            if (record._get_event_owner() == self.env.user and record.last_google_calendar_sync_id
+                    and record.last_google_calendar_sync_id != record.calendar_id.google_id):
+                record.with_user(record._get_event_owner())._google_move(google_service, record, record.last_google_calendar_sync_id, record.calendar_id)
             record.with_user(record._get_event_user())._google_patch(google_service, record.calendar_id, record.google_id, record._google_values())
 
     def _cancel(self):
@@ -328,7 +329,13 @@ class GoogleEventSync(models.AbstractModel):
         :return: events
         """
         domain = self._get_sync_domain()
-        domain &= Domain('calendar_id', '=', calendar.id)
+        if calendar.is_primary:
+            # For the primary calendar, we want to sync all events attended by the user,
+            # which do not already belong to one of their secondary calendars
+            domain &= Domain('calendar_id', 'not in', self.env.user.get_secondary_calendars().ids)
+        else:
+            domain &= Domain('calendar_id', '=', calendar.id)
+
         if not full_sync:
             is_active_clause = Domain(self._active_name, '=', True) if self._active_name else Domain.TRUE
             domain &= (Domain('google_id', '=', False) & is_active_clause) | Domain('need_sync', '=', True)
