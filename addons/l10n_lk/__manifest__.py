@@ -27,6 +27,7 @@ Forms
     "data": [
         "data/form_vat001.xml",
         "data/form_wht001.xml",
+        "views/report_invoice.xml",
     ],
     "demo": [
         "demo/demo_company.xml",
