@@ -19,6 +19,14 @@
     'demo': [
         'data/hr_work_entry_demo.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'hr_work_entry/static/src/**/*',
+        ],
+        'web.assets_unit_tests': [
+            'hr_work_entry/static/tests/**/*',
+        ],
+    },
     'author': 'Odoo S.A.',
     'license': 'LGPL-3',
 }
