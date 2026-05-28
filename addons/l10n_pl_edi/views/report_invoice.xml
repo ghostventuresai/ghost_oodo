@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[hasclass('invoice_main')]" position="after">
+            <div  t-if="o.l10n_pl_edi_status in ['sent', 'accepted']" class="row" style="text-align:center">
+                <div class="col-3">
+                    <div><img t-att-src="image_data_uri(o.l10n_pl_edi_qr_code)"/></div>
+                    <span class="center">
+                        <t t-if="o.l10n_pl_edi_number" t-out="o.l10n_pl_edi_number"/>
+                        <t t-else="">OFFLINE</t>
+                    </span>
+                </div>
+            </div>
+        </xpath>
+    </template>
+</odoo>
