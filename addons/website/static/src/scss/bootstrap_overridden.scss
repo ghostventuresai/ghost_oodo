@@ -329,9 +329,9 @@ $o-navbar-nav-pills-link-padding-x: if(o-website-value('header-links-style') == 
 $o-navbar-nav-pills-link-border-radius: if(o-website-value('header-links-style') == 'pills', 10rem, null) !default;
 
 // Borders
-$border-radius-sm: o-website-value('border-radius-sm') !default;
 $border-radius: o-website-value('border-radius') !default;
-$border-radius-lg: o-website-value('border-radius-lg') !default;
+$border-radius-sm: o-website-value('border-radius-sm') or 0.8 * $border-radius !default;
+$border-radius-lg: o-website-value('border-radius-lg') or 1.2 * $border-radius !default;
 $border-radius-pill: 50rem !default; // BS Default
 
 // Accordion

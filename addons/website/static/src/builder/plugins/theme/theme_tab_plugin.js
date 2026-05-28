@@ -129,6 +129,7 @@ export class ThemeTabPlugin extends Plugin {
             EditCustomCodeAction,
             ConfigureApiKeyAction,
             CustomizeBorderRadiusVariableAction,
+            ResetBorderRadiusAction,
         },
         theme_options: [
             withSequence(
@@ -147,8 +148,18 @@ export class ThemeTabPlugin extends Plugin {
                                 super.setup();
                                 this.state = useDomState((el) => ({
                                     isRangeActive: this.isRangeActive(),
+                                    isModified: (() => {
+                                        const modified = {};
+                                        for (const variable of Object.keys(
+                                            BORDER_RADIUS_MULTIPLIERS
+                                        )) {
+                                            modified[variable] = this.isModified(variable);
+                                        }
+                                        return modified;
+                                    })(),
                                 }));
                             }
+
                             isRangeActive() {
                                 const variables = {};
                                 for (const [variable, multiplier] of Object.entries(
@@ -172,6 +183,21 @@ export class ThemeTabPlugin extends Plugin {
                                 return values.every(
                                     (val) => Math.abs(val - firstValue) < tolerance
                                 );
+                            }
+
+                            isModified(variable) {
+                                const value =
+                                    parseFloat(
+                                        this.dependencies.customizeWebsite.getWebsiteVariableValue(
+                                            variable
+                                        )
+                                    ) / BORDER_RADIUS_MULTIPLIERS[variable];
+                                const reference = parseFloat(
+                                    this.dependencies.customizeWebsite.getWebsiteVariableValue(
+                                        "border-radius"
+                                    )
+                                );
+                                return !this.areAllValuesAlmostEqual([value, reference]);
                             }
                         },
                     ],
@@ -490,10 +516,42 @@ export class CustomizeBorderRadiusVariableAction extends CustomizeWebsiteVariabl
 
         const scaledVariables = {};
         for (const [varName, multiplier] of Object.entries(BORDER_RADIUS_MULTIPLIERS)) {
-            const computedValue = baseRadius * multiplier;
-            scaledVariables[varName] = `${computedValue}${unit}`;
+            if (!this.isModified(varName)) {
+                const computedValue = baseRadius * multiplier;
+                scaledVariables[varName] = `${computedValue}${unit}`;
+            }
         }
         await this.dependencies.customizeWebsite.customizeWebsiteVariables(scaledVariables);
+    }
+    isModified(variable) {
+        const value =
+            parseFloat(this.dependencies.customizeWebsite.getWebsiteVariableValue(variable)) /
+            BORDER_RADIUS_MULTIPLIERS[variable];
+        const reference = parseFloat(
+            this.dependencies.customizeWebsite.getWebsiteVariableValue("border-radius")
+        );
+        return !this.areAllValuesAlmostEqual([value, reference]);
+    }
+    areAllValuesAlmostEqual(values, tolerance = 0.0001) {
+        if (values.length <= 1) {
+            return true;
+        }
+        const firstValue = values[0];
+        return values.every((val) => Math.abs(val - firstValue) < tolerance);
+    }
+}
+
+export class ResetBorderRadiusAction extends CustomizeWebsiteVariableAction {
+    static id = "resetBorderRadius";
+    async apply({ params: { mainParam: variable } }) {
+        const reference =
+            this.dependencies.customizeWebsite.getWebsiteVariableValue("border-radius");
+        const referenceVal = parseFloat(reference);
+        const unit = reference.replace(referenceVal.toString(), "").trim();
+
+        const computedValue = referenceVal * BORDER_RADIUS_MULTIPLIERS[variable];
+        const scaledVariable = `${computedValue}${unit}`;
+        await super.apply({ params: { mainParam: variable }, value: scaledVariable });
     }
 }
 
