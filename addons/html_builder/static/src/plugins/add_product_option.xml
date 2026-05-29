@@ -2,14 +2,14 @@
 <templates xml:space="preserve">
 
 <t t-name="html_builder.AddProductOption">
-    <BuilderRow label.translate="Product">
+    <BuilderRow label="this.rowLabel">
         <BuilderButton
             type="'success'"
             action="'addItem'"
             actionParam="`${this.props.productSelector}:last-of-type`"
             preview="false"
             applyTo="this.props.buttonApplyTo">
-            <t t-out="this.props.buttonLabel"/>
+            <t t-out="this.buttonLabel"/>
         </BuilderButton>
     </BuilderRow>
 </t>
