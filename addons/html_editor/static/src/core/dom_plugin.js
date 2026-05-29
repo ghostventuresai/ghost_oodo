@@ -27,7 +27,6 @@ import {
     getDeepestEditablePosition,
     isEditionBoundary,
     isEmpty,
-    nextLeaf,
 } from "../utils/dom_info";
 import {
     childNodes,
@@ -497,30 +496,15 @@ export class DomPlugin extends Plugin {
             if (didUnwrap && numberToInsert === 2) {
                 // We're inserting two elements that we need to unwrap, but
                 // we want to preserve the newline between them, so we split.
-                const splitParams = {
-                    targetNode: reference,
-                    targetOffset: 0,
-                    preserveEmptyText: true, // We need to keep it as it holds our reference.
-                };
+                // We need to keep the empty text node as it holds our reference.
+                const params = { targetNode: reference, targetOffset: 0, preserveEmptyText: true };
                 if (this.dependencies.split.isSplittable(closestBlock(reference))) {
-                    this.dependencies.split.splitBlockNode(splitParams);
+                    this.dependencies.split.splitBlockNode(params);
                     // The reference shouldn't have changed, it just moved
                     // into a new parent.
                     // What to do with the potential empty block at the end?
                 } else {
-                    this.dependencies.lineBreak.insertLineBreakNode(splitParams);
-                    reference = nextLeaf(reference, this.editable);
-                    if (reference.nodeName === "BR") {
-                        const next = nextLeaf(reference, this.editable);
-                        if (next) {
-                            reference = next;
-                        } else {
-                            // We'll have to remove it later.
-                            const textNode = this.document.createTextNode("");
-                            reference.after(textNode);
-                            reference = textNode;
-                        }
-                    }
+                    this.dependencies.lineBreak.insertLineBreakNode(params);
                 }
             }
         }
