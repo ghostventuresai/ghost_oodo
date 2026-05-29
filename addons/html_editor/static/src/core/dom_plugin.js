@@ -440,7 +440,7 @@ export class DomPlugin extends Plugin {
             while (nodes.length) {
                 console.log(
                     "nodes:",
-                    [nodes].map((n) => n.outerHTML || `"${n.textContent}"`).join("")
+                    nodes.map((n) => n.outerHTML || `"${n.textContent}"`).join("")
                 );
                 // See if we can insert it there.
                 let node = nodes.shift();
