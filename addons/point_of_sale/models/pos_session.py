@@ -199,6 +199,15 @@ class PosSession(models.Model):
             }
         if self.state != 'opening_control' or len(self.order_ids) > 0:
             raise UserError(_("You can only cancel a session that is in opening control state and has no orders."))
+        # Guard against a race with a simultaneous page reload: pos_web calls login() before
+        # rendering, which increments the sequence past login_number. If that happened, a new
+        # page load has already claimed this session, so skip deletion.
+        login_number = self.env.context.get('login_number')
+        if login_number is not None:
+            code = f"pos.session.login_number{self.id}"
+            seq = self.env['ir.sequence'].sudo().search([('code', '=', code)], limit=1)
+            if seq and (seq.number_next_actual - 1) > int(login_number):
+                return {'status': 'success'}
         self._delete_session()
         return {
             'status': 'success',
