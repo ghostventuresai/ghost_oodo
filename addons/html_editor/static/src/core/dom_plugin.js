@@ -420,19 +420,49 @@ export class DomPlugin extends Plugin {
             nodesToInsert.map((n) => n.outerHTML)
         );
         let reference;
+        let didUnwrapPrevious = false; // TODO: find a better way.
         for (let index = 0; index < numberToInsert; index++) {
             const currentNode = nodesToInsert.shift();
             console.log("processing", currentNode.outerHTML);
             let nodes = [currentNode];
             reference = this.getInsertionReference(reference);
-            if (
-                index === numberToInsert - 1 ||
-                (index === 0 && (numberToInsert === 1 || !this.isAtStartOfBlock(reference)))
-            ) {
+            if (index === 0 && (numberToInsert === 1 || !this.isAtStartOfBlock(reference))) {
                 // We used to have the `shouldUnwrap` condition as well.
                 console.log("unwrapping");
                 nodes = [...currentNode.childNodes];
                 // Should I do this on the fragment instead?
+                didUnwrapPrevious = true;
+            } else if (index === numberToInsert - 1) {
+                if (didUnwrapPrevious) {
+                    const block = closestBlock(reference);
+                    const parents = [];
+                    let parent = reference.parentElement;
+                    while (parent !== block) {
+                        parents.push(parent);
+                        parent = parent.parentElement;
+                    }
+                    parents.push(block);
+                    if (parents.every((parent) => this.dependencies.split.isSplittable(parent))) {
+                        console.log("splitting");
+                        let child = reference;
+                        for (const parent of parents) {
+                            child = this.dependencies.split.splitElement(
+                                parent,
+                                childNodeIndex(child)
+                            )[1]; // Split at the right side.
+                        }
+                        // The reference shouldn't have changed, it just moved
+                        // into a new parent.
+                        // What to do with the potential empty block at the end?
+                    }
+                    // What if we can't split?
+                }
+                console.log("unwrapping");
+                nodes = [...currentNode.childNodes];
+                // Should I do this on the fragment instead?
+                didUnwrapPrevious = true;
+            } else {
+                didUnwrapPrevious = false;
             }
             const fragment = this.document.createDocumentFragment();
             fragment.replaceChildren(...nodes);
