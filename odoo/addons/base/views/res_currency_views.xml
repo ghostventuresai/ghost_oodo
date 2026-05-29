@@ -83,7 +83,7 @@
             <field name="name">res.currency.list</field>
             <field name="model">res.currency</field>
             <field name="arch" type="xml">
-                <list string="Currencies" decoration-muted="(not active)">
+                <list string="Currencies" decoration-muted="(not active)" decoration-warning="not is_current_company_currency_rates_balanced">
                     <field name="name"/>
                     <field name="symbol"/>
                     <field name="full_name" string="Name" optional="show"/>
@@ -118,6 +118,7 @@
                                     <div class="col-12">
                                         <div><field name="rate_string"/></div>
                                         <t t-if="record.date.raw_value"><div>Last update: <field name="date"/></div></t>
+                                        <t t-if="! record.is_current_company_currency_rates_balanced"><span class="badge rounded-pill decoration-warning">This currency rate deviates from 1:1 parity on specific dates</span></t>
                                     </div>
                                 </div>
                         </t>
@@ -136,6 +137,9 @@
                     </div>
                     <div class="alert alert-info text-center" role="alert" invisible="not is_current_company_currency">
                         This is your company's currency.
+                    </div>
+                    <div class="alert alert-warning text-center" role="alert" invisible="is_current_company_currency_rates_balanced">
+                        This currency deviates from a 1:1 parity on specific dates
                     </div>
                     <sheet>
                         <group>
@@ -161,7 +165,7 @@
                                 <field name="position"/>
                             </group>
                         </group>
-                        <notebook class="o_currency_rate_list" invisible="is_current_company_currency">
+                        <notebook class="o_currency_rate_list" invisible="is_current_company_currency and is_current_company_currency_rates_balanced">
                             <page string="Rates" name="rates">
                                 <field name="rate_ids" widget="one2many">
                                     <list string="Rates"  editable="top" limit="25">
