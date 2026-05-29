@@ -302,7 +302,7 @@ class ProductProduct(models.Model):
         product_ids_lot_valuated = set()
         date = self.env.context.get('valuation_date') or fields.Datetime.now()
         for product in self:
-            if product.cost_method == 'fifo' or product.standard_price == old_price.get(product):
+            if product.standard_price == old_price.get(product):
                 continue
 
             if product.lot_valuated:
@@ -332,6 +332,27 @@ class ProductProduct(models.Model):
             raise ValidationError(_("You can only get the standard price at a given date for products with 'Standard Price' as cost method."))
         product_value = self._get_last_product_value(date).get(self)
         return product_value.value if product_value else self.standard_price
+
+    def _get_fifo_product_value(self, from_date=None, to_date=None, lot=False):
+        domain = Domain([
+            ('product_id', 'in', self.ids),
+            ('move_id', '=', False),
+            ('company_id', '=', self.env.company.id),
+        ])
+        if lot:
+            domain &= Domain(['|', ('lot_id', '=', lot.id), ('lot_id', '=', False)])
+        else:
+            domain &= Domain([('lot_id', '=', False)])
+        if from_date:
+            domain &= Domain([('date', '>=', from_date)])
+        if to_date:
+            domain &= Domain([('date', '<=', to_date)])
+
+        product_values = self.env['product.value'].sudo()._read_group(
+            domain,
+            ['product_id'],
+            ['value:array_agg', 'date:array_agg'])
+        return {pv[0]: list(zip(pv[1], pv[2])) for pv in product_values}
 
     def _get_last_product_value(self, date=None, lot=False):
         domain = Domain([
@@ -525,8 +546,11 @@ class ProductProduct(models.Model):
             if lot:
                 quantity = lot.product_qty
             value = product._run_fifo(quantity, lot, at_date, location)
-            std_price = value / quantity if quantity else 0
-            std_price_by_product_id[product.id] = std_price
+            if at_date:
+                std_price = value / quantity if quantity else 0
+                std_price_by_product_id[product.id] = std_price
+            else:
+                std_price_by_product_id[product.id] = product.standard_price
             value_by_product_id[product.id] = value
 
         return std_price_by_product_id, value_by_product_id
@@ -544,14 +568,18 @@ class ProductProduct(models.Model):
 
         fifo_cost = 0
         fifo_stack, qty_on_first_move = self._run_fifo_get_stack(lot=lot, at_date=at_date, location=location)
+        from_date = fifo_stack[0].date if fifo_stack else None
+        values = self._get_fifo_product_value(from_date=from_date, to_date=at_date, lot=lot).get(self, [])
         last_move = False
         # Going up to get the quantity in the argument
         while quantity > 0 and fifo_stack:
             move = fifo_stack.pop(0)
             last_move = move
-            move_value = move.value
-            if at_date:
-                move_value = move._get_value(at_date=at_date)
+            # There is a price change after this move. The remaining quantity will be valued with the new price
+            if values and values[-1][1] >= move.date:
+                move_value = move._get_valued_qty() * values[-1][0]
+            else:
+                move_value = move.value
             if qty_on_first_move:
                 valued_qty = move._get_valued_qty()
                 in_qty = qty_on_first_move
