@@ -324,7 +324,7 @@ describe("font types", () => {
         setSelection({ anchorNode: h1, anchorOffset: 0, focusOffset: 1 });
         await waitFor(".o-we-toolbar");
         await expandToolbar();
-        expect(".o-we-toolbar .btn[name='font']").toHaveCount(0);
+        expect(".o-we-toolbar .btn[name='font_type']").toHaveCount(0);
     });
 
     test("should cleanup whitespace after last element removal", async () => {
