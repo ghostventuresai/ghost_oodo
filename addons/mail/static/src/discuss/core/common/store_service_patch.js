@@ -94,6 +94,53 @@ const storeServicePatch = {
             await this.createGroupChat({ partners_to });
         }
     },
+    startupPrefetchList() {
+        // Force the read of local storage for the discuss app at startup,
+        // as it contains important data such as the active channel id
+        this.discuss = {};
+        const activeChannelId = this.discuss.lastActiveId;
+        let lastChannelId = activeChannelId ? parseInt(activeChannelId.split("_")?.[1]) : undefined;
+        lastChannelId = Number.isInteger(lastChannelId) ? lastChannelId : undefined;
+        const prefetchList = [...super.startupPrefetchList()];
+        if (lastChannelId) {
+            prefetchList.push(...this.getPrefetchChannelDataParams({ id: lastChannelId }));
+        }
+        return prefetchList;
+    },
+    getPrefetchChannelDataParams(channel) {
+        return [
+            {
+                name: "/discuss/channel/messages",
+                params: {
+                    channel_id: channel.id,
+                    fetch_params: {
+                        limit: 60,
+                        around: 0,
+                    },
+                },
+            },
+            {
+                name: "/discuss/channel/members",
+                params: {
+                    channel_id: channel.id,
+                },
+                extraParams: channel.channel_member_ids
+                    ? {
+                          known_member_ids: channel.channel_member_ids.map(
+                              (memberId) => memberId.id
+                          ),
+                      }
+                    : undefined,
+            },
+        ];
+    },
+    prefetchChannelData(channel) {
+        return Promise.all(
+            this.getPrefetchChannelDataParams(channel).map(({ name, params, extraParams }) =>
+                this.fetchStoreData(name, params, { extraParams, prefetch: true })
+            )
+        );
+    },
 };
 
 patch(Store.prototype, storeServicePatch);

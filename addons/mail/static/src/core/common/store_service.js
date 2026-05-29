@@ -6,7 +6,7 @@ import {
 } from "@mail/utils/common/format";
 import { compareDatetime } from "@mail/utils/common/misc";
 
-import { proxy } from "@odoo/owl";
+import { markRaw, proxy } from "@odoo/owl";
 
 import { browser } from "@web/core/browser/browser";
 import { cookie } from "@web/core/browser/cookie";
@@ -132,6 +132,8 @@ export class Store extends BaseStore {
         },
     });
 
+    _prefetchMap = markRaw(new Map());
+
     /**
      * @param {Object} params post message data
      * @param {import("models").Message} tmpMessage the associated temporary message
@@ -166,10 +168,51 @@ export class Store extends BaseStore {
      *  will resolve as soon as the RPC is done. This is intended to be true only for requests that
      *  will be resolved server side with `resolve_data_request`.
      * @param {boolean} [options.silent=true]
+     * @param {boolean} [options.prefetch=false] when set to true, the request is considered a
+     * prefetch, meaning the result data will be returned only if another fetchStoreData request
+     * with the same name and params is made while the prefetch is still in memory.
+     * @param {Object} [options.extraParams={}] extra parameters to pass to the RPC,
+     * this is intended to mainly be used for prefetch requests to pass parameters
+     * that are not relevant for the data request resolution but are still necessary for the server
+     * to process the request and return the expected data, such as a specific context or flags.
+     * These parameters will not be used when matching prefetch requests with regular requests,
+     * so they won't impact the retrieval of prefetched data.
      */
-    async fetchStoreData(name, params, { requestData = false, silent = true } = {}) {
+    async fetchStoreData(
+        name,
+        params,
+        { requestData = false, silent = true, prefetch = false, extraParams } = {}
+    ) {
+        const key = JSON.stringify({ name, params });
+        if (!prefetch) {
+            const prefetchedData = this._prefetchMap.get(key);
+            if (prefetchedData) {
+                prefetchedData.cancel();
+                this._prefetchMap.delete(key);
+                return prefetchedData.promise;
+            }
+        }
         /** @type {import("models").DataResponse} */
         const dataRequest = this.DataResponse.createRequest();
+        if (prefetch) {
+            // remove data request from fetch map to avoid keeping unnecessary data in memory
+            if (!this._prefetchMap.has(key)) {
+                const timeout = setTimeout(() => {
+                    this._prefetchMap.delete(key);
+                }, 5000);
+                this._prefetchMap.set(key, {
+                    promise: dataRequest._resultResolvers.promise,
+                    cancel() {
+                        clearTimeout(timeout);
+                    },
+                });
+            }
+        }
+        if (extraParams && !params) {
+            params = extraParams;
+        } else if (extraParams) {
+            params = { ...params, ...extraParams };
+        }
         dataRequest._autoResolve = !requestData;
         this.fetchParams.push([name, params, dataRequest]);
         this.fetchSilent = this.fetchSilent && silent;
@@ -177,9 +220,32 @@ export class Store extends BaseStore {
         return dataRequest._resultResolvers.promise;
     }
 
+    startupPrefetchList() {
+        return ["init_messaging"];
+    }
+
+    async prefetchStartupData() {
+        const prefetchList = this.startupPrefetchList();
+        const promises = prefetchList.map((prefetchObject) => {
+            if (typeof prefetchObject === "object") {
+                return this.fetchStoreData(prefetchObject.name, prefetchObject.params, {
+                    prefetch: true,
+                });
+            } else {
+                return this.fetchStoreData(prefetchObject, undefined, { prefetch: true });
+            }
+        });
+        await Promise.all(promises);
+    }
+
+    fetchInitialData() {
+        return [this.fetchStoreData("init_messaging")];
+    }
+
     /** Import data received from init_messaging */
     async initialize() {
-        await this.fetchStoreData("init_messaging");
+        await this.prefetchStartupData();
+        await Promise.all(this.fetchInitialData());
         this._resolveIsReady();
     }
 
@@ -224,6 +290,7 @@ export class Store extends BaseStore {
 
     _fetchStoreDataDebounced() {
         const fetchParams = this.fetchParams;
+        // if this is a prefetch, we don't want to resolve it unless someone is waiting
         this._fetchStoreDataRpc(
             fetchParams.map(([name, params, dataRequest]) => {
                 if (dataRequest._autoResolve) {

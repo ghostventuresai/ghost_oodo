@@ -45,6 +45,10 @@ const StorePatch = {
             .filter((channel) => channel.self_member_id)
             .sort((a, b) => compareDatetime(b.lastInterestDt, a.lastInterestDt) || b.id - a.id);
     },
+    startupPrefetchList() {
+        return [...super.startupPrefetchList(), "channels_as_member"];
+    },
+
     onStarted() {
         super.onStarted();
         if (this.discuss.isActive) {

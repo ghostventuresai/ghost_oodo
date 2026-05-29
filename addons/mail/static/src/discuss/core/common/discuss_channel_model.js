@@ -591,10 +591,17 @@ export class DiscussChannel extends Record {
         this.fetchMembersState = "pending";
         const known_member_ids = this.channel_member_ids.map((channelMember) => channelMember.id);
         try {
-            await this.store.fetchStoreData("/discuss/channel/members", {
-                channel_id: this.id,
-                known_member_ids: known_member_ids,
-            });
+            await this.store.fetchStoreData(
+                "/discuss/channel/members",
+                {
+                    channel_id: this.id,
+                },
+                {
+                    extraParams: {
+                        known_member_ids: known_member_ids,
+                    },
+                }
+            );
         } catch (e) {
             this.fetchMembersState = previousState;
             throw e;
