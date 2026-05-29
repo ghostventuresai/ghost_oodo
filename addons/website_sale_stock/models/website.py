@@ -8,8 +8,37 @@ class Website(models.Model):
 
     warehouse_id = fields.Many2one("stock.warehouse", string="Warehouse")
 
+    # === CRUD METHODS ===#
+
+    def write(self, vals):
+        """Unpublish out-of-stock products immediately when the setting is first enabled."""
+        newly_enabled = (
+            self.filtered(lambda w: not w.website_sale_unpublish_out_of_stock)
+            if vals.get("website_sale_unpublish_out_of_stock")
+            else self.env["website"]
+        )
+
+        res = super().write(vals)
+
+        for website in newly_enabled:
+            templates = (
+                self
+                .env["product.template"]
+                .sudo()
+                .search([
+                    ("is_published", "=", True),
+                    "|",
+                    ("website_id", "=", website.id),
+                    ("website_id", "=", False),
+                ])
+            )
+            templates._sync_website_published_state()
+
+        return res
+
     def _get_product_available_qty(self, product, **_kwargs):
-        """ Override of _get_product_available_qty in website_sale module
+        """Override of _get_product_available_qty in website_sale module.
+
         Give the available quantity of a given product.
 
         NB: this method is only meant to be used on the shop before the checkout.
