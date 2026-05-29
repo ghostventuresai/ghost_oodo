@@ -14,10 +14,7 @@ patch(AttendeeCalendarController.prototype, {
     },
 
     async onMicrosoftSyncCalendar() {
-        /* Force auth, to offer the user the choice of an account to synchronize.
-        If the authorization is successful, it will set the necessary configuration
-        in `oauth2callback` */
-        const syncResult = await this.model.syncMicrosoftCalendar(false, true);
+        const syncResult = await this.model.syncMicrosoftCalendar();
         if (syncResult.status === "need_auth") {
             window.location.assign(syncResult.url);
         } else if (syncResult.status === "need_config_from_admin") {

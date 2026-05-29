@@ -43,7 +43,7 @@ patch(AttendeeCalendarModel.prototype, {
         return new Promise(() => {});
     },
 
-    async syncGoogleCalendar(silent = false, force_auth = false) {
+    async syncGoogleCalendar(silent = false) {
         this.state.googlePendingSync = true;
         const params = new URLSearchParams(window.location.search);
         if (params.get("auth_success")) {
@@ -60,7 +60,6 @@ patch(AttendeeCalendarModel.prototype, {
             "/google_calendar/sync_data",
             {
                 model: this.resModel,
-                force_auth: force_auth,
                 fromurl: window.location.href
             },
             {

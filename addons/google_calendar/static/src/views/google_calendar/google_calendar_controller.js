@@ -15,10 +15,7 @@ patch(AttendeeCalendarController.prototype, {
     },
 
     async onGoogleSyncCalendar() {
-        /* Force auth, to offer the user the choice of an account to synchronize.
-        If the authorization is successful, it will set the necessary configuration
-        in `oauth2callback` */
-        const syncResult = await this.model.syncGoogleCalendar(false, true);
+        const syncResult = await this.model.syncGoogleCalendar();
         if (syncResult.status === "need_auth") {
             window.location.assign(syncResult.url);
         } else if (syncResult.status === "need_config_from_admin") {
@@ -36,6 +33,9 @@ patch(AttendeeCalendarController.prototype, {
                     body: _t("An administrator needs to configure Google Synchronization before you can use it!"),
                 });
             }
+        } else {
+            await this.model.load();
+            render(this, true);
         }
     },
 

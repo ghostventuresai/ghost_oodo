@@ -47,7 +47,7 @@ patch(AttendeeCalendarModel.prototype, {
         return new Promise(() => {});
     },
 
-    async syncMicrosoftCalendar(silent = false, force_auth = false) {
+    async syncMicrosoftCalendar(silent = false) {
         this.state.microsoftPendingSync = true;
         const params = new URLSearchParams(window.location.search);
         if (params.get("auth_success")) {
@@ -64,7 +64,6 @@ patch(AttendeeCalendarModel.prototype, {
             "/microsoft_calendar/sync_data",
             {
                 model: this.resModel,
-                force_auth: force_auth,
                 fromurl: window.location.href
             },
             {
