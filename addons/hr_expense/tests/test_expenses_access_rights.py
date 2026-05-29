@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import Command
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import HttpCase, tagged, new_test_user
 
 from odoo.addons.hr_expense.tests.common import TestExpenseCommon
@@ -188,3 +188,56 @@ class TestExpensesAccessRights(TestExpenseCommon, HttpCase):
         })
         self.start_tour("/odoo", 'hr_expense_access_rights_test_tour', login="test-expense")
         self.assertRecordValues(expense_sheet, [{'state': 'submit'}])
+
+    def test_corner_case_expense_only_user_with_employee_and_group_can_create_expense(self):
+        # Only user with employee on the company can create expense
+
+        parent_company = self.company_data['company']
+        branch = self.env['res.company'].create({
+            'name': 'branch',
+            'parent_id': parent_company.id,
+            'country_id': parent_company.country_id.id,
+        })
+
+        # user on all companies
+        user = mail_new_test_user(
+            self.env,
+            name='user',
+            login='user_99',
+            email='user_99@example.com',
+            notification_type='email',
+            groups='base.group_user,hr_expense.group_hr_expense_team_approver',
+            company_ids=[Command.set(self.env.companies.ids)],
+        )
+
+        # employee only on branch company
+        branch_employee = self.env['hr.employee'].with_company(branch).create({
+            'name': 'branch employee',
+            'user_id': user.id,
+            'work_contact_id': user.partner_id.id,
+        })
+
+        # try to create an expense on the parent company where the user has no employee -> should raise an error
+        with self.assertRaises(ValidationError, msg='The current user has no related employee or does not belong to the selected company.'):
+            self.env['hr.expense'].with_company(parent_company).with_user(user).create({
+                'name': 'expense with parent company and user',
+                'product_id': self.product_a.id,
+            })
+
+        # create it on the branch -> should be OK
+        expense = self.env['hr.expense'].with_company(branch).with_user(user).create({
+            'name': 'expense with branch company and user',
+            'product_id': self.product_a.id,
+        })
+        self.assertRecordValues(expense, [{
+            'employee_id': branch_employee.id,
+            'company_id': branch.id,
+        }])
+
+        # remove the expense manager group and create an expense on the branch -> should raise an error
+        user.groups_id -= self.env.ref('hr_expense.group_hr_expense_team_approver')
+        with self.assertRaises(ValidationError, msg='The current user has no rights to create an expense. Please add the group "Team Approver".'):
+            expense = self.env['hr.expense'].with_company(branch).with_user(user).create({
+                'name': 'expense with branch company and user but no expense manager group',
+                'product_id': self.product_a.id,
+            })
