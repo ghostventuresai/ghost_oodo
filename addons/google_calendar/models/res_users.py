@@ -146,7 +146,7 @@ class ResUsers(models.Model):
             # We need to filter out fake cancelled events that are still active in another calendar.
             fake_cancelled_events = events.filter(lambda e: e.cancelled() and e.id in active_events)
             events_to_sync = events - recurrences - fake_cancelled_events
-            fake_cancelled_recurrences = recurrences.filter(lambda e: e.cancelled() and e.id in active_events)
+            fake_cancelled_recurrences = recurrences.filter(lambda e: e.cancelled() and e.id in active_recurrences)
             recurrences_to_sync = recurrences - fake_cancelled_recurrences
 
             # We apply Google updates only if their write date is later than the write date in Odoo.
