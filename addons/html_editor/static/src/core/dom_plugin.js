@@ -26,6 +26,7 @@ import {
     isVisible,
     getDeepestEditablePosition,
     isEditionBoundary,
+    isEmpty,
 } from "../utils/dom_info";
 import {
     childNodes,
@@ -217,23 +218,13 @@ export class DomPlugin extends Plugin {
 
         // Prepare the content for insertion.
 
-        let nodesToInsert = this.prepareContentForInsertion(content);
+        const nodesToInsert = this.prepareContentForInsertion(content);
         if (!nodesToInsert.length) {
             return nodesToInsert;
-        }
-
-        const boundaryResult = this.insertBoundaryContent(nodesToInsert);
-        const { context, isolatedNodes } = boundaryResult;
-        nodesToInsert = boundaryResult.nodesToInsert;
-
-        // Insert the content.
+        } // Insert the content.
 
         this.trigger("on_will_insert_handlers", nodesToInsert);
-        let insertedContent = [
-            ...isolatedNodes.start,
-            this.insertPreparedContent(nodesToInsert, context),
-            ...isolatedNodes.end,
-        ];
+        let insertedContent = this.insertPreparedContent(nodesToInsert);
         this.trigger("on_inserted_handlers", insertedContent);
 
         // Clean up.
@@ -419,12 +410,107 @@ export class DomPlugin extends Plugin {
      * Return the list of inserted nodes.
      *
      * @param {Node[]} nodesToInsert
-     * @param {{reference: Node, textNode?: Node, insertBefore: boolean}} context
      * @returns {Node[]}
      */
-    insertPreparedContent(nodesToInsert, context) {
+    insertPreparedContent(nodesToInsert) {
         const insertedContent = [];
-        let currentNode = nodesToInsert.shift();
+        const numberToInsert = nodesToInsert.length;
+        console.log(
+            "nodes to insert:",
+            nodesToInsert.map((n) => n.outerHTML)
+        );
+        let reference;
+        for (let index = 0; index < numberToInsert; index++) {
+            const currentNode = nodesToInsert.shift();
+            console.log("processing", currentNode.outerHTML);
+            let nodes = [currentNode];
+            reference = this.getInsertionReference(reference);
+            if (
+                index === numberToInsert - 1 ||
+                (index === 0 && (numberToInsert === 1 || !this.isAtStartOfBlock(reference)))
+            ) {
+                // We used to have the `shouldUnwrap` condition as well.
+                console.log("unwrapping");
+                nodes = [...currentNode.childNodes];
+                // Should I do this on the fragment instead?
+            }
+            const fragment = this.document.createDocumentFragment();
+            fragment.replaceChildren(...nodes);
+            while (fragment.hasChildNodes()) {
+                console.log(
+                    "fragment:",
+                    [...fragment.childNodes].map((n) => n.outerHTML || n.textContent).join("")
+                );
+                // See if we can insert it there.
+                let node = fragment.firstChild;
+                while (
+                    reference &&
+                    isBlock(node) &&
+                    !allowsParagraphRelatedElements(reference.parentElement)
+                ) {
+                    console.log(
+                        reference.parentElement.outerHTML,
+                        "can't accomodate",
+                        node.outerHTML || node.textContent
+                    );
+                    const isAtStartOfParent = childNodeIndex(reference) === 0;
+                    if (isAtStartOfParent) {
+                        // TODO: handle if we can't go up.
+                        console.log("moving up");
+                        reference = reference.parentElement;
+                    } else if (this.dependencies.split.isSplittable(reference.parentElement)) {
+                        console.log("splitting");
+                        // Will this work or do I have to look for the
+                        // nearest block?
+                        this.dependencies.split.splitElement(
+                            reference.parentElement,
+                            childNodeIndex(reference)
+                        );
+                        // The reference shouldn't have changed, it just moved
+                        // into a new parent.
+                        // What to do with the potential empty block at the end?
+                    } else {
+                        console.log("making node inline");
+                        // Inline the content to insert.
+                        // There will be more nodes to insert after this.
+                        makeContentsInline(node);
+                        unwrapContents(node);
+                        node = fragment.firstChild;
+                    }
+                }
+                console.log(
+                    "will insert",
+                    node.outerHTML || node.textContent,
+                    "before",
+                    reference.outerHTML || reference.textContent
+                );
+                node = this.processThrough("node_to_insert_processors", node, reference);
+                this.trigger("on_will_insert_node_handlers", node, reference);
+                reference.before(node);
+                insertedContent.push(node);
+                // console.log("result:", this.editable.innerHTML);
+            }
+        }
+        // We created an empty text node as reference -> remove it.
+        if (reference.nodeType === Node.TEXT_NODE && reference.textContent === "") {
+            reference.remove();
+        }
+        // TODO: properly remove any created empty element.
+        if (reference.nodeType === Node.ELEMENT_NODE && isEmpty(reference)) {
+            reference.remove();
+        }
+        console.log(
+            "inserted",
+            insertedContent.map((n) => n.outerHTML || n.textContent)
+        );
+        return insertedContent;
+    }
+    isAtStartOfBlock(node) {
+        const block = closestBlock(node);
+        return firstLeaf(block) === node;
+    }
+
+    oldInsertPreparedContent(nodesToInsert, currentNode, context, insertedContent) {
         while (currentNode) {
             const insertedNodes = [];
             const fragment = this.document.createDocumentFragment();
@@ -539,6 +625,35 @@ export class DomPlugin extends Plugin {
             }
         }
         return insertedContent;
+    }
+
+    /**
+     * Get a reference node before which to insert the content.
+     *
+     * @param {Node} [reference]
+     * @returns {Node}
+     */
+    getInsertionReference(reference) {
+        console.log("get insertion reference for", reference?.outerHTML || reference?.textContent);
+        let position;
+        if (reference) {
+            position = [reference, 0];
+        } else {
+            const selection = this.dependencies.selection.getEditableSelection();
+            position = [selection.anchorNode, selection.anchorOffset];
+        }
+        // Can't use `getDeepestPosition` or `getDeepestEditablePosition`
+        // because they skip non-tangible nodes and here we want to be able to
+        // target an empty text node since it's just a reference for insertion.
+        let [node, offset] = position;
+        while (node.childNodes.length) {
+            node = node.childNodes[offset];
+            offset = 0;
+        }
+        console.log("insertion reference:", node.outerHTML || node.textContent, offset);
+        // Will be empty text node if split at end -> remove it later.
+        // What if it's not a text node? Do we have to do something?
+        return node.nodeType === Node.TEXT_NODE && offset !== 0 ? node.splitText(offset) : node;
     }
 
     /**
