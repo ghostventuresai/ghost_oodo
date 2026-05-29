@@ -231,6 +231,8 @@ class ResUsers(models.Model):
         for user in users:
             _logger.info("Calendar Synchro - Starting synchronization for %s", user)
             try:
+                user.with_user(user).sudo()._sync_google_calendars(google)
+                self.env.cr.commit()
                 user.with_user(user).sudo()._sync_google_calendar(google)
                 self.env.cr.commit()
             except Exception as e:
