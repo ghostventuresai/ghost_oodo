@@ -497,30 +497,18 @@ export class DomPlugin extends Plugin {
             if (didUnwrap && numberToInsert === 2) {
                 // We're inserting two elements that we need to unwrap, but
                 // we want to preserve the newline between them, so we split.
+                const splitParams = {
+                    targetNode: reference,
+                    targetOffset: 0,
+                    preserveEmptyText: true, // We need to keep it as it holds our reference.
+                };
                 if (this.dependencies.split.isSplittable(closestBlock(reference))) {
-                    const targetNode = reference.parentElement;
-                    const targetOffset = childNodeIndex(reference);
-                    reference = this.dependencies.split.splitBlockNode({
-                        targetNode,
-                        targetOffset,
-                    })[1];
+                    this.dependencies.split.splitBlockNode(splitParams);
                     // The reference shouldn't have changed, it just moved
                     // into a new parent.
                     // What to do with the potential empty block at the end?
-                    if (!reference.firstChild || reference.firstChild.nodeType !== Node.TEXT_NODE) {
-                        // The reference should be in a text node as first child
-                        // of the block so the pasted content isn't styled.
-                        // It will have to be removed later.
-                        reference.prepend(this.document.createTextNode(""));
-                    }
-                    reference = reference.firstChild;
                 } else {
-                    const targetNode = reference;
-                    const targetOffset = 0;
-                    this.dependencies.lineBreak.insertLineBreakNode({
-                        targetNode,
-                        targetOffset,
-                    });
+                    this.dependencies.lineBreak.insertLineBreakNode(splitParams);
                     reference = nextLeaf(reference, this.editable);
                     if (reference.nodeName === "BR") {
                         const next = nextLeaf(reference, this.editable);
