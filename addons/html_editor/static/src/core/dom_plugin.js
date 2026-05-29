@@ -475,6 +475,14 @@ export class DomPlugin extends Plugin {
                         // There will be more nodes to insert after this.
                         makeContentsInline(node);
                         nodes.unshift(...node.childNodes); // unwrap
+                        // They should be surrounded with br to keep the line
+                        // breaks.
+                        // if (!this.isAtStartOfBlock(reference)) {
+                        nodes.unshift(this.document.createElement("br"));
+                        // }
+                        // if (!this.isAtEndOfBlock(reference)) {
+                        nodes.push(this.document.createElement("br"));
+                        // }
                         node = nodes.shift();
                     }
                 }
@@ -524,6 +532,10 @@ export class DomPlugin extends Plugin {
     isAtStartOfBlock(node) {
         const block = closestBlock(node);
         return firstLeaf(block) === node;
+    }
+    isAtEndOfBlock(node) {
+        const block = closestBlock(node);
+        return lastLeaf(block) === node;
     }
 
     oldInsertPreparedContent(nodesToInsert, currentNode, context, insertedContent) {
