@@ -102,7 +102,6 @@ class GoogleEventSync(models.AbstractModel):
         writeable_values = {
             'google_id': request_values['id'],
             'need_sync': False,
-            'last_google_calendar_sync_id': 'primary' if google_values.get('primary', False) else google_values.get('id'),
         }
         return writeable_values
 
