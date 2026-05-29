@@ -444,7 +444,7 @@ export class DomPlugin extends Plugin {
                 // See if we can insert it there.
                 let node = nodes.shift();
                 while (
-                    reference &&
+                    reference.parentElement &&
                     isBlock(node) &&
                     !allowsParagraphRelatedElements(reference.parentElement)
                 ) {
