@@ -426,16 +426,15 @@ export class DomPlugin extends Plugin {
             let nodes = [currentNode];
             reference = this.getInsertionReference(reference);
             let didUnwrap = false;
-            if (index === 0 && (numberToInsert === 1 || !this.isAtStartOfBlock(reference))) {
+            if (
+                index === numberToInsert - 1 ||
+                (index === 0 && (numberToInsert === 1 || !this.isAtStartOfBlock(reference)))
+            ) {
                 // We used to have the `shouldUnwrap` condition as well.
+                this.processThrough("element_to_isolate_processors", currentNode, index === 0);
                 console.log("unwrapping");
                 nodes = [...currentNode.childNodes];
-                // Should I do this on the fragment instead?
-                didUnwrap = true;
-            } else if (index === numberToInsert - 1) {
-                console.log("unwrapping");
-                nodes = [...currentNode.childNodes];
-                // Should I do this on the fragment instead?
+                didUnwrap = index === 0;
             }
             while (nodes.length) {
                 console.log(
