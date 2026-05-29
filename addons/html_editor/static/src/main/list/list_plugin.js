@@ -862,7 +862,7 @@ export class ListPlugin extends Plugin {
     }
     processNodeToInsert(nodeToInsert, reference) {
         const container = closestBlock(reference);
-        if (isListItemElement(container) && isParagraphRelatedElement(nodeToInsert)) {
+        if (container && isListItemElement(container) && isParagraphRelatedElement(nodeToInsert)) {
             nodeToInsert = this.dependencies.dom.setTagName(nodeToInsert, "LI");
         }
         const listEl = container && closestElement(container, listElementSelector);

@@ -27,6 +27,7 @@ import {
     getDeepestEditablePosition,
     isEditionBoundary,
     isEmpty,
+    nextLeaf,
 } from "../utils/dom_info";
 import {
     childNodes,
@@ -437,15 +438,13 @@ export class DomPlugin extends Plugin {
                 nodes = [...currentNode.childNodes];
                 // Should I do this on the fragment instead?
             }
-            const fragment = this.document.createDocumentFragment();
-            fragment.replaceChildren(...nodes);
-            while (fragment.hasChildNodes()) {
+            while (nodes.length) {
                 console.log(
-                    "fragment:",
-                    [...fragment.childNodes].map((n) => n.outerHTML || n.textContent).join("")
+                    "nodes:",
+                    [nodes].map((n) => n.outerHTML || `"${n.textContent}"`).join("")
                 );
                 // See if we can insert it there.
-                let node = fragment.firstChild;
+                let node = nodes.shift();
                 while (
                     reference &&
                     isBlock(node) &&
@@ -477,45 +476,62 @@ export class DomPlugin extends Plugin {
                         // Inline the content to insert.
                         // There will be more nodes to insert after this.
                         makeContentsInline(node);
-                        unwrapContents(node);
-                        node = fragment.firstChild;
+                        nodes.unshift(...node.childNodes); // unwrap
+                        node = nodes.shift();
                     }
                 }
                 console.log(
                     "will insert",
-                    node.outerHTML || node.textContent,
+                    node.outerHTML || `"${node.textContent}"`,
                     "before",
-                    reference.outerHTML || reference.textContent
+                    reference.outerHTML || `"${reference.textContent}"`,
+                    "in",
+                    reference.parentElement.outerHTML
                 );
                 node = this.processThrough("node_to_insert_processors", node, reference);
                 this.trigger("on_will_insert_node_handlers", node, reference);
                 reference.before(node);
                 insertedContent.push(node);
                 // console.log("result:", this.editable.innerHTML);
-                if (didUnwrap && numberToInsert === 2) {
-                    // We're inserting two elements that we need to unwrap, but
-                    // we want to preserve the newline between them, so we split.
-                    // What if we can't split?
-                    const block = closestBlock(reference);
-                    const parents = [];
-                    let parent = reference.parentElement;
-                    while (parent !== block) {
-                        parents.push(parent);
-                        parent = parent.parentElement;
+            }
+            if (didUnwrap && numberToInsert === 2) {
+                // We're inserting two elements that we need to unwrap, but
+                // we want to preserve the newline between them, so we split.
+                if (this.dependencies.split.isSplittable(closestBlock(reference))) {
+                    const targetNode = reference.parentElement;
+                    const targetOffset = childNodeIndex(reference);
+                    reference = this.dependencies.split.splitBlockNode({
+                        targetNode,
+                        targetOffset,
+                    })[1];
+                    // The reference shouldn't have changed, it just moved
+                    // into a new parent.
+                    // What to do with the potential empty block at the end?
+                    if (!reference.firstChild || reference.firstChild.nodeType !== Node.TEXT_NODE) {
+                        // The reference should be in a text node as first child
+                        // of the block so the pasted content isn't styled.
+                        // It will have to be removed later.
+                        reference.prepend(this.document.createTextNode(""));
                     }
-                    parents.push(block);
-                    if (parents.every((parent) => this.dependencies.split.isSplittable(parent))) {
-                        console.log("splitting");
-                        let child = reference;
-                        for (const parent of parents) {
-                            child = this.dependencies.split.splitElement(
-                                parent,
-                                childNodeIndex(child)
-                            )[1]; // Split at the right side.
+                    reference = reference.firstChild;
+                } else {
+                    const targetNode = reference;
+                    const targetOffset = 0;
+                    this.dependencies.lineBreak.insertLineBreakNode({
+                        targetNode,
+                        targetOffset,
+                    });
+                    reference = nextLeaf(reference, this.editable);
+                    if (reference.nodeName === "BR") {
+                        const next = nextLeaf(reference, this.editable);
+                        if (next) {
+                            reference = next;
+                        } else {
+                            // We'll have to remove it later.
+                            const textNode = this.document.createTextNode("");
+                            reference.after(textNode);
+                            reference = textNode;
                         }
-                        // The reference shouldn't have changed, it just moved
-                        // into a new parent.
-                        // What to do with the potential empty block at the end?
                     }
                 }
             }
@@ -663,7 +679,6 @@ export class DomPlugin extends Plugin {
      * @returns {Node}
      */
     getInsertionReference(reference) {
-        console.log("get insertion reference for", reference?.outerHTML || reference?.textContent);
         let position;
         if (reference) {
             position = [reference, 0];
@@ -679,7 +694,6 @@ export class DomPlugin extends Plugin {
             node = node.childNodes[offset];
             offset = 0;
         }
-        console.log("insertion reference:", node.outerHTML || node.textContent, offset);
         // Will be empty text node if split at end -> remove it later.
         // What if it's not a text node? Do we have to do something?
         return node.nodeType === Node.TEXT_NODE && offset !== 0 ? node.splitText(offset) : node;
