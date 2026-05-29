@@ -666,8 +666,13 @@ export class DomPlugin extends Plugin {
             offset = 0;
         }
         // Will be empty text node if split at end -> remove it later.
-        // What if it's not a text node? Do we have to do something?
-        return node.nodeType === Node.TEXT_NODE && offset !== 0 ? node.splitText(offset) : node;
+        if (node.nodeType === Node.TEXT_NODE) {
+            return offset !== 0 ? node.splitText(offset) : node;
+        } else {
+            // Will have to be removed later.
+            node.prepend(this.document.createTextNode(""));
+            return node.firstChild; // What if offset was not 0? Can that happen?
+        }
     }
 
     /**
