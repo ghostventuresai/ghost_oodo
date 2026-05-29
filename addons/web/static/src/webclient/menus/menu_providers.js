@@ -55,6 +55,22 @@ commandProviderRegistry.add("menu", {
                     href: menu.href || `#menu_id=${menu.id}&amp;action_id=${menu.actionID}`,
                 });
             });
+            if (result.length === 0) {
+                // Search if xmlId is provided
+                menuItems
+                    .filter((m) => m.xmlid.includes(options.searchValue))
+                    .forEach((menu) =>
+                        result.push({
+                            action() {
+                                menuService.selectMenu(menu);
+                            },
+                            category: "menu_items",
+                            className: isAvailable(menu) ? "o_disabled_offline" : "",
+                            name: menu.parents + " / " + menu.label + " (" + menu.xmlid + ")",
+                            href: menu.href || `#menu_id=${menu.id}&amp;action_id=${menu.actionID}`,
+                        })
+                    );
+            }
         }
 
         apps.forEach((menu) => {
