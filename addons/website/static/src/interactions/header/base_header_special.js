@@ -62,6 +62,7 @@ export class BaseHeaderSpecial extends BaseHeader {
 
         this.atTop = scroll <= this.topGap;
         this.isScrolled = scroll > this.topGap;
+        this.toggleOverlaySecondaryPreset();
 
         // Need to be 'unfixed' when the window is not scrolled so that the
         // transparent menu option still works.

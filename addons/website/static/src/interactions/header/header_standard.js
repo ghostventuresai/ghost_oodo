@@ -77,6 +77,7 @@ export class HeaderStandard extends BaseHeader {
         this.toggleCSSAffixed(reachHeaderBottom);
         this.el.classList.remove("o_transformed_not_affixed");
         this.isScrolled = reachTransitionPoint;
+        this.toggleOverlaySecondaryPreset();
     }
 
     getHeaderHeight() {

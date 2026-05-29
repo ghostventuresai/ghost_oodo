@@ -6,6 +6,7 @@
         label.translate="Header Position"
         tooltip.translate="Change the Header Position on this page"
         visibilityAction="'setWebsiteHeaderVisibility'"
+        recomputeAction="'recomputeWebsiteHeaderOverlayPreset'"
         bgColor="'header_color'"
         textColor="'header_text_color'"
         level="1"
