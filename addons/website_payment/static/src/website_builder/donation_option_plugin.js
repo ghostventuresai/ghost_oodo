@@ -5,6 +5,7 @@ import { Plugin } from "@html_editor/plugin";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { renderToElement, renderToFragment } from "@web/core/utils/render";
+import { getDefaultEmailTo } from "@website/js/send_mail_form";
 
 export class DonationOption extends BaseOptionComponent {
     static id = "donation_option";
@@ -20,7 +21,6 @@ registry.category("website-options").add(DonationOption.id, DonationOption);
 
 export class DonationOptionPlugin extends Plugin {
     static id = "donationOption";
-    static dependencies = ["websiteFormOption"];
 
     resources = {
         builder_actions: {
@@ -52,7 +52,7 @@ export class DonationOptionPlugin extends Plugin {
         if (!donationEls.length) {
             return;
         }
-        this.defaultDonationEmail = await this.dependencies.websiteFormOption.getDefaultEmailTo();
+        this.defaultDonationEmail = await getDefaultEmailTo({ services: this.services });
         for (const donationEl of donationEls) {
             donationEl.dataset.donationEmail = this.defaultDonationEmail;
         }

@@ -66,7 +66,7 @@ export class FormOption extends BaseOptionComponent {
             // Apply the default model selected in willStart on it.
             if (!el.dataset.model_name) {
                 const formInfo = await prepareFormModel(el, activeForm);
-                applyFormModel(el, activeForm, activeForm.id, formInfo);
+                await applyFormModel(el, activeForm, activeForm.id, formInfo);
             }
             return {
                 models,

@@ -43,8 +43,8 @@ import { renderToElement } from "@web/core/utils/render";
 import { selectElements } from "@html_editor/utils/dom_traversal";
 import { BuilderAction } from "@html_builder/core/builder_action";
 import { isSmallInteger } from "@html_builder/utils/utils";
-import { user } from "@web/core/user";
 import { getParsedDataFor } from "@website/js/utils";
+import { getDefaultEmailTo } from "@website/js/send_mail_form";
 import { isTargetVisible } from "@html_builder/core/visibility_plugin";
 import { nodeSize } from "@html_editor/utils/position";
 
@@ -63,8 +63,6 @@ import { nodeSize } from "@html_editor/utils/position";
  * @property { FormOptionPlugin['setLabelsMark'] } setLabelsMark
  * @property { FormOptionPlugin['clearValidationDataset'] } clearValidationDataset
  * @property { FormOptionPlugin['fetchModels'] } fetchModels
- * @property { FormOptionPlugin['getDefaultEmailTo'] } getDefaultEmailTo
- * @property { FormOptionPlugin['getDataForEmailTo'] } getDataForEmailTo
  */
 
 export class FormOptionPlugin extends Plugin {
@@ -84,8 +82,6 @@ export class FormOptionPlugin extends Plugin {
         "setLabelsMark",
         "clearValidationDataset",
         "fetchModels",
-        "getDefaultEmailTo",
-        "getDataForEmailTo",
     ];
     /** @type {import("plugins").WebsiteResources} */
     resources = {
@@ -211,7 +207,6 @@ export class FormOptionPlugin extends Plugin {
     setup() {
         this.modelsCache = new SyncCache(this._fetchModels.bind(this));
         this.fieldRecordsCache = new SyncCache(this._fetchFieldRecords.bind(this));
-        this.defaultEmailTo = null;
         this.authorizedFieldsCache = new Cache(
             this._fetchAuthorizedFields.bind(this),
             ({ cacheKey }) => cacheKey
@@ -234,32 +229,6 @@ export class FormOptionPlugin extends Plugin {
     }
     async fetchModels(formEl) {
         return this.modelsCache.preload();
-    }
-    /**
-     * Return the default recipient email used when a form has no explicit recipient.
-     * Prefer the current website company's email, then fallback to the current user's email.
-     *
-     * @returns {Promise<string>}
-     */
-    async getDefaultEmailTo() {
-        if (this.defaultEmailTo !== null) {
-            return this.defaultEmailTo;
-        }
-        let defaultEmailTo = "";
-        const companyId = this.services.website?.currentWebsite?.company_id;
-        if (companyId) {
-            const companies = await this.services.orm.read("res.company", [companyId], ["email"]);
-            defaultEmailTo = companies[0].email;
-        }
-        if (!defaultEmailTo && user.userId) {
-            const users = await this.services.orm.read("res.users", [user.userId], ["email"]);
-            defaultEmailTo = users[0].email;
-        }
-        this.defaultEmailTo = defaultEmailTo || "";
-        return this.defaultEmailTo;
-    }
-    getDataForEmailTo(el) {
-        return getParsedDataFor(el.id, el.ownerDocument)?.["email_to"];
     }
     async _fetchModels() {
         return await this.services.orm.call("ir.model", "get_compatible_form_models");
@@ -328,27 +297,15 @@ export class FormOptionPlugin extends Plugin {
         const formKey = activeForm?.website_form_key;
         const formInfo = registry.category("website.form_editor_actions").get(formKey, null);
         if (formInfo) {
-            let preparedFormInfo = formInfo;
-            const emailToField = formInfo.fields?.find((field) => field.name === "email_to");
-            if (emailToField) {
-                const defaultEmailTo =
-                    this.getDataForEmailTo(el) || (await this.getDefaultEmailTo());
-                preparedFormInfo = {
-                    ...formInfo,
-                    fields: formInfo.fields.map((field) =>
-                        field === emailToField ? { defaultValue: defaultEmailTo, ...field } : field
-                    ),
-                };
-            }
             const formatInfo = getDefaultFormat(el);
             await Promise.all(
-                preparedFormInfo.formFields.map((field) => {
+                formInfo.formFields.map((field) => {
                     field.formatInfo = formatInfo;
                     return this.fetchFieldRecords(field, formEl);
                 })
             );
-            await this.fetchFormInfoFields(preparedFormInfo);
-            return preparedFormInfo;
+            await this.fetchFormInfoFields(formInfo);
+            return formInfo;
         }
         return formInfo;
     }
@@ -388,7 +345,7 @@ export class FormOptionPlugin extends Plugin {
      * @param {Integer} modelId
      * @param {Object} formInfo obtained from prepareFormModel
      */
-    applyFormModel(el, activeForm, modelId, formInfo) {
+    async applyFormModel(el, activeForm, modelId, formInfo) {
         let oldFormInfo;
         if (modelId) {
             const oldFormKey = activeForm.website_form_key;
@@ -434,14 +391,19 @@ export class FormOptionPlugin extends Plugin {
                 );
                 locationEl.insertAdjacentElement("beforebegin", renderField(_field));
             });
-            // Hidden action fields are rendered separately. email_to is always
-            // kept as a hidden field, while preserving dynamic data-for
-            // recipients when applicable.
-            formInfo.fields?.forEach((field) => {
-                if (field.defaultValue || field.name === "email_to") {
-                    this.addHiddenField(el, field.defaultValue || "", field.name);
+            // Special case: handle hidden fields separately.
+            // In some forms (e.g., contact forms), the "email_to" field must be included as hidden.
+            // For example, this may force the 'email_to' value to a dummy/default one on the
+            // contact us form just by interacting with it.
+            for (const field of formInfo.fields || []) {
+                let defaultValue = field.defaultValue;
+                if (!defaultValue && field.getDefaultValue) {
+                    defaultValue = await field.getDefaultValue({ services: this.services });
                 }
-            });
+                if (defaultValue || field.name === "email_to") {
+                    this.addHiddenField(el, defaultValue, field.name);
+                }
+            }
         }
     }
     /**
@@ -834,12 +796,16 @@ export class FormOptionPlugin extends Plugin {
             const emailToInputEl = formEl.querySelector(
                 `.s_website_form_dnone input[name="email_to"]`
             );
-            return emailToInputEl && !emailToInputEl.value && !this.getDataForEmailTo(formEl);
+            return (
+                emailToInputEl &&
+                !emailToInputEl.value &&
+                !getParsedDataFor(formEl.id, formEl.ownerDocument)?.["email_to"]
+            );
         });
         if (!mailFormEls.length) {
             return;
         }
-        const defaultEmailTo = await this.getDefaultEmailTo();
+        const defaultEmailTo = await getDefaultEmailTo({ services: this.services });
         for (const formEl of mailFormEls) {
             const emailToInputEl = formEl.querySelector(
                 `.s_website_form_dnone input[name="email_to"]`
@@ -932,14 +898,14 @@ export class SelectAction extends BuilderAction {
             formInfo: await this.dependencies.websiteFormOption.prepareFormModel(el, activeForm),
         };
     }
-    apply({ editingElement: el, value: modelId, loadResult }) {
+    async apply({ editingElement: el, value: modelId, loadResult }) {
         if (!loadResult) {
             return;
         }
         const models = this.dependencies.websiteFormOption.getModelsCache(el);
         const targetModelName = getModelName(el);
         const activeForm = models.find((m) => m.model === targetModelName);
-        this.dependencies.websiteFormOption.applyFormModel(
+        await this.dependencies.websiteFormOption.applyFormModel(
             el,
             activeForm,
             parseInt(modelId),
@@ -981,8 +947,9 @@ export class AddActionFieldAction extends BuilderAction {
         const value = el.querySelector(
             `.s_website_form_dnone input[name="${params.fieldName}"]`
         )?.value;
-        if (params.fieldName === "email_to") {
-            return value || this.dependencies.websiteFormOption.getDataForEmailTo(el) || "";
+        const dataForValue = getParsedDataFor(el.id, el.ownerDocument)?.[params.fieldName];
+        if (dataForValue) {
+            return value || dataForValue;
         }
         if (value) {
             return value;
