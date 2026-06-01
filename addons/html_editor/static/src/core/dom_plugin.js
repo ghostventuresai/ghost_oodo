@@ -68,6 +68,7 @@ import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
  *
  * @typedef {((el: HTMLElement) => boolean | void)[]} are_inlines_allowed_at_root_predicates
  * @typedef {((parent: HTMLElement, blockToInsert: HTMLElement) => boolean | void)[]} is_parent_compatible_for_insertion_predicates
+ * @typedef {((referenceBlock: HTMLElement, blockToInsert: HTMLElement) => boolean | void)[]} is_boundary_insertion_block_mergeable_predicates
  *
  * @typedef {string[]} system_attributes
  * @typedef {string[]} system_classes
@@ -436,9 +437,8 @@ export class DomPlugin extends Plugin {
             if (
                 (index === numberToInsert - 1 ||
                     (index === 0 && (numberToInsert === 1 || !this.isAtStartOfBlock(reference)))) &&
-                isBlock(currentNode)
+                this.isBoundaryInsertionNodeMergeable(reference, currentNode)
             ) {
-                // We used to have the `shouldUnwrap` condition as well.
                 this.processThrough("element_to_isolate_processors", currentNode, index === 0);
                 console.log("%cunwrapping currentNode", "color: red");
                 nodes = [...currentNode.childNodes]; // unwrap
@@ -568,6 +568,26 @@ export class DomPlugin extends Plugin {
     isAtEndOfBlock(node) {
         const block = closestBlock(node);
         return lastLeaf(block) === node;
+    }
+    isBoundaryInsertionNodeMergeable(reference, node) {
+        if (!isBlock(node)) {
+            return false;
+        }
+        const referenceBlock = closestBlock(reference);
+        if (
+            node.nodeName === referenceBlock.nodeName ||
+            (referenceBlock.nodeName === "DIV" &&
+                this.dependencies.split.isUnsplittable(referenceBlock))
+        ) {
+            return true;
+        }
+        return (
+            this.checkPredicates(
+                "is_boundary_insertion_block_mergeable_predicates",
+                referenceBlock,
+                node
+            ) ?? false
+        );
     }
 
     oldInsertPreparedContent(nodesToInsert, currentNode, context, insertedContent) {
