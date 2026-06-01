@@ -32,7 +32,10 @@ SALE_ORDER_STATE = [
 
 class SaleOrder(models.Model):
     _name = "sale.order"
-    _explanation = "Represents a customer quotation that can be converted into a sales order. Used to manage pricing, product quantities, and status"  # noqa: E501
+    _explanation = (
+        "Represents a customer quotation that can be converted into a sales order."
+        " Used to manage pricing, product quantities, and status"
+    )
     _inherit = [
         "account.document.import.mixin",
         "mail.activity.mixin",
@@ -903,7 +906,7 @@ class SaleOrder(models.Model):
         :rtype: tuple(float, float)
         """
 
-        def grouping_function(base_line, tax_data):  # noqa: ARG001
+        def grouping_function(base_line, _tax_data):
             return base_line["special_type"] not in ("global_discount", "loyalty_discount")
 
         self.ensure_one()
@@ -2631,7 +2634,7 @@ class SaleOrder(models.Model):
             res[product.id]["price"] = prices.get(product.id)
         return res
 
-    def _get_product_catalog_product_data(self, product, **kwargs):  # noqa: ARG002
+    def _get_product_catalog_product_data(self, product, **_kwargs):
         product_data = super()._get_product_catalog_product_data(product)
         has_warning_group = self.env["res.groups"]._is_feature_enabled("sale.group_warning_sale")
         if product.sale_line_warn_msg and has_warning_group:

@@ -6,7 +6,7 @@ import {
 import {
     listSaleOrderLineLabelText,
     SaleLabelTextField,
-} from "@sale/js/sol_label_text/sale_label_text";
+} from "@sale/js/sale_label_text/sale_label_text";
 import { patch } from "@web/core/utils/patch";
 
 const saleMatrixProductMixin = () => ({

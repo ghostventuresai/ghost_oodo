@@ -1,5 +1,6 @@
 import { useService } from "@web/core/utils/hooks";
 import { serializeDateTime } from "@web/core/l10n/dates";
+import { _t } from "@web/core/l10n/translation";
 import { rpc } from "@web/core/network/rpc";
 import { x2ManyCommands } from "@web/core/orm_service";
 import { uuid } from "@web/core/utils/strings";
@@ -54,6 +55,26 @@ export const saleProductMixin = () => ({
         this.dialog = useService("dialog");
         this.orm = useService("orm");
     },
+
+    get isCombo() {
+        return (
+            this.props.record.data.product_template_id &&
+            this.props.record.data.product_type === "combo"
+        );
+    },
+
+    get hasConfigurationButton() {
+        return this.isConfigurableTemplate || this.isCombo;
+    },
+
+    get isConfigurableTemplate() {
+        return this.props.record.data.is_configurable_product;
+    },
+
+    get configurationButtonHelp() {
+        return _t("Edit Configuration");
+    },
+
     async _onProductTemplateUpdate() {
         super._onProductTemplateUpdate();
         const result = await this.orm.call(

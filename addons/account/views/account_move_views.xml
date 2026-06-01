@@ -1288,7 +1288,6 @@
                                             optional="conditional"
                                             width="92px"
                                             options="{'no_create': True, 'no_open': True, 'quantity_field': 'quantity'}"
-                                            domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids else []"
                                             widget="many2one_uom"
                                         />
                                         <!-- /l10n_in_edi.test_edi_json -->
@@ -1360,12 +1359,7 @@
                                                                 <div class="text-muted">
                                                                     Quantity:
                                                                     <field name="quantity"/>
-                                                                    <field
-                                                                        name="product_uom_id"
-                                                                        groups="uom.group_uom"
-                                                                        domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids else []"
-                                                                        widget="many2one_uom"
-                                                                    />
+                                                                    <field name="product_uom_id" groups="uom.group_uom" widget="many2one_uom"/>
                                                                 </div>
                                                                 <div class="text-muted">
                                                                     Unit Price:
@@ -1410,12 +1404,7 @@
                                                 <label for="name" string="Note" invisible="display_type != 'line_note'"/>
                                                 <field name="name" widget="text" nolabel="1"/>
                                                 <field name="quantity"/>
-                                                <field
-                                                    name="product_uom_id"
-                                                    groups="uom.group_uom"
-                                                    domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids else []"
-                                                    widget="many2one_uom"
-                                                />
+                                                <field name="product_uom_id" groups="uom.group_uom" widget="many2one_uom"/>
                                                 <field name="price_unit"/>
                                                 <field name="discount" string="Disc.%"/>
                                             </group>

@@ -2,10 +2,9 @@ import {
     ProductLabelSectionAndNoteField,
     productLabelSectionAndNoteField,
 } from "@account/components/product_label_section_and_note_field/product_label_section_and_note_field";
-import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { patch } from "@web/core/utils/patch";
-import { useLayoutEffect, useState } from "@web/owl2/utils";
+import { useLayoutEffect } from "@web/owl2/utils";
 import { saleProductMixin } from "../sale_product_mixin";
 
 export class SaleOrderLineProductField extends ProductLabelSectionAndNoteField {
@@ -20,10 +19,6 @@ export class SaleOrderLineProductField extends ProductLabelSectionAndNoteField {
         this.isInternalUpdate = false;
         this.wasCombo = false;
         let isMounted = false;
-        this.state = useState({
-            ...this.state,
-            showConfigurationButton: false,
-        });
 
         useLayoutEffect(
             (value) => {
@@ -35,7 +30,7 @@ export class SaleOrderLineProductField extends ProductLabelSectionAndNoteField {
                     if (this.wasCombo) {
                         // If the previously selected product was a combo, delete its selected combo
                         // items before changing the product.
-                        this.props.record.update({ selected_combo_items: JSON.stringify([]) });
+                        this.props.record.update({ selected_combo_items: "[]" });
                     }
                     if (this.relation === "product.template" || this.isCombo) {
                         this._onProductTemplateUpdate();
@@ -69,52 +64,15 @@ export class SaleOrderLineProductField extends ProductLabelSectionAndNoteField {
         );
     }
 
-    get hasConfigurationButton() {
-        return this.isConfigurableTemplate || this.isCombo;
-    }
-
-    get isConfigurableTemplate() {
-        return this.props.record.data.is_configurable_product;
-    }
-
-    // this method is available in saleProductMixin but we need it here to be able to handle the
-    // combo product to non-combo product case
-    get isCombo() {
-        return (
-            this.props.record.data.product_template_id
-            && this.props.record.data.product_type === "combo"
-        );
-    }
-
     get isDownpayment() {
         return this.props.record.data.is_downpayment;
-    }
-
-    get configurationButtonHelp() {
-        return _t("Edit Configuration");
-    }
-
-    /**
-     * @override
-     */
-    get sectionAndNoteClasses() {
-        return {
-            ...super.sectionAndNoteClasses,
-            "text-warning": (
-                !this.isSectionOrSubSection
-                && !this.isNote()
-                && !this.productName
-                && !this.isDownpayment
-                && this.props.show_label_warning
-            ),
-        };
     }
 
     get label() {
         let label = this.props.record.data.name;
         if (this.translatedProductName && label.startsWith(this.translatedProductName)) {
             // Remove the translated name as it is already shown to the salesman on the SOL.
-            label = label.slice(this.translatedProductName.length + 1);  // + "\n"
+            label = label.slice(this.translatedProductName.length + 1); // + "\n"
         } else {
             label = super.label;
         }
@@ -126,21 +84,15 @@ export class SaleOrderLineProductField extends ProductLabelSectionAndNoteField {
     }
 
     get m2oProps() {
-        const p = super.m2oProps;
-        const value = p.value && { ...p.value };
-        if (this.isCombo && value && value.display_name) {
-            // Show the product quantity next to the product name for combo lines.
-            value.display_name = `${value.display_name} x ${this.props.record.data.product_uom_qty}`;
-        }
+        const props = super.m2oProps;
         return {
-            ...p,
+            ...props,
             canOpen: this.props.canOpen && (!this.props.readonly || this.isProductClickable),
             update: (value) => {
                 this.isInternalUpdate = true;
                 this.wasCombo = this.isCombo;
-                return p.update(value);
+                return props.update(value);
             },
-            value,
         };
     }
 
@@ -152,6 +104,13 @@ export class SaleOrderLineProductField extends ProductLabelSectionAndNoteField {
         return this.props.record.data[this.props.name];
     }
 
+    /**
+     * @override
+     */
+    shouldShowWarning() {
+        return super.shouldShowWarning() && !this.isDownpayment;
+    }
+
     parseLabel(value) {
         if (!this.translatedProductName) {
             return super.parseLabel(value);
@@ -161,15 +120,19 @@ export class SaleOrderLineProductField extends ProductLabelSectionAndNoteField {
         );
     }
 
-    onHoverProduct() {
-        this.state.showConfigurationButton = true;
-    }
-
-    onLeaveProduct() {
-        this.state.showConfigurationButton = false;
-    }
-
     // Hooks for saleProductMixin
+    get isCombo() {
+        return false;
+    }
+    get hasConfigurationButton() {
+        return false;
+    }
+    get isConfigurableTemplate() {
+        return false;
+    }
+    get configurationButtonHelp() {
+        return "";
+    }
     _onProductTemplateUpdate() {}
     _onProductUpdate() {}
     onEditConfiguration() {}

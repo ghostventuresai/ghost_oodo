@@ -3,7 +3,6 @@ import {
     listAccountLabelSectionAndNoteText,
 } from "@account/components/account_label_text/account_label_text";
 import {
-    listSectionAndNoteText,
     ListSectionAndNoteText,
     sectionAndNoteText,
     SectionAndNoteText,
@@ -12,44 +11,18 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { omit } from "@web/core/utils/objects";
 import { patch } from "@web/core/utils/patch";
-import { useState } from "@web/owl2/utils";
 import { CharField } from "@web/views/fields/char/char_field";
 import { saleProductMixin } from "../sale_product_mixin";
 
 export class SaleLabelTextField extends AccountLabelTextField {
     static template = "sale.SaleLabelTextField";
 
-    setup() {
-        super.setup();
-        this.state = useState({
-            ...this.state,
-            showConfigurationButton: false,
-        });
-    }
-
     get m2XAutoCompleteModel() {
         return "product.template";
     }
 
-    // this method is available in saleProductMixin but we need it here to be able to handle the
-    // combo product to non-combo product case
-    get isCombo() {
-        return (
-            this.props.record.data.product_template_id &&
-            this.props.record.data.product_type === "combo"
-        );
-    }
-
     get productDomain() {
         return [["sale_ok", "=", true]];
-    }
-
-    get hasConfigurationButton() {
-        return this.isConfigurableTemplate || this.isCombo;
-    }
-
-    get isConfigurableTemplate() {
-        return this.props.record.data.is_configurable_product;
     }
 
     get configurationButtonHelp() {
@@ -78,20 +51,22 @@ export class SaleLabelTextField extends AccountLabelTextField {
         // The label autocomplete is not bound to the product field itself, so run the
         // product configuration flow after the template update has been applied.
         if (wasCombo) {
-            await this.props.record.update({ selected_combo_items: JSON.stringify([]) });
+            await this.props.record.update({ selected_combo_items: "[]" });
         }
-        this._onProductTemplateUpdate();
-    }
-
-    onHoverLabel() {
-        this.state.showConfigurationButton = true;
-    }
-
-    onLeaveLabel() {
-        this.state.showConfigurationButton = false;
+        void this._onProductTemplateUpdate();
     }
 
     // Hooks for saleProductMixin
+    get isCombo() {
+        return false;
+    }
+    get hasConfigurationButton() {
+        return false;
+    }
+
+    get isConfigurableTemplate() {
+        return false;
+    }
     _onProductTemplateUpdate() {}
     onEditConfiguration() {}
 }
@@ -136,7 +111,6 @@ export const saleOrderLineLabelText = {
 };
 
 export const listSaleOrderLineLabelText = {
-    ...listSectionAndNoteText,
     ...listAccountLabelSectionAndNoteText,
     component: ListSaleLabelSectionAndNoteText,
     fieldDependencies: [

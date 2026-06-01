@@ -428,7 +428,7 @@ class SaleOrder(models.Model):
                 or line.combo_item_id
                 or not line.product_uom_qty
                 or not line_price_unit
-                or not line.product_id.filtered_domain(domain)
+                or not (line.product_id.filtered_domain(domain) or domain.is_true())
             ):
                 continue
             if not cheapest_line or cheapest_line_price_unit > line_price_unit:
@@ -467,7 +467,7 @@ class SaleOrder(models.Model):
             if (
                 not line.reward_id
                 and not line.combo_item_id
-                and line.product_id.filtered_domain(domain)
+                and (domain.is_true() or line.product_id.filtered_domain(domain))
             ):
                 discountable_lines |= line._get_lines_with_price()
         return discountable_lines
@@ -1396,7 +1396,7 @@ class SaleOrder(models.Model):
         productless_order_lines_per_rule = {
             rule: productless_order_lines
             for rule in programs.rule_ids
-            if not rule._get_valid_product_domain() and rule.program_type != "gift_card"
+            if rule._get_valid_product_domain().is_true() and rule.program_type != "gift_card"
         }
 
         # Prepare amounts
@@ -1509,9 +1509,6 @@ class SaleOrder(models.Model):
                     # result in 70 points
                     amount_paid = 0.0
                     rule_products = so_products_per_rule.get(rule, [])
-                    rule_productless_lines = productless_order_lines_per_rule.get(
-                        rule, self.env["sale.order.line"]
-                    )
                     for line in self.order_line - self._get_no_effect_on_threshold_lines():
                         if line.combo_item_id or line.reward_id.program_id.program_type in [
                             "ewallet",

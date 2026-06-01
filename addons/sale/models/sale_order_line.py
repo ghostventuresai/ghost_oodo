@@ -18,7 +18,7 @@ class SaleOrderLine(models.Model):
     _check_company_auto = True
 
     _accountable_required_fields = models.Constraint(
-        "CHECK(display_type IS NOT NULL OR is_downpayment OR (product_uom_id IS NOT NULL))",  # noqa: E501
+        "CHECK(display_type IS NOT NULL OR is_downpayment OR product_uom_id IS NOT NULL)",
         "Missing required fields on accountable sale order line.",
     )
     _non_accountable_null_fields = models.Constraint(
@@ -165,6 +165,7 @@ class SaleOrderLine(models.Model):
         readonly=False,
         precompute=True,
         ondelete="restrict",
+        domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids or mandatory_product else []",
     )
     allowed_uom_ids = fields.Many2many("uom.uom", compute="_compute_allowed_uom_ids")
     qty_available_today = fields.Float(compute="_compute_qty_at_date")
@@ -294,8 +295,8 @@ class SaleOrderLine(models.Model):
     invoice_policy = fields.Selection(
         string="Invoicing Policy",
         selection=[("order", "Ordered quantities"), ("delivery", "Delivered quantities")],
+        compute="_compute_invoice_policy",
         search="_search_invoice_policy",
-        store=False,
     )
     qty_invoiced = fields.Float(
         string="Invoiced Quantity",
@@ -595,17 +596,15 @@ class SaleOrderLine(models.Model):
             if line.display_type:
                 line.product_uom_qty = 0.0
 
-    @api.depends("product_id", "product_template_id", "display_type")
+    @api.depends("product_id", "display_type")
     def _compute_product_uom_id(self):
-        # To VFE: Should we raise if user deleted the unit UOM?
-        # if we don't then we can't keep it required
         unit_uom = self.env.ref("uom.product_uom_unit", raise_if_not_found=False)
         for line in self:
             if line.display_type:
                 line.product_uom_id = False
             elif not line.product_id:
                 line.product_uom_id = unit_uom
-            elif (not line.product_uom_id) or (line.product_id.uom_id.id != line.product_uom_id.id):
+            elif not line.product_uom_id or line.product_id.uom_id.id != line.product_uom_id.id:
                 line.product_uom_id = line.product_id.uom_id
 
     @api.depends("product_id.sale_line_warn_msg")
@@ -1135,6 +1134,13 @@ class SaleOrderLine(models.Model):
 
         return result
 
+    def _compute_invoice_policy(self):
+        for line in self:
+            if line.product_id:
+                line.invoice_policy = line.product_id.invoice_policy
+            else:
+                line.invoice_policy = line.company_id.sale_invoice_policy
+
     def _search_invoice_policy(self, operator, value):  # noqa: PLR6301
         product_sol_domain = Domain("product_id", "!=", False) & Domain(
             "product_id.invoice_policy", operator, value
@@ -1236,7 +1242,7 @@ class SaleOrderLine(models.Model):
             if line.state == "sale" and not line.display_type:
                 if line.product_id.type == "combo":
                     combo_lines.add(line)
-                elif line._get_invoice_policy() == "order":
+                elif line.invoice_policy == "order":
                     line.qty_to_invoice = line.product_uom_qty - line.qty_invoiced
                 else:
                     line.qty_to_invoice = line.qty_delivered - line.qty_invoiced
@@ -1251,17 +1257,6 @@ class SaleOrderLine(models.Model):
                 combo_line.qty_to_invoice = combo_line.product_uom_qty - combo_line.qty_invoiced
             else:
                 combo_line.qty_to_invoice = 0
-
-    def _get_invoice_policy(self):
-        """Return the invoice policy used to compute the line's invoicing status.
-
-        Product lines follow the invoice policy configured on their product. Lines
-        without a product fall back on the company's default sale invoice policy.
-        """
-        self.ensure_one()
-        if self.product_id:
-            return self.product_id.invoice_policy
-        return self.company_id.sale_invoice_policy
 
     @api.depends("state", "product_uom_qty", "qty_delivered", "qty_to_invoice", "qty_invoiced")
     def _compute_invoice_status(self):

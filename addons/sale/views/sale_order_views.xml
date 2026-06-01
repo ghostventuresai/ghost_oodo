@@ -584,7 +584,6 @@
                                                 force_save="1"
                                                 groups="uom.group_uom"
                                                 class="oe_no_button"
-                                                domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids or mandatory_product else []"
                                                 widget="many2one_uom"
                                                 readonly="product_uom_readonly"
                                                 required="not display_type and not is_downpayment"
@@ -781,7 +780,6 @@
                                     force_save="1"
                                     readonly="product_uom_readonly"
                                     required="not display_type and not is_downpayment"
-                                    domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids or mandatory_product else []"
                                     widget="many2one_uom"
                                     groups="uom.group_uom"
                                     options='{"no_open": True, "no_create": True}'

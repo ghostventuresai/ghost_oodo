@@ -57,7 +57,7 @@ class ResCompany(models.Model):
     )
 
     sale_invoice_policy = fields.Selection(
-        selection=[("order", "Invoice what is ordered"), ("delivery", "Invoice what is delivered")],
+        selection=[("order", "Ordered quantities"), ("delivery", "Delivered quantities")],
         string="Invoicing Policy",
         default="order",
         required=True,

@@ -729,8 +729,7 @@ stepUtils.autoExpandMoreButtons(),
 },
 // Create a quotation
 ...stepUtils.statusbarButtonsSteps('New Quotation', markup(_t('<p><b>Create a quotation</p>'))),
-//since we are stating that users can create product on the fly that'd require one of the product
-//columns being active since we don't support on the fly creation on searchable label field
+// Searchable label field does't support on the fly creation of products. Use the product column instead.
 ...showProductColumn("product_template_id"),
 {
     isActive: ["desktop"],

@@ -98,10 +98,7 @@ export function editLineMatching(productName, text) {
 
 export function editConfiguration(lineName) {
     return {
-        trigger: `
-            div[name="account_label_text_readonly"]:contains(${lineName}) button.fa-pencil:not(:visible),
-            div[name="account_label_text_readonly"]:contains(${lineName}) button.fa-pencil
-        `,
-        run: "click",
+        trigger: `div[name="account_label_text_readonly"]:contains(${lineName})`,
+        run: "hover && click button.fa-pencil",
     };
 }

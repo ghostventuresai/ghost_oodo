@@ -113,7 +113,7 @@ export class SaleOrderLineListRenderer extends ProductLabelSectionAndNoteListRen
 
     async onDeleteRecord(record) {
         if (this.isCombo(record)) {
-            await record.update({ selected_combo_items: JSON.stringify([]) });
+            await record.update({ selected_combo_items: "[]" });
         }
         await super.onDeleteRecord(record);
     }

@@ -71,9 +71,8 @@ class TestSaleFlowTourPostInstall(TestSaleCommon, HttpCase):
             })
         )
 
-        # For preventing indeterministic behaviour of tour where default unit `Units` is chaged to
-        # Product's default unit through onchange, if we keep both as Units we wouldn't know if
-        # onchange was completed or not
+        # Make the default UoM differ from the product's default UoM so the tour can detect when
+        # the onchange has completed.
         self.product.uom_id = self.uom_dozen
 
         sale_order.action_confirm()

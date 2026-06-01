@@ -10,7 +10,7 @@ class TestImportFiles(TransactionCase):
         can_import("xlrd.xlsx") or can_import("openpyxl"), "XLRD/XLSX not available",
     )
     def test_import_requests_for_quotation_template_xls(self):
-        azure_interior = bool(self.env.ref('res_partner_12', raise_if_not_found=False))
+        azure_interior = bool(self.env.ref('base.res_partner_12', raise_if_not_found=False))
         if not loaded_demo_data(self.env) or not azure_interior:
             self.skipTest('Needs demo data to be able to import those files')
         model = "purchase.order"

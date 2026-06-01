@@ -384,6 +384,7 @@ class AccountMoveLine(models.Model):
         comodel_name='uom.uom',
         string='Unit',
         compute='_compute_product_uom_id', store=True, readonly=False, precompute=True,
+        domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids else []",
         ondelete="restrict",
     )
     quantity = fields.Float(

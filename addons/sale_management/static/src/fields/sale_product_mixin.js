@@ -1,5 +1,5 @@
 import { SaleOrderLineProductField } from "@sale/js/sale_product_field/sale_product_field";
-import { SaleLabelTextField } from "@sale/js/sol_label_text/sale_label_text";
+import { SaleLabelTextField } from "@sale/js/sale_label_text/sale_label_text";
 import { patch } from "@web/core/utils/patch";
 
 const saleManagementProductMixin = () => ({

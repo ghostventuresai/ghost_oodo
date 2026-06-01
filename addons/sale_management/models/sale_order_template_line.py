@@ -11,7 +11,7 @@ class SaleOrderTemplateLine(models.Model):
     _order = "sale_order_template_id, sequence, id"
 
     _accountable_product_id_required = models.Constraint(
-        "CHECK(display_type IS NOT NULL OR (product_uom_id IS NOT NULL))",  # noqa: E501
+        "CHECK(display_type IS NOT NULL OR product_uom_id IS NOT NULL)",
         "Missing required UoM on accountable sale quote line.",
     )
     _non_accountable_fields_null = models.Constraint(
@@ -48,7 +48,7 @@ class SaleOrderTemplateLine(models.Model):
     product_uom_id = fields.Many2one(
         comodel_name="uom.uom",
         string="Unit",
-        domain="[('id', 'in', allowed_uom_ids)]",
+        domain="[('id', 'in', allowed_uom_ids)] if allowed_uom_ids or mandatory_product else []",
         compute="_compute_product_uom_id",
         store=True,
         readonly=False,
@@ -91,10 +91,18 @@ class SaleOrderTemplateLine(models.Model):
         for option in self:
             option.allowed_uom_ids = option.product_id._get_available_uoms()
 
-    @api.depends("product_id")
+    @api.depends("product_id", "display_type")
     def _compute_product_uom_id(self):
+        unit_uom = self.env.ref("uom.product_uom_unit", raise_if_not_found=False)
         for option in self:
-            option.product_uom_id = option.product_id.uom_id
+            if option.display_type:
+                option.product_uom_id = False
+            elif not option.product_id:
+                option.product_uom_id = unit_uom
+            elif (
+                not option.product_uom_id or option.product_id.uom_id.id != option.product_uom_id.id
+            ):
+                option.product_uom_id = option.product_id.uom_id
 
     def _compute_parent_id(self):
         option_lines = set(self)
