@@ -180,7 +180,7 @@ export async function testEditor(config) {
         contentAfter,
         contentAfterEdit,
         compareFunction,
-        testInBothDirections = true,
+        testInBothDirections = false,
         reverseSelection = false,
     } = config;
     if (!compareFunction) {

@@ -2,6 +2,7 @@ import { Plugin } from "@html_editor/plugin";
 import {
     BG_CLASSES_REGEX,
     COLOR_COMBINATION_CLASSES_REGEX,
+    getColorOrClass,
     hasAnyNodesColor,
     hasColor,
     TEXT_CLASSES_REGEX,
@@ -9,6 +10,7 @@ import {
 import { fillEmpty, unwrapContents } from "@html_editor/utils/dom";
 import {
     isEmptyBlock,
+    isPhrasingContent,
     isRedundantElement,
     isTextNode,
     isVisibleTextNode,
@@ -44,13 +46,15 @@ const COLOR_COMBINATION_SELECTOR = COLOR_COMBINATION_CLASSES.map((c) => `.${c}`)
 
 export class ColorPlugin extends Plugin {
     static id = "color";
-    static dependencies = ["selection", "split", "history", "format"];
+    static dependencies = ["selection", "split", "history", "format", "delete"];
     static shared = [
         "colorElement",
         "removeAllColor",
         "getElementColors",
         "getColorCombination",
         "applyColor",
+        "requestColor",
+        "getActiveColorInfo",
     ];
     /** @type {import("plugins").EditorResources} */
     resources = {
@@ -58,7 +62,7 @@ export class ColorPlugin extends Plugin {
             {
                 id: "applyColor",
                 run: ({ color, mode }) => {
-                    this.applyColor(color, mode);
+                    this.requestColor(color, mode);
                     this.dependencies.history.commit();
                 },
                 isAvailable: isHtmlContentSupported,
@@ -67,6 +71,16 @@ export class ColorPlugin extends Plugin {
         /** Handlers */
         on_all_formats_removed_handlers: this.removeAllColor.bind(this),
         color_combination_providers: getColorCombinationFromClass,
+        on_beforeinput_handlers: this.onBeforeInput.bind(this),
+        before_insert_handlers: this.beforeInsert.bind(this),
+        on_selectionchange_handlers: () => {
+            if (this.skipNextColorClear) {
+                this.skipNextColorClear = false;
+                return;
+            }
+            this.activeColorInfo = {};
+        },
+        on_deleted_handlers: this.checkEmptyColor.bind(this),
 
         /** Predicates */
         has_format_predicates: (node) => {
@@ -85,11 +99,42 @@ export class ColorPlugin extends Plugin {
         normalize_processors: this.normalize.bind(this),
     };
 
+    setup() {
+        this.activeColorInfo = {};
+    }
+
     normalize(root) {
         for (const el of selectElements(root, "font")) {
             if (isRedundantElement(el)) {
                 unwrapContents(el);
             }
+        }
+    }
+
+    getActiveColorInfo() {
+        return this.activeColorInfo;
+    }
+
+    onBeforeInput(ev) {
+        if (ev.inputType === "insertText") {
+            const selection = this.dependencies.selection.getEditableSelection();
+            if (!selection.isCollapsed) {
+                return;
+            }
+            this.applyPendingColors();
+        }
+    }
+
+    beforeInsert() {
+        const selection = this.dependencies.selection.getEditableSelection();
+        if (selection.isCollapsed) {
+            this.applyPendingColors();
+        }
+    }
+
+    applyPendingColors() {
+        for (const [mode, color] of Object.entries(this.activeColorInfo)) {
+            this.requestColor(color, mode, true);
         }
     }
 
@@ -116,6 +161,7 @@ export class ColorPlugin extends Plugin {
     }
 
     removeAllColor() {
+        this.activeColorInfo = {};
         const colorModes = ["color", "backgroundColor"];
         const colorNodeProviders = this.getResource("color_target_providers");
         let someColorWasRemoved = true;
@@ -154,6 +200,20 @@ export class ColorPlugin extends Plugin {
         }
     }
 
+    requestColor(color, mode, previewMode = false) {
+        const sel = this.dependencies.selection.getEditableSelection();
+        if (sel.isCollapsed && !previewMode) {
+            const current = getColorOrClass(closestElement(sel.anchorNode), mode);
+            if ((current?.value ?? "") === color) {
+                delete this.activeColorInfo[mode];
+            } else {
+                this.activeColorInfo[mode] = color;
+            }
+            this.trigger("on_color_requested_handlers");
+            return;
+        }
+        this.applyColor(color, mode, previewMode);
+    }
     /**
      * Apply a css or class color on the current selection (wrapped in <font>).
      *
@@ -334,6 +394,14 @@ export class ColorPlugin extends Plugin {
         if (!fonts.every((font) => font.isConnected)) {
             fonts = getFonts(selectedNodes);
         }
+        if (
+            fonts.length === 1 &&
+            fonts[0].childNodes.length === 1 &&
+            isTextNode(fonts[0].firstChild) &&
+            isZWS(fonts[0].firstChild)
+        ) {
+            fonts[0].setAttribute("data-oe-zws-empty-inline", "");
+        }
 
         // Color the selected <font>s and remove uncolored fonts.
         const fontsSet = new Set(fonts);
@@ -343,7 +411,8 @@ export class ColorPlugin extends Plugin {
                 !hasColor(font, "color") &&
                 !hasColor(font, "backgroundColor") &&
                 ["FONT", "SPAN"].includes(font.nodeName) &&
-                (!font.hasAttribute("style") || !color)
+                (!font.hasAttribute("style") || !color) &&
+                !Object.keys(this.activeColorInfo).length
             ) {
                 cursors.update(callbacksForCursorUpdate.unwrap(font));
                 unwrapContents(font);
@@ -351,6 +420,46 @@ export class ColorPlugin extends Plugin {
             }
         }
         cursors.restore();
+        delete this.activeColorInfo[mode];
+    }
+
+    checkEmptyColor() {
+        const selection = this.dependencies.selection.getEditableSelection();
+        const anchorNode = selection.anchorNode;
+        let element = closestElement(anchorNode);
+        const cursor = this.dependencies.selection.preserveSelection();
+        while (
+            isZWS(element) &&
+            isPhrasingContent(element) &&
+            !this.dependencies.delete.isUnremovable(element) &&
+            element.getAttributeNames().length <= 1
+        ) {
+            const color = getColorOrClass(element, "color");
+            const bgColor = getColorOrClass(element, "backgroundColor");
+            if (!color && !bgColor) {
+                break;
+            }
+            if (color) {
+                this.activeColorInfo.color = color.value;
+            }
+            if (bgColor) {
+                this.activeColorInfo.backgroundColor = bgColor.value;
+            }
+            cursor.update(callbacksForCursorUpdate.unwrap(element));
+            unwrapContents(element);
+            element = anchorNode.parentElement;
+        }
+        if (
+            Object.keys(this.activeColorInfo).length &&
+            anchorNode.isConnected &&
+            anchorNode.nodeType === Node.TEXT_NODE &&
+            anchorNode.textContent === "\u200b"
+        ) {
+            cursor.update(callbacksForCursorUpdate.remove(anchorNode));
+            anchorNode.remove();
+            this.skipNextColorClear = true;
+        }
+        cursor.restore();
     }
 
     /**
