@@ -45,6 +45,7 @@ import {
     createBaseContainer,
 } from "@html_editor/utils/base_container";
 import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
+import { getContent } from "../../tests/_helpers/selection";
 
 /**
  * @typedef {Object} DomShared
@@ -442,7 +443,7 @@ export class DomPlugin extends Plugin {
             "nodes to insert:",
             nodesToInsert.map((n) => n.outerHTML)
         );
-        console.log("dom:", this.editable.innerHTML);
+        console.log("dom:", getContent(this.editable));
         let reference;
         let didUnwrapPrevious = false;
         for (let index = 0; index < numberToInsert; index++) {
@@ -538,13 +539,13 @@ export class DomPlugin extends Plugin {
                 }
                 node = this.processThrough("node_to_insert_processors", node, reference);
                 this.trigger("on_will_insert_node_handlers", node, reference);
+                reference.before(node);
                 console.log(
-                    `%c${actionIndex++}) ref.before(${printNode(node)} => dom: ${
+                    `%c${actionIndex++}) ref.before(${printNode(node)}) => dom: ${
                         this.editable.innerHTML
                     }`,
                     "color: lightgreen"
                 );
-                reference.before(node);
                 insertedContent.push(node);
                 didUnwrapPrevious = false;
             }
