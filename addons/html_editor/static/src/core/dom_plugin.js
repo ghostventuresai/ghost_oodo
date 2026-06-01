@@ -434,14 +434,7 @@ export class DomPlugin extends Plugin {
                 this.processThrough("element_to_isolate_processors", currentNode, index === 0);
                 console.log("unwrapping");
                 if (isBlock(currentNode)) {
-                    nodes = [...currentNode.childNodes]; // unwrap
-                    // Keep the visual line breaks where we want them.
-                    if (index && !this.isAtStartOfBlock(reference)) {
-                        nodes.unshift(this.document.createElement("br"));
-                    }
-                    if (!index && !this.isAtEndOfBlock(reference)) {
-                        nodes.push(this.document.createElement("br"));
-                    }
+                    nodes = this.unwrapPreparedContent(currentNode, reference, index);
                     didUnwrap = index === 0;
                 }
             }
@@ -487,14 +480,7 @@ export class DomPlugin extends Plugin {
                         // There will be more nodes to insert after this.
                         makeContentsInline(node);
                         if (isBlock(node)) {
-                            nodes.unshift(...node.childNodes); // unwrap
-                            // Keep the visual line breaks where we want them.
-                            if (index && !this.isAtStartOfBlock(reference)) {
-                                nodes.unshift(this.document.createElement("br"));
-                            }
-                            if (!index && !this.isAtEndOfBlock(reference)) {
-                                nodes.push(this.document.createElement("br"));
-                            }
+                            nodes.unshift(...this.unwrapPreparedContent(node, reference, index));
                         }
                         node = nodes.shift();
                     }
@@ -549,6 +535,17 @@ export class DomPlugin extends Plugin {
     isAtEndOfBlock(node) {
         const block = closestBlock(node);
         return lastLeaf(block) === node;
+    }
+    unwrapPreparedContent(node, reference, index) {
+        const nodes = [...node.childNodes]; // unwrap
+        // Keep the visual line breaks where we want them.
+        if (index && !this.isAtStartOfBlock(reference)) {
+            nodes.unshift(this.document.createElement("br"));
+        }
+        if (!index && !this.isAtEndOfBlock(reference)) {
+            nodes.push(this.document.createElement("br"));
+        }
+        return nodes;
     }
 
     oldInsertPreparedContent(nodesToInsert, currentNode, context, insertedContent) {
