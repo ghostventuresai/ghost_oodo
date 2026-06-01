@@ -3344,11 +3344,8 @@ export class Model extends Array {
      * @param {Iterable<string>} [fnames=[]]
      * @param {string | false} [load="_classic_read"]
      */
-    _read_format(idOrIds, fnames = [], load = "_classic_read") {
-        const kwargs = getKwArgs(arguments, "ids", "fnames", "load");
-        ({ ids: idOrIds, fnames, load } = kwargs);
-
-        const context = kwargs.context;
+    _read_format(idOrIds, fnames = [], load = "_classic_read", kwargs) {
+        const context = kwargs?.context;
         const ids = ensureArray(idOrIds);
         const fieldNames = unique(["id", ...fnames]);
 
@@ -3560,10 +3557,10 @@ export class Model extends Array {
                     for (const record of records) {
                         if (record[fieldName] !== false) {
                             if (!relatedFields) {
-                                record[fieldName] = record[fieldName];
+                                record[fieldName] = record[fieldName][0];
                             } else {
                                 record[fieldName] = getRelation(field).web_read(
-                                    [record[fieldName]],
+                                    [record[fieldName]][0],
                                     relatedFields,
                                     makeKwArgs({ context: spec[fieldName].context })
                                 )[0];
