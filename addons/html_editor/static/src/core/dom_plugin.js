@@ -414,6 +414,7 @@ export class DomPlugin extends Plugin {
      */
     insertPreparedContent(nodesToInsert) {
         const printNode = (node, inContext = true) => {
+            let content = "";
             if (node.nodeType === Node.TEXT_NODE) {
                 if (inContext && !node.textContent) {
                     const next = node.nextSibling;
@@ -429,14 +430,23 @@ export class DomPlugin extends Plugin {
                         return `text node in ${printNode(parent, false)}`;
                     }
                 }
-                return `"${node.textContent}"`;
+                content = `"${node.textContent}"`;
+            } else if (node === this.editable) {
+                content = node.innerHTML;
+            } else {
+                content = node.outerHTML;
             }
-            return node.outerHTML;
+            return content
+                .replaceAll("\u200B", "\\u200B")
+                .replaceAll("\u00A0", "\\u00A0")
+                .replaceAll("\uFEFF", "\\uFEFF");
         };
-        const printNodes = (nodes) => nodes.map((n) => printNode(n, false)).join("");
+        const printNodes = (nodes, asList = false) =>
+            (nodes.length > 0 ? "- " : "") +
+            nodes.map((n) => printNode(n, false)).join(asList ? "\n- " : "");
         const insertedContent = [];
         const numberToInsert = nodesToInsert.length;
-        console.log("nodes to insert:", printNodes(nodesToInsert));
+        console.log(`nodes to insert:\n${printNodes(nodesToInsert, true)}`);
         console.log("dom:", getContent(this.editable));
         let reference;
         let didUnwrapPrevious = false;
@@ -490,7 +500,7 @@ export class DomPlugin extends Plugin {
                             reference.parentElement,
                             childNodeIndex(reference)
                         );
-                        console.log(`=> split => dom: ${this.editable.innerHTML}`);
+                        console.log(`=> split => dom: ${printNode(this.editable)}`);
                         // The reference shouldn't have changed, it just moved
                         // into a new parent.
                         // What to do with the potential empty block at the end?
@@ -517,7 +527,7 @@ export class DomPlugin extends Plugin {
                         preserveEmptyText: true,
                     };
                     if (this.dependencies.split.isSplittable(closestBlock(reference))) {
-                        console.log(`=> split => dom: ${this.editable.innerHTML}`);
+                        console.log(`=> split => dom: ${printNode(this.editable)}`);
                         this.dependencies.split.splitBlockNode(params);
                         // The reference shouldn't have changed, it just moved
                         // into a new parent.
@@ -537,18 +547,18 @@ export class DomPlugin extends Plugin {
                     reference.nodeName === "BR" && isFakeLineBreak(reference);
                 reference.before(node);
                 console.log(
-                    `%c${actionIndex++}) ref.before(${printNode(node)}) => dom: ${
-                        this.editable.innerHTML
-                    }`,
+                    `%c${actionIndex++}) ref.before(${printNode(node)}) => dom: ${printNode(
+                        this.editable
+                    )}`,
                     "color: lightgreen"
                 );
                 if (wasRefFakeLineBreak && !isEmptyBlock(closestBlock(reference))) {
                     reference.remove();
                     reference = node;
                     console.log(
-                        `${actionIndex++}) reference was fake linebreak made visible => dom: ${
-                            this.editable.innerHTML
-                        }`
+                        `${actionIndex++}) reference was fake linebreak made visible => dom: ${printNode(
+                            this.editable
+                        )}`
                     );
                 }
                 insertedContent.push(node);
@@ -569,10 +579,7 @@ export class DomPlugin extends Plugin {
         ) {
             reference.remove();
         }
-        console.log(
-            "inserted",
-            insertedContent.map((n) => n.outerHTML || n.textContent)
-        );
+        console.log(`inserted:\n${printNodes(insertedContent, true)}`);
         return insertedContent;
     }
     isAtStartOfBlock(node) {
