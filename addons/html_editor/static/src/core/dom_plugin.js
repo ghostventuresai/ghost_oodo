@@ -40,6 +40,7 @@ import {
 } from "@html_editor/utils/base_container";
 import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
 import { getContent } from "../../tests/_helpers/selection";
+import { isFakeLineBreak } from "@html_editor/utils/dom_state";
 
 /**
  * @typedef {Object} DomShared
@@ -218,7 +219,9 @@ export class DomPlugin extends Plugin {
         const nodesToInsert = this.prepareContentForInsertion(content);
         if (!nodesToInsert.length) {
             return nodesToInsert;
-        } // Insert the content.
+        }
+
+        // Insert the content.
 
         this.trigger("on_will_insert_handlers", nodesToInsert);
         let insertedContent = this.insertPreparedContent(nodesToInsert);
@@ -530,6 +533,8 @@ export class DomPlugin extends Plugin {
                 }
                 node = this.processThrough("node_to_insert_processors", node, reference);
                 this.trigger("on_will_insert_node_handlers", node, reference);
+                const wasRefFakeLineBreak =
+                    reference.nodeName === "BR" && isFakeLineBreak(reference);
                 reference.before(node);
                 console.log(
                     `%c${actionIndex++}) ref.before(${printNode(node)}) => dom: ${
@@ -537,6 +542,15 @@ export class DomPlugin extends Plugin {
                     }`,
                     "color: lightgreen"
                 );
+                if (wasRefFakeLineBreak && !isEmptyBlock(closestBlock(reference))) {
+                    reference.remove();
+                    reference = node;
+                    console.log(
+                        `${actionIndex++}) reference was fake linebreak made visible => dom: ${
+                            this.editable.innerHTML
+                        }`
+                    );
+                }
                 insertedContent.push(node);
                 didUnwrapPrevious = false;
             }
@@ -740,14 +754,6 @@ export class DomPlugin extends Plugin {
                 offset = 0;
             }
         }
-        if (isSelfClosingElement(node)) {
-            if (!node.previousSibling || isSelfClosingElement(node.previousSibling)) {
-                // Will have to be removed later.
-                node.before(this.document.createTextNode(""));
-            }
-            node = node.previousSibling;
-            offset = 0;
-        }
         // Will be empty text node if split at end -> remove it later.
         if (node.nodeType === Node.TEXT_NODE) {
             if (offset === 0) {
@@ -756,6 +762,8 @@ export class DomPlugin extends Plugin {
                 console.log("(ref = split text)");
             }
             return offset === 0 ? node : node.splitText(offset);
+        } else if (isSelfClosingElement(node)) {
+            return node;
         } else {
             // Will have to be removed later.
             console.log("(ref = prepend empty text)");
