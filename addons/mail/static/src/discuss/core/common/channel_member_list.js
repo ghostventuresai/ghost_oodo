@@ -2,9 +2,10 @@ import { ActionPanel } from "@mail/discuss/core/common/action_panel";
 import { ChannelMember } from "@mail/discuss/core/common/channel_member";
 import { ChannelActionDialog } from "@mail/discuss/core/common/channel_action_dialog";
 import { ChannelInvitation } from "@mail/discuss/core/common/channel_invitation";
+import { DiscussChannel } from "@mail/discuss/core/common/discuss_channel_model";
 import { SearchInput } from "@mail/core/common/search_input";
 
-import { Component, onWillUpdateProps, onWillStart } from "@odoo/owl";
+import { Component, onWillUpdateProps, onWillStart, props, types } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { onWillRender } from "@web/owl2/utils";
 
@@ -38,8 +39,14 @@ export const MEMBER_CATEGORIES = [
  */
 export class ChannelMemberList extends Component {
     static components = { ActionPanel, ChannelActionDialog, ChannelMember, SearchInput };
-    static props = ["channel", "close?", "openChannelInvitePanel", "className?"];
     static template = "discuss.ChannelMemberList";
+    props = props({
+        /** @type {import("models").DiscussChannel} channel */
+        channel: types.instanceOf(DiscussChannel),
+        "className?": types.string(),
+        "close?": types.function(),
+        openChannelInvitePanel: types.function(),
+    });
 
     setup() {
         super.setup();

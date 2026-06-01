@@ -1,13 +1,13 @@
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
-/**
- * @typedef {Object} Props
- * @property {import('models').Thread} thread
- * @extends {Component<Props, Env>}
- */
+import { Thread } from "@mail/core/common/thread_model";
+
 export class Priority extends Component {
     static template = "mail.Priority";
-    static props = ["thread"];
+    props = props({
+        /** @type {import("models").Thread} thread */
+        thread: types.instanceOf(Thread),
+    });
 
     get priorityDefinition() {
         return Object.fromEntries(this.props.thread.priority_definition);

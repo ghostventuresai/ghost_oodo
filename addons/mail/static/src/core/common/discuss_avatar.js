@@ -1,7 +1,13 @@
 import { ImStatus } from "@mail/core/common/im_status";
 import { ThreadIcon } from "@mail/core/common/thread_icon";
+import { ChannelMember } from "@mail/discuss/core/common/channel_member_model";
+import { DiscussChannel } from "@mail/discuss/core/common/discuss_channel_model";
+import { MailGuest } from "@mail/core/common/mail_guest_model";
+import { ResPartner } from "@mail/core/common/res_partner_model";
+import { ResUsers } from "@mail/core/common/res_users_model";
+import { Thread } from "@mail/core/common/thread_model";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 import { isBrowserSafari } from "@web/core/browser/feature_detection";
 
 let nextId = 0;
@@ -26,16 +32,26 @@ let nextId = 0;
  */
 export class DiscussAvatar extends Component {
     static template = "mail.DiscussAvatar";
-    static props = [
-        "className?",
-        "iconExtraTransform?",
-        "imgRoundedClass?",
-        "record",
-        "size?",
-        "typing?",
-    ];
-    static defaultProps = { className: "", size: 32, typing: true };
     static components = { ImStatus, ThreadIcon };
+    props = props(
+        {
+            "className?": types.string(),
+            "iconExtraTransform?": types.string(),
+            "imgRoundedClass?": types.string(),
+            /** @type {import("models").ChannelMember|import("models").DiscussChannel|import("models").MailGuest|import("models").ResPartner|import("models").ResUsers|import("models").Thread} record */
+            record: types.or([
+                types.instanceOf(ChannelMember),
+                types.instanceOf(DiscussChannel),
+                types.instanceOf(MailGuest),
+                types.instanceOf(ResPartner),
+                types.instanceOf(ResUsers),
+                types.instanceOf(Thread),
+            ]),
+            "size?": types.number(),
+            "typing?": types.boolean(),
+        },
+        { className: "", size: 32, typing: true }
+    );
 
     setup() {
         super.setup();

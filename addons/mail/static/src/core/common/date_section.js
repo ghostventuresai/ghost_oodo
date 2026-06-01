@@ -1,14 +1,12 @@
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 import { isMobileOS } from "@web/core/browser/feature_detection";
 
-/**
- * @typedef {Object} Props
- * @property {string} date
- * @property {string} [className]
- */
 export class DateSection extends Component {
     static template = "mail.DateSection";
-    static props = ["date", "className?"];
+    props = props({
+        "className?": types.string(),
+        date: types.string(),
+    });
 
     get isMobileOS() {
         return isMobileOS();

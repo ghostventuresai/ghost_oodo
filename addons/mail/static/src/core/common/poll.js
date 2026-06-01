@@ -1,8 +1,9 @@
 import { useState } from "@web/owl2/utils";
+import { MailPollModel } from "@mail/core/common/mail_poll_model";
 import { PollVotesPanel } from "@mail/core/common/poll_votes_panel";
 import { useDynamicInterval } from "@mail/utils/common/misc";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
 import { _t } from "@web/core/l10n/translation";
 
@@ -15,7 +16,10 @@ const { DateTime } = luxon;
  */
 export class Poll extends Component {
     static template = "mail.Poll";
-    static props = ["poll"];
+    props = props({
+        /** @type {import("models").MailPollModel} poll */
+        poll: types.instanceOf(MailPollModel),
+    });
 
     setup() {
         this.state = useState({

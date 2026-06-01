@@ -1,5 +1,6 @@
 import { useRef } from "@web/owl2/utils";
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
+import { Message } from "@mail/core/common/message_model";
 
 import { useMessageActions } from "@mail/core/common/message_actions";
 import { MessageReactionList } from "@mail/core/common/message_reaction_list";
@@ -9,9 +10,13 @@ import { useEmojiPicker } from "@web/core/emoji_picker/emoji_picker";
 import { isMobileOS } from "@web/core/browser/feature_detection";
 
 export class MessageReactions extends Component {
-    static props = ["message", "openReactionMenu"];
     static template = "mail.MessageReactions";
     static components = { MessageReactionList, QuickReactionMenu };
+    props = props({
+        /** @type {import("models").Message} message */
+        message: types.instanceOf(Message),
+        openReactionMenu: types.function(),
+    });
 
     setup() {
         super.setup();

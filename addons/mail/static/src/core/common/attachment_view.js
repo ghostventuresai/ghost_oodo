@@ -1,10 +1,5 @@
 import { useComponent, useLayoutEffect, useRef, useState } from "@web/owl2/utils";
-import {
-    Component,
-    onMounted,
-    onWillUnmount,
-    onWillUpdateProps,
-} from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, onWillUpdateProps, props, types } from "@odoo/owl";
 
 import { useService } from "@web/core/utils/hooks";
 import { deepEqual } from "@web/core/utils/objects";
@@ -13,7 +8,10 @@ import { hidePDFJSButtons } from "@web/core/utils/pdfjs";
 class AbstractAttachmentView extends Component {
     static template = "mail.AttachmentView";
     static components = {};
-    static props = ["threadId", "threadModel"];
+    props = props({
+        threadId: types.number(),
+        threadModel: types.string(),
+    });
 
     setup() {
         super.setup();

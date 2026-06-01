@@ -1,12 +1,20 @@
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
+import { Message } from "@mail/core/common/message_model";
 
 import { useService } from "@web/core/utils/hooks";
 import { url } from "@web/core/utils/urls";
 
 export class MessageInReply extends Component {
-    static props = ["class?", "message", "onClick?"];
-    static defaultProps = { class: "" };
     static template = "mail.MessageInReply";
+    props = props(
+        {
+            "class?": types.string(),
+            /** @type {import("models").Message} message */
+            message: types.instanceOf(Message),
+            "onClick?": types.function(),
+        },
+        { class: "" }
+    );
 
     setup() {
         super.setup();

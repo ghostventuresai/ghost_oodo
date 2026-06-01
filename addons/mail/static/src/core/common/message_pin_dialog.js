@@ -1,4 +1,5 @@
-import { Component } from "@odoo/owl";
+import { Message } from "@mail/core/common/message_model";
+import { Component, props, types } from "@odoo/owl";
 
 import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
@@ -7,12 +8,16 @@ import { discussComponentRegistry } from "./discuss_component_registry";
 
 export class MessagePinDialog extends Component {
     static components = { Dialog };
-    static props = {
-        close: Function,
-        message: Object,
-        isUnpin: { type: Boolean, optional: true },
-    };
     static template = "mail.MessagePinDialog";
+    props = props(
+        {
+            close: types.function(),
+            "isUnpin?": types.boolean(),
+            /** @type {import("models").Message} message */
+            message: types.instanceOf(Message),
+        },
+        { isUnpin: false }
+    );
 
     get messageComponent() {
         return discussComponentRegistry.get("Message");

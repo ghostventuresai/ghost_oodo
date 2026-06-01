@@ -1,10 +1,11 @@
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
+import { Country } from "@mail/core/common/country_model";
 
-/**
- * @typedef {Object} Props
- * @extends {Component<Props, Env>}
- */
 export class CountryFlag extends Component {
-    static props = ["country", "class?"];
     static template = "mail.CountryFlag";
+    props = props({
+        "class?": types.string(),
+        /** @type {import("models").Country} country */
+        country: types.instanceOf(Country),
+    });
 }

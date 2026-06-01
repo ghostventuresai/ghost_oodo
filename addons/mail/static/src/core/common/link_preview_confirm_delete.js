@@ -1,22 +1,20 @@
 import { useSubEnv } from "@web/owl2/utils";
-import { Component } from "@odoo/owl";
+import { MessageLinkPreview } from "@mail/core/common/message_link_preview_model";
+import { Component, props, types } from "@odoo/owl";
 
 import { Dialog } from "@web/core/dialog/dialog";
 import { useService } from "@web/core/utils/hooks";
 
-/**
- * @typedef {Object} Props
- * @property {import("models").LinkPreview} linkPreview
- * @property {function} [delete] Function bound to the delete button
- * @property {function} [deleteAll] Function bound to the delete all button
- * @property {function} close
- * @property {Component} LinkPreviewListComponent
- * @extends {Component<Props, Env>}
- */
 export class LinkPreviewConfirmDelete extends Component {
     static components = { Dialog };
-    static props = ["LinkPreview", "messageLinkPreview", "close"];
     static template = "mail.LinkPreviewConfirmDelete";
+    props = props({
+        close: types.function(),
+        /** @type {typeof import("@mail/core/common/link_preview").LinkPreview} LinkPreview */
+        LinkPreview: types.function(),
+        /** @type {import("models").MessageLinkPreview} messageLinkPreview */
+        messageLinkPreview: types.instanceOf(MessageLinkPreview),
+    });
 
     setup() {
         super.setup();

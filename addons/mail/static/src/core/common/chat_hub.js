@@ -2,7 +2,7 @@ import { useExternalListener, useLayoutEffect, useRef, useState } from "@web/owl
 import { ChatWindow } from "@mail/core/common/chat_window";
 import { ActionList } from "@mail/core/common/action_list";
 import { useHover, useMovable } from "@mail/utils/common/hooks";
-import { Component } from "@odoo/owl";
+import { Component, props } from "@odoo/owl";
 
 import { browser } from "@web/core/browser/browser";
 import { Dropdown } from "@web/core/dropdown/dropdown";
@@ -16,8 +16,8 @@ import { Action } from "@mail/core/common/action";
 
 export class ChatHub extends Component {
     static components = { ActionList, ChatBubble, ChatWindow, Dropdown };
-    static props = [];
     static template = "mail.ChatHub";
+    props = props({});
 
     get chatHub() {
         return this.store.chatHub;

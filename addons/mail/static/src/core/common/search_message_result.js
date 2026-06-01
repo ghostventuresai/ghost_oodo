@@ -1,17 +1,19 @@
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 import { MessageCardList } from "./message_card_list";
+import { MessageSearchState } from "@mail/core/common/message_search_hook";
+import { Thread } from "@mail/core/common/thread_model";
 import { _t } from "@web/core/l10n/translation";
 
-/**
- * @typedef {Object} Props
- * @property {import("@mail/core/common/thread_model").Thread} thread
- * @property {ReturnType<typeof import("@mail/core/common/message_search_hook").useMessageSearch>} messageSearch
- * @property {function} [onClickJump]
- */
 export class SearchMessageResult extends Component {
     static template = "mail.SearchMessageResult";
     static components = { MessageCardList };
-    static props = ["thread", "messageSearch", "onClickJump?"];
+    props = props({
+        /** @type {ReturnType<typeof import("@mail/core/common/message_search_hook").useMessageSearch>} messageSearch */
+        messageSearch: types.instanceOf(MessageSearchState),
+        "onClickJump?": types.function(),
+        /** @type {import("models").Thread} thread */
+        thread: types.instanceOf(Thread),
+    });
 
     get MESSAGE_FOUND() {
         if (this.props.messageSearch.messages.length === 0) {

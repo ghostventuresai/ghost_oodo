@@ -8,8 +8,9 @@ import { CountryFlag } from "@mail/core/common/country_flag";
 import { useThreadActions } from "@mail/core/common/thread_actions";
 import { useHover, useMessageScrolling } from "@mail/utils/common/hooks";
 import { isEventHandled } from "@web/core/utils/misc";
+import { ChatWindow as ChatWindowModel } from "@mail/core/common/chat_window_model";
 
-import { Component, toRaw } from "@odoo/owl";
+import { Component, props, toRaw, types } from "@odoo/owl";
 
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { localization } from "@web/core/l10n/localization";
@@ -36,8 +37,12 @@ export class ChatWindow extends Component {
         AutoresizeInput,
         Typing,
     };
-    static props = ["chatWindow", "right?"];
     static template = "mail.ChatWindow";
+    props = props({
+        /** @type {import("models").ChatWindow} chatWindow */
+        chatWindow: types.instanceOf(ChatWindowModel),
+        "right?": types.number(),
+    });
 
     setup() {
         super.setup();

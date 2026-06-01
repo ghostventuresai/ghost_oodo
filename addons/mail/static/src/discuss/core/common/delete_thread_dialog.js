@@ -1,6 +1,7 @@
 import { ActionPanel } from "@mail/discuss/core/common/action_panel";
+import { DiscussChannel } from "@mail/discuss/core/common/discuss_channel_model";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
 import { rpc } from "@web/core/network/rpc";
 import { _t } from "@web/core/l10n/translation";
@@ -8,8 +9,12 @@ import { useService } from "@web/core/utils/hooks";
 
 export class DeleteThreadDialog extends Component {
     static components = { ActionPanel };
-    static props = ["channel", "close"];
     static template = "discuss.DeleteThreadDialog";
+    props = props({
+        /** @type {import("models").DiscussChannel} channel */
+        channel: types.instanceOf(DiscussChannel),
+        close: types.function(),
+    });
 
     setup() {
         super.setup();

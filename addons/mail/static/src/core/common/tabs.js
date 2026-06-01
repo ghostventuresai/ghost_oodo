@@ -1,6 +1,6 @@
 import { useChildSubEnv, useLayoutEffect, useRef, useState } from "@web/owl2/utils";
 import { useChildRefs, useForwardRefsToParent, useScrollState } from "@mail/utils/common/hooks";
-import { Component, xml } from "@odoo/owl";
+import { Component, props, types, xml } from "@odoo/owl";
 import { useForwardRefToParent } from "@web/core/utils/hooks";
 
 /**
@@ -14,13 +14,15 @@ import { useForwardRefToParent } from "@web/core/utils/hooks";
  */
 export class Tabs extends Component {
     static template = "mail.Tabs";
-    static props = {
-        direction: { type: String, optional: true, validate: (d) => ["v", "h"].includes(d) },
-        initialTabId: { optional: true },
-        ref: { type: Function, optional: true },
-        slots: { type: Object, optional: true },
-    };
-    static defaultProps = { direction: "v" };
+    props = props(
+        {
+            "direction?": types.selection(["h", "v"]),
+            "initialTabId?": types.any(),
+            "ref?": types.function(),
+            "slots?": types.object(),
+        },
+        { direction: "v" }
+    );
 
     setup() {
         this.state = useState({ activeHeaderId: this.props.initialTabId });
@@ -65,10 +67,14 @@ export class Tabs extends Component {
     }
 }
 
-const TAB_HEADER_PROPS = ["id", "title?", "slots?"];
 export class InternalTabHeader extends Component {
     static template = "mail.InternalTabHeader";
-    static props = [...TAB_HEADER_PROPS, "headerRefs"];
+    props = props({
+        headerRefs: types.object(),
+        id: types.any(),
+        "slots?": types.selection(["id", "title?", "slots?"]),
+        "title?": types.string(),
+    });
 
     setup() {
         super.setup(...arguments);
@@ -95,12 +101,20 @@ export class InternalTabHeader extends Component {
 export class TabHeader extends Component {
     static template = xml`<InternalTabHeader id="this.props.id" title="this.props.title" headerRefs="this.env.tabsContext.headerRefs"><t t-call-slot="default"/></InternalTabHeader>`;
     static components = { InternalTabHeader };
-    static props = TAB_HEADER_PROPS;
+    props = props({
+        id: types.any(),
+        "slots?": types.object(),
+        "title?": types.string(),
+    });
 }
 
 export class TabPanel extends Component {
     static template = "mail.TabPanel";
-    static props = ["id", "slots?", "onBecameVisible?"];
+    props = props({
+        id: types.any(),
+        "onBecameVisible?": types.function(),
+        "slots?": types.object(),
+    });
 
     setup() {
         super.setup(...arguments);

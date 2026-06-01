@@ -1,4 +1,4 @@
-import { Component } from "@odoo/owl";
+import { Component, props } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { ImStatus } from "./im_status";
@@ -9,8 +9,8 @@ import { rpc } from "@web/core/network/rpc";
 
 export class ImStatusDropdown extends Component {
     static components = { Dropdown, DropdownItem, ImStatus };
-    static props = [];
     static template = "mail.ImStatusDropdown";
+    props = props({});
 
     setup() {
         this.store = useService("mail.store");

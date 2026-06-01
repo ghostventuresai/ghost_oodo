@@ -1,8 +1,9 @@
 import { DateSection } from "@mail/core/common/date_section";
 import { ActionPanel } from "@mail/discuss/core/common/action_panel";
 import { AttachmentList } from "@mail/core/common/attachment_list";
+import { DiscussChannel } from "@mail/discuss/core/common/discuss_channel_model";
 
-import { Component, onWillStart, onWillUpdateProps } from "@odoo/owl";
+import { Component, onWillStart, onWillUpdateProps, props, types } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { useSequential, useVisible } from "@mail/utils/common/hooks";
 
@@ -13,8 +14,12 @@ import { useSequential, useVisible } from "@mail/utils/common/hooks";
  */
 export class AttachmentPanel extends Component {
     static components = { ActionPanel, AttachmentList, DateSection };
-    static props = ["channel", "close?"];
     static template = "mail.AttachmentPanel";
+    props = props({
+        /** @type {import("models").DiscussChannel} channel */
+        channel: types.instanceOf(DiscussChannel),
+        "close?": types.function(),
+    });
 
     setup() {
         super.setup();

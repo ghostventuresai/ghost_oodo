@@ -1,13 +1,13 @@
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
-/**
- * @typedef {Object} Props
- * @property {import("models").Poll} poll
- * @extends {Component<Props, Env>}
- */
+import { MailPollModel } from "@mail/core/common/mail_poll_model";
+
 export class PollResult extends Component {
     static template = "mail.PollResult";
-    static props = { poll: Object };
+    props = props({
+        /** @type {import("models").MailPollModel} poll */
+        poll: types.instanceOf(MailPollModel),
+    });
 
     onClickViewPoll() {
         this.env.messageHighlight.highlightMessage(

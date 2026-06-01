@@ -1,4 +1,5 @@
-import { Component, xml } from "@odoo/owl";
+import { DiscussChannel } from "@mail/discuss/core/common/discuss_channel_model";
+import { Component, props, types, xml } from "@odoo/owl";
 import { ActionPanel } from "@mail/discuss/core/common/action_panel";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
@@ -10,19 +11,26 @@ import { useDropdownState } from "@web/core/dropdown/dropdown_hooks";
 import { useHover } from "@mail/utils/common/hooks";
 
 class NotificationDialog extends Component {
-    static props = ["close?"];
     static components = { Dialog, DiscussNotificationSettingsClientAction };
     static template = xml`
         <Dialog size="'md'" footer="false">
             <DiscussNotificationSettingsClientAction/>
         </Dialog>
     `;
+    props = props({
+        "close?": types.function(),
+    });
 }
 
 export class NotificationSettings extends Component {
     static components = { ActionPanel, Dropdown, DropdownItem };
-    static props = ["channel", "className?", "close?"];
     static template = "discuss.NotificationSettings";
+    props = props({
+        /** @type {import("models").DiscussChannel} channel */
+        channel: types.instanceOf(DiscussChannel),
+        "className?": types.string(),
+        "close?": types.function(),
+    });
 
     setup() {
         this.store = useService("mail.store");
