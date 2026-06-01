@@ -554,12 +554,14 @@ export class DomPlugin extends Plugin {
                 );
                 if (wasRefFakeLineBreak && !isEmptyBlock(closestBlock(reference))) {
                     reference.remove();
-                    reference = node;
-                    console.log(
-                        `${actionIndex++}) reference was fake linebreak made visible => dom: ${printNode(
-                            this.editable
-                        )}`
-                    );
+                    if (!node.nextSibling) {
+                        // Will have to be removed later.
+                        node.after(this.document.createTextNode(""));
+                    }
+                    reference = node.nextSibling;
+                    console.log(`${actionIndex++}) reference was fake linebreak made visible`);
+                    console.log(`=> dom: ${printNode(this.editable)}`);
+                    console.log(`=> ref = ${printNode(reference)}`);
                 }
                 insertedContent.push(node);
                 didUnwrapPrevious = false;
