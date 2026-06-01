@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="website_sale.donation.recurrenceSelect">
+    <select class="s_donation_recurrence_select form-select form-select-sm w-auto"
+            t-att-aria-label="ariaLabel">
+        <t t-foreach="options" t-as="option" t-key="option.id">
+            <option t-att-value="option.id" t-out="option.name"/>
+        </t>
+    </select>
+</t>
+
+</templates>

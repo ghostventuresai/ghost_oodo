@@ -1,4 +1,5 @@
-.s_donation:not([data-vcss]) {
+.s_donation:not([data-vcss]),
+.s_donation_inline:not([data-vcss]) {
     @include o-input-number-no-arrows();
 
     .s_donation_btn {
@@ -12,7 +13,6 @@
     #s_donation_amount_input {
         border: none;
         outline: none;
-        max-width: 145px;
         background-color: transparent;
         font-size: inherit;
         color: inherit;
@@ -22,6 +22,9 @@
             color: inherit;
         }
     }
+}
+
+.s_donation:not([data-vcss]) {
     .s_donation_range_slider_wrap {
         // not at 100% to prevent the bubble overflowing the viewport
         // to the right (with small device when set with max value)
@@ -32,7 +35,7 @@
         }
         .s_range_bubble {
             position: absolute;
-            left: 0%;
+            left: 0;
             margin-top: 28px;
             padding: 0.5rem 1rem;
             color: color-contrast(o-color('primary'));
@@ -40,7 +43,7 @@
             @include font-size(1.15rem);
             border-radius: 0.3rem;
             transform: translateX(-50%);
-    
+
             &::after {
                 content: "";
                 position: absolute;
@@ -53,5 +56,44 @@
                 margin-left: -5px;
             }
         }
+    }
+}
+
+.s_donation_inline:not([data-vcss]) {
+    .s_donation_prefilled_buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 !important;
+
+        > div {
+            display: inline-flex;
+            align-items: center;
+            margin: 0 !important;
+        }
+        .s_donation_btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+            border-radius: $border-radius;
+            margin: 0 !important;
+        }
+        .s_donation_description {
+            margin: 0 0 0 0.5rem !important;
+            font-size: 0.75rem;
+        }
+    }
+    #s_donation_amount_input {
+        max-width: 130px;
+    }
+    .s_donation_range_slider_wrap {
+        flex: 0 0 100%;
+        width: 100%;
+    }
+    .s_donation_recurrence_select {
+        display: inline-block;
+        flex: 0 0 auto;
+        width: auto;
+        margin: 0;
     }
 }
