@@ -439,10 +439,7 @@ export class DomPlugin extends Plugin {
         const printNodes = (nodes) => nodes.map((n) => printNode(n, false)).join("");
         const insertedContent = [];
         const numberToInsert = nodesToInsert.length;
-        console.log(
-            "nodes to insert:",
-            nodesToInsert.map((n) => n.outerHTML)
-        );
+        console.log("nodes to insert:", printNodes(nodesToInsert));
         console.log("dom:", getContent(this.editable));
         let reference;
         let didUnwrapPrevious = false;
