@@ -40,6 +40,7 @@ export class Clickbot {
                 testedViews: 0,
                 appIndex: 0,
                 menuIndex: 0,
+                errorMenuCount: 0,
             }
         );
         this._actionCount = 0;
@@ -69,7 +70,11 @@ export class Clickbot {
             }
 
             this._logStatistics();
-            console.log(SUCCESS_SIGNAL);
+            if (this.state.errorMenuCount === 0) {
+                console.log(SUCCESS_SIGNAL);
+            } else {
+                console.error(FAILURE_SIGNAL);
+            }
         } catch (err) {
             this._logStatistics();
             if (err instanceof ClickbotStopError) {
@@ -122,6 +127,9 @@ export class Clickbot {
         console.log(`Test took ${(performance.now() - this.state.startTime) / 1000} seconds`);
         console.log(`Successfully tested ${this.state.testedApps.length} apps`);
         console.log(`Successfully tested ${this.state.testedMenus.length} menus`);
+        if (this.state.errorMenuCount > 0) {
+            console.log(`Error found while testing ${this.state.errorMenuCount} menus`);
+        }
         console.log(`Successfully tested ${this.state.testedViews} views`);
         console.log(`Successfully tested ${this.state.testedModals} modals`);
         console.log(`Successfully tested ${this.state.testedFilters} filters`);
@@ -352,8 +360,9 @@ export class Clickbot {
                 await this._testViews();
             }
         } catch (err) {
+            this.state.errorMenuCount++;
+            console.error(err.message);
             console.error(`Error while testing ${menu.name} (${menu.xmlid})`);
-            throw err;
         }
     }
 
