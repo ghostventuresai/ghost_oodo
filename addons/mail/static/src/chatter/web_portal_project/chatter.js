@@ -99,15 +99,21 @@ export class Chatter extends Component {
         this.state.thread = this.store["mail.thread"].insert(data);
         if (threadId === false) {
             if (this.state.thread.messages.length === 0) {
-                this.state.thread.messages.push({
+                const messageData = {
                     id: this.store.getNextTemporaryId(),
-                    author_id: this.state.thread.effectiveSelf,
                     body: _t("Creating a new record..."),
                     message_type: "notification",
                     thread: this.state.thread,
                     res_id: threadId,
                     model: threadModel,
-                });
+                };
+                const { effectiveSelf } = this.state.thread;
+                if (effectiveSelf.Model._name === "res.partner") {
+                    messageData.author_id = effectiveSelf;
+                } else if (effectiveSelf.Model._name === "mail.guest") {
+                    messageData.author_guest_id = effectiveSelf;
+                }
+                this.state.thread.messages.push(messageData);
             }
         }
     }

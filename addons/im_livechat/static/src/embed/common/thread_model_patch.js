@@ -39,7 +39,8 @@ patch(Thread.prototype, {
                 ].get(extraData.selected_answer_id);
             }
             const temporaryMsg = this.store["mail.message"].insert({
-                author_id: this.store.self,
+                author_id: this.store.self_partner,
+                author_guest_id: this.store.self_guest,
                 body: await generateEmojisOnHtml(body, { allowEmojiLoading: false }),
                 id: this.store.getNextTemporaryId(),
                 model: "discuss.channel",
