@@ -315,10 +315,8 @@ test("generic tags are case insensitive", async () => {
 });
 
 test("kanban records are clickable by default", async () => {
-    await mountView({
-        type: "kanban",
-        resModel: "partner",
-        arch: `
+    Partner._views = {
+        kanban: `
             <kanban>
                 <templates>
                     <t t-name="card">
@@ -326,12 +324,25 @@ test("kanban records are clickable by default", async () => {
                     </t>
                 </templates>
             </kanban>`,
-        selectRecord: (resId) => {
-            expect(resId).toBe(1, { message: "should trigger an event to open the form view" });
+        form: `<form><field name="foo"/></form>`,
+        search: `<search/>`,
+    };
+    defineActions([
+        {
+            id: 1,
+            res_model: "partner",
+            views: [
+                [false, "kanban"],
+                [false, "form"],
+            ],
         },
-    });
+    ]);
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction(1);
 
-    await contains(".o_kanban_record").click();
+    expect(".o_kanban_record:not(.o_kanban_ghost):eq(0)").toHaveClass("cursor-pointer");
+    await contains(".o_kanban_record:eq(0)").click();
+    expect(".o_form_view").toHaveCount(1);
 });
 
 test("kanban records with global_click='0'", async () => {
@@ -353,6 +364,31 @@ test("kanban records with global_click='0'", async () => {
 
     await contains(".o_kanban_record").click();
     expect.verifySteps([]);
+});
+
+test("cursor-pointer is not set on kanban cards when no form view is available", async () => {
+    Partner._views = {
+        kanban: `
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <field name="foo"/>
+                    </t>
+                </templates>
+            </kanban>`,
+        search: `<search/>`,
+    };
+    defineActions([
+        {
+            id: 1,
+            res_model: "partner",
+            views: [[false, "kanban"]],
+        },
+    ]);
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction(1);
+
+    expect(".o_kanban_record:not(.o_kanban_ghost)").not.toHaveClass("cursor-pointer");
 });
 
 test("float fields are formatted properly without using a widget", async () => {

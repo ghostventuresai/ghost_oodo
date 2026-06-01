@@ -327,7 +327,7 @@ export class ListRenderer extends Component {
             this.dialogClose.forEach((close) => close());
         });
 
-        this.hasFormView = this.env.config.views?.some((view) => view[1] === "form");
+        this.hasFormView = this.env.config?.views?.some((view) => view[1] === "form");
     }
 
     displaySaveNotification() {

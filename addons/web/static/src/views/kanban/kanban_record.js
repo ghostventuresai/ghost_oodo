@@ -205,6 +205,8 @@ export class KanbanRecord extends Component {
 
         this.longTouchTimer = null;
         this.touchStartMs = 0;
+
+        this.hasFormView = this.env.config?.views?.some((view) => view[1] === "form");
     }
 
     get record() {
@@ -243,7 +245,11 @@ export class KanbanRecord extends Component {
         if (canResequence) {
             classes.push("o_draggable");
         }
-        if (forceGlobalClick || archInfo.openAction || archInfo.canOpenRecords) {
+        if (
+            forceGlobalClick ||
+            archInfo.openAction ||
+            (archInfo.canOpenRecords && this.hasFormView)
+        ) {
             classes.push("cursor-pointer");
         }
         if (progressBarState) {
