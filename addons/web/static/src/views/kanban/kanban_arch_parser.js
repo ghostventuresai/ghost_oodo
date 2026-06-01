@@ -4,9 +4,9 @@ import { stringToOrderBy } from "@web/search/utils/order_by";
 import { CardArchParser } from "@web/views/card/card_arch_parser";
 import { processButton } from "@web/views/utils";
 
-export class KanbanArchParser extends CardArchParser {
+export class KanbanArchParser {
     parse(xmlDoc, models, modelName) {
-        const cardArchInfo = super.parse(xmlDoc, models, modelName);
+        const cardArchInfo = new CardArchParser().parse(xmlDoc, models, modelName);
 
         const action = xmlDoc.getAttribute("action");
         const type = xmlDoc.getAttribute("type");
