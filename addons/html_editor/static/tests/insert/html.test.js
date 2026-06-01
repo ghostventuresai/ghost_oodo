@@ -69,7 +69,7 @@ describe("collapsed selection", () => {
         await testEditor({
             contentBefore: "<p>a[]e<br></p>",
             stepFunction: insertHTML("<p>b</p><p>c</p><p>d</p>"),
-            contentAfter: "<p>ab</p><p>c</p><p>d[]e</p>",
+            contentAfter: "<p>ab</p><p>c</p><p>d[]e<br></p>",
         });
     });
 
