@@ -433,8 +433,17 @@ export class DomPlugin extends Plugin {
                 // We used to have the `shouldUnwrap` condition as well.
                 this.processThrough("element_to_isolate_processors", currentNode, index === 0);
                 console.log("unwrapping");
-                nodes = [...currentNode.childNodes];
-                didUnwrap = index === 0;
+                if (isBlock(currentNode)) {
+                    nodes = [...currentNode.childNodes]; // unwrap
+                    // Keep the visual line breaks where we want them.
+                    if (index && !this.isAtStartOfBlock(reference)) {
+                        nodes.unshift(this.document.createElement("br"));
+                    }
+                    if (!index && !this.isAtEndOfBlock(reference)) {
+                        nodes.push(this.document.createElement("br"));
+                    }
+                    didUnwrap = index === 0;
+                }
             }
             while (nodes.length) {
                 console.log(
@@ -454,7 +463,10 @@ export class DomPlugin extends Plugin {
                         node.outerHTML || node.textContent
                     );
                     const isAtStartOfParent = childNodeIndex(reference) === 0;
-                    if (isAtStartOfParent) {
+                    if (
+                        isAtStartOfParent &&
+                        !isEditionBoundary(reference.parentElement, this.editable)
+                    ) {
                         // TODO: handle if we can't go up.
                         console.log("moving up");
                         reference = reference.parentElement;
@@ -474,15 +486,16 @@ export class DomPlugin extends Plugin {
                         // Inline the content to insert.
                         // There will be more nodes to insert after this.
                         makeContentsInline(node);
-                        nodes.unshift(...node.childNodes); // unwrap
-                        // They should be surrounded with br to keep the line
-                        // breaks.
-                        // if (!this.isAtStartOfBlock(reference)) {
-                        nodes.unshift(this.document.createElement("br"));
-                        // }
-                        // if (!this.isAtEndOfBlock(reference)) {
-                        nodes.push(this.document.createElement("br"));
-                        // }
+                        if (isBlock(node)) {
+                            nodes.unshift(...node.childNodes); // unwrap
+                            // Keep the visual line breaks where we want them.
+                            if (index && !this.isAtStartOfBlock(reference)) {
+                                nodes.unshift(this.document.createElement("br"));
+                            }
+                            if (!index && !this.isAtEndOfBlock(reference)) {
+                                nodes.push(this.document.createElement("br"));
+                            }
+                        }
                         node = nodes.shift();
                     }
                 }
