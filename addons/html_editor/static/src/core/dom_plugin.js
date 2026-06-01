@@ -442,7 +442,7 @@ export class DomPlugin extends Plugin {
                 .replaceAll("\uFEFF", "\\uFEFF");
         };
         const printNodes = (nodes, asList = false) =>
-            (nodes.length > 0 ? "- " : "") +
+            (nodes.length > 0 && asList ? "- " : "") +
             nodes.map((n) => printNode(n, false)).join(asList ? "\n- " : "");
         const insertedContent = [];
         const numberToInsert = nodesToInsert.length;
