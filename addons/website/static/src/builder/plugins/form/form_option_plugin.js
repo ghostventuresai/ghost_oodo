@@ -1,4 +1,4 @@
-import { proxy } from "@odoo/owl";
+import { proxy, markup } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { Cache } from "@web/core/utils/cache";
 import { Plugin } from "@html_editor/plugin";
@@ -47,7 +47,6 @@ import { getParsedDataFor } from "@website/js/utils";
 import { isTargetVisible } from "@html_builder/core/visibility_plugin";
 import { nodeSize } from "@html_editor/utils/position";
 import { applyFunDependOnSelectorAndExclude } from "@html_builder/plugins/utils";
-import { markup } from "@odoo/owl";
 import { isEmpty, isZWS } from "@html_editor/utils/dom_info";
 
 /**
