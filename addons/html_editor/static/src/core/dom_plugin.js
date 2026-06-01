@@ -415,21 +415,42 @@ export class DomPlugin extends Plugin {
      * @returns {Node[]}
      */
     insertPreparedContent(nodesToInsert) {
+        const printNode = (node, inContext = true) => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                if (inContext && !node.textContent) {
+                    const next = node.nextSibling;
+                    if (next) {
+                        return `text node before ${printNode(next)}`;
+                    }
+                    const prev = node.previousSibling;
+                    if (prev) {
+                        return `text node after ${printNode(prev)}`;
+                    }
+                    const parent = node.parentElement;
+                    if (parent) {
+                        return `text node in ${printNode(parent)}`;
+                    }
+                }
+                return `"${node.textContent}"`;
+            }
+            return node.outerHTML;
+        };
+        const printNodes = (nodes) => nodes.map((n) => printNode(n, false)).join("");
         const insertedContent = [];
         const numberToInsert = nodesToInsert.length;
         console.log(
             "nodes to insert:",
             nodesToInsert.map((n) => n.outerHTML)
         );
+        console.log("dom:", this.editable.innerHTML);
         let reference;
         let didUnwrapPrevious = false;
         for (let index = 0; index < numberToInsert; index++) {
+            let actionIndex = 1;
             const currentNode = nodesToInsert.shift();
             console.log(
-                `%c${index}. %cprocessing%c ${currentNode.outerHTML}`,
-                "font-size: 1.5em",
-                "color: green; font-weight: bold",
-                "color: blue"
+                `%c${["I", "II", "III", "IV", "V"][index] || index}. ${printNode(currentNode)}`,
+                "font-size: 1.5em; color: green"
             );
             let nodes = [currentNode];
             reference = this.getInsertionReference(reference);
@@ -440,20 +461,12 @@ export class DomPlugin extends Plugin {
                 this.isBoundaryInsertionNodeMergeable(reference, currentNode)
             ) {
                 this.processThrough("element_to_isolate_processors", currentNode, index === 0);
-                console.log("%cunwrapping currentNode", "color: red");
                 nodes = [...currentNode.childNodes]; // unwrap
+                console.log(`${actionIndex++}) unwrap => ${printNodes(nodes)}`);
                 didUnwrap = true;
             }
+            console.log(`${actionIndex++}) ref = ${printNode(reference)}`);
             while (nodes.length) {
-                console.log(
-                    `%cnodes:\n${nodes
-                        .map((n) => "- %c" + (n.outerHTML || `"${n.textContent}"`))
-                        .join("%c,\n")}`,
-                    "color: green",
-                    ...Array(nodes.length * 2 - 1)
-                        .fill()
-                        .map((v, i) => (i % 2 ? "color: green" : "color: blue"))
-                );
                 // See if we can insert it there.
                 let node = nodes.shift();
                 while (
@@ -462,12 +475,10 @@ export class DomPlugin extends Plugin {
                     !this.isParentCompatible(reference.parentElement, node)
                 ) {
                     console.log(
-                        `%c${reference.parentElement.outerHTML}%c can't accomodate%c ${
-                            node.outerHTML || node.textContent
-                        }`,
-                        "color: blue",
-                        "color: red",
-                        "color: green; font-weight: bold"
+                        `%c${actionIndex++}) can't insert ${printNode(node)} in ${printNode(
+                            reference.parentElement
+                        )}`,
+                        "color: lightred"
                     );
                     const isAtStartOfParent = childNodeIndex(reference) === 0;
                     if (
@@ -476,37 +487,32 @@ export class DomPlugin extends Plugin {
                     ) {
                         // TODO: handle if we can't go up.
                         reference = reference.parentElement;
-                        console.log(
-                            `%cmoving up -> new reference parent: %c${reference.parentElement.outerHTML}`,
-                            "color: red",
-                            "color: blue"
-                        );
+                        console.log(`=> ref = ${printNode(reference)}`);
                     } else if (this.dependencies.split.isSplittable(reference.parentElement)) {
-                        console.log("%csplitting the reference parent", "color: red");
                         // Will this work or do I have to look for the
                         // nearest block?
                         this.dependencies.split.splitElement(
                             reference.parentElement,
                             childNodeIndex(reference)
                         );
+                        console.log(`=> split => dom: ${this.editable.innerHTML}`);
                         // The reference shouldn't have changed, it just moved
                         // into a new parent.
                         // What to do with the potential empty block at the end?
                     } else {
-                        console.log("%cmaking node inline", "color: red");
                         // Inline the content to insert.
                         // There will be more nodes to insert after this.
                         makeContentsInline(node);
                         if (isBlock(node)) {
-                            console.log("%cunwrapping node", "color: red");
                             nodes.unshift(...node.childNodes);
                             didUnwrap = true;
                         }
+                        console.log(`=> inlining => nodes = ${printNodes(nodes)}`);
                         node = nodes.shift();
                     }
                 }
                 if (didUnwrap && didUnwrapPrevious) {
-                    console.log("%cunwrapped this and previous", "color: yellow");
+                    console.log(`${actionIndex++}) previous unwrapped too`);
                     // We're inserting two elements that we need to unwrap, but
                     // we want to preserve the newline between them, so we split.
                     // We need to keep the empty text node as it holds our reference.
@@ -516,31 +522,28 @@ export class DomPlugin extends Plugin {
                         preserveEmptyText: true,
                     };
                     if (this.dependencies.split.isSplittable(closestBlock(reference))) {
-                        console.log("%csplit reference block", "color: red");
+                        console.log(`=> split => dom: ${this.editable.innerHTML}`);
                         this.dependencies.split.splitBlockNode(params);
                         // The reference shouldn't have changed, it just moved
                         // into a new parent.
                         // What to do with the potential empty block at the end?
                     } else {
-                        console.log("%cinsert line break", "color: red");
                         nodes.unshift(node);
                         node = this.document.createElement("br");
+                        console.log(
+                            `=> insert br first => nodes = ${printNodes([node, ...nodes])}`
+                        );
                         // this.dependencies.lineBreak.insertLineBreakNode(params);
                     }
                 }
-                console.log(
-                    `%cwill insert %c${node.outerHTML || `"${node.textContent}"`}%c before%c ${
-                        reference.outerHTML || `"${reference.textContent}"`
-                    }%c in%c ${reference.parentElement.outerHTML}`,
-                    "color: yellow",
-                    "color: green; font-weight: bold",
-                    "color: yellow",
-                    "color: blue",
-                    "color: yellow",
-                    "color: blue"
-                );
                 node = this.processThrough("node_to_insert_processors", node, reference);
                 this.trigger("on_will_insert_node_handlers", node, reference);
+                console.log(
+                    `%c${actionIndex++}) ref.before(${printNode(node)} => dom: ${
+                        this.editable.innerHTML
+                    }`,
+                    "color: lightgreen"
+                );
                 reference.before(node);
                 insertedContent.push(node);
                 didUnwrapPrevious = false;
@@ -731,9 +734,15 @@ export class DomPlugin extends Plugin {
         }
         // Will be empty text node if split at end -> remove it later.
         if (node.nodeType === Node.TEXT_NODE) {
+            if (offset === 0) {
+                console.log("(ref back)");
+            } else {
+                console.log("(ref = split text)");
+            }
             return offset !== 0 ? node.splitText(offset) : node;
         } else {
             // Will have to be removed later.
+            console.log("(ref = prepend empty text)");
             node.prepend(this.document.createTextNode(""));
             return node.firstChild; // What if offset was not 0? Can that happen?
         }
