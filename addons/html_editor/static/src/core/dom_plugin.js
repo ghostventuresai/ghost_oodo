@@ -1,7 +1,6 @@
 import { Plugin } from "../plugin";
 import { closestBlock, isBlock } from "../utils/blocks";
 import {
-    cleanTrailingBR,
     fillEmpty,
     fillShrunkPhrasingParent,
     makeContentsInline,
@@ -16,17 +15,13 @@ import {
     isListElement,
     isListItemElement,
     isParagraphRelatedElement,
-    isProtecting,
-    isProtected,
     isSelfClosingElement,
     isShrunkBlock,
-    isUnprotecting,
     isEditorTab,
     isPhrasingContent,
     isVisible,
     getDeepestEditablePosition,
     isEditionBoundary,
-    isEmpty,
 } from "../utils/dom_info";
 import {
     childNodes,
@@ -34,7 +29,6 @@ import {
     closestElement,
     descendants,
     firstLeaf,
-    getConnectedParents,
     lastLeaf,
 } from "../utils/dom_traversal";
 import { FONT_SIZE_CLASSES, TEXT_STYLE_CLASSES } from "../utils/formatting";
@@ -234,15 +228,15 @@ export class DomPlugin extends Plugin {
 
         // TODO AGE: see if we can do without adding these BR of remove them as
         // soon as they're not useful anymore.
-        for (const parent of getConnectedParents(insertedContent)) {
-            if (
-                !isProtecting(parent) &&
-                !(isProtected(parent) && !isUnprotecting(parent)) &&
-                parent.isContentEditable
-            ) {
-                cleanTrailingBR(parent);
-            }
-        }
+        // for (const parent of getConnectedParents(insertedContent)) {
+        //     if (
+        //         !isProtecting(parent) &&
+        //         !(isProtected(parent) && !isUnprotecting(parent)) &&
+        //         parent.isContentEditable
+        //     ) {
+        //         cleanTrailingBR(parent);
+        //     }
+        // }
 
         // Restore the cursor.
 
@@ -552,8 +546,13 @@ export class DomPlugin extends Plugin {
         if (reference.nodeType === Node.TEXT_NODE && reference.textContent === "") {
             reference.remove();
         }
-        // TODO: properly remove any created empty element.
-        if (reference.nodeType === Node.ELEMENT_NODE && isEmpty(reference)) {
+        // TODO: properly remove any created empty element by reference.
+        if (
+            reference.nodeType === Node.ELEMENT_NODE &&
+            !isSelfClosingElement(reference) &&
+            !reference.childElementCount &&
+            !reference.textContent
+        ) {
             reference.remove();
         }
         console.log(
