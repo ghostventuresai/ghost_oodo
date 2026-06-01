@@ -392,6 +392,10 @@ class SaleOrderLine(models.Model):
     collapse_composition = fields.Boolean(
         string="Collapse Composition", copy=True, default=False
     )  # Whether this section's lines will be hidden in reports and in the portal.
+    section_qty = fields.Float(
+        string="Section Quantity",
+        default=1.0,
+    )  # The total quantity of the section
 
     # === COMPUTE METHODS ===#
 
