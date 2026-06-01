@@ -16,9 +16,6 @@ class AccountPayment(models.Model):
             ('withhold', 'Withhold'),
             ('payment', 'Payment'),
         ],
-        compute='_compute_payment_category',
-        readonly=False,
-        store=True,
         copy=False,
     )
     withholding_line_ids = fields.One2many(
@@ -53,14 +50,6 @@ class AccountPayment(models.Model):
                 payment_withholding_taxes = withholding_taxes.filtered_domain(payment_domain)
 
                 payment.display_withholding = bool(payment_withholding_taxes)
-
-    @api.depends('withholding_line_ids')
-    def _compute_payment_category(self):
-        for payment in self:
-            if payment.withholding_line_ids:
-                payment.payment_category = 'withhold_pay'
-            else:
-                payment.payment_category = 'payment'
 
     @api.depends('company_id')
     def _compute_withholding_hide_tax_base_account(self):
@@ -110,3 +99,11 @@ class AccountPayment(models.Model):
         if self.payment_category != 'payment' and self.withholding_line_ids:
             withholding_lines += self.withholding_line_ids._prepare_withholding_amls_create_values()
         return withholding_lines
+
+    def _prepare_move_liquidity_lines(self, default_values):
+        liquidity_lines = super()._prepare_move_liquidity_lines(default_values)
+
+        if self.payment_category == 'withhold' and self.withholding_line_ids:
+            return []
+
+        return liquidity_lines

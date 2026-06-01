@@ -17,9 +17,6 @@ class AccountPaymentRegister(models.TransientModel):
             ('withhold', 'Withhold'),
             ('payment', 'Payment'),
         ],
-        compute='_compute_payment_category',
-        readonly=False,
-        store=True,
         copy=False,
     )
     withholding_line_ids = fields.One2many(
@@ -53,6 +50,19 @@ class AccountPaymentRegister(models.TransientModel):
     )
     withholding_payment_account_id = fields.Many2one(related="payment_method_line_id.payment_account_id")
     withholding_hide_tax_base_account = fields.Boolean(compute='_compute_withholding_hide_tax_base_account')
+
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        if 'payment_category' in fields_list:
+            if self.env.context.get('active_model') == 'account.move':
+                moves = self.env['account.move'].browse(self.env.context.get('active_ids', []))
+            elif self.env.context.get('active_model') == 'account.move.line':
+                moves = self.env['account.move.line'].browse(self.env.context.get('active_ids', [])).move_id
+
+            if len(moves) == 1:
+                res['payment_category'] = 'withhold_pay' if moves.withholding_residual_amount else 'payment'
+        return res
 
     # --------------------------------
     # Compute, inverse, search methods
@@ -155,14 +165,6 @@ class AccountPaymentRegister(models.TransientModel):
                     company=wizard.company_id or self.env.company,
                 )
 
-    @api.depends('withholding_line_ids')
-    def _compute_payment_category(self):
-        for wizard in self:
-            if wizard.withholding_line_ids:
-                wizard.payment_category = 'withhold_pay'
-            else:
-                wizard.payment_category = 'payment'
-
     @api.depends('company_id')
     def _compute_withholding_hide_tax_base_account(self):
         """
@@ -171,6 +173,18 @@ class AccountPaymentRegister(models.TransientModel):
         """
         for wizard in self:
             wizard.withholding_hide_tax_base_account = bool(wizard.company_id.withholding_tax_base_account_id)
+
+    @api.depends('can_edit_wizard', 'source_amount', 'source_amount_currency', 'source_currency_id', 'company_id', 'currency_id', 'payment_date', 'installments_mode', 'unreconciled_paid_amount', 'payment_category')
+    def _compute_amount(self):
+        super()._compute_amount()
+        if self.can_edit_wizard:
+            move = self._get_batches()[0]['lines'].move_id
+            if self.payment_category == 'withhold':
+                self.amount = move.withholding_residual_amount
+            elif self.payment_category == 'payment':
+                self.amount = move.withholding_net_residual_amount
+            elif self.payment_category == 'withhold_pay':
+                self.amount = move.amount_residual
 
     # ----------------------------
     # Onchange, Constraint methods
@@ -214,6 +228,7 @@ class AccountPaymentRegister(models.TransientModel):
         withholding_account = self.withholding_outstanding_account_id
         if withholding_account:
             payment_vals['outstanding_account_id'] = withholding_account.id
+        payment_vals['payment_category'] = self.payment_category
         payment_vals['withholding_line_ids'] = []
         for withholding_line_values in self.withholding_line_ids.with_context(active_test=False).copy_data():
             del withholding_line_values['payment_register_id']
