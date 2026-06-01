@@ -113,6 +113,14 @@ DYNAMIC_SNIPPET_SHARED_ASSETS_CONFIG = [
     },
 ]
 
+HEADER_OVERLAY_FIRST_SNIPPETS = frozenset({
+    's_cover',
+    's_kickoff',
+    's_banner_connected',
+    's_splash_intro',
+})
+HEADER_OVERLAY_PRESET_REGEX = re.compile(r'\bo_cc([1-5])\b')
+
 
 class Website(models.CachedModel):
     _name = 'website'
@@ -1007,8 +1015,33 @@ class Website(models.CachedModel):
                     rendered_snippets.append(rendered_snippet)
                 except ValueError as e:
                     logger.warning(e)
-            page_view_id.save(value=f'<div class="oe_structure">{"".join(rendered_snippets)}</div>',
-                              xpath="(//div[hasclass('oe_structure')])[last()]")
+            page_arch = f'<div class="oe_structure">{"".join(rendered_snippets)}</div>'
+            page_view_id.save(value=page_arch, xpath="(//div[hasclass('oe_structure')])[last()]")
+
+            if website._should_activate_header_over_content_on_new_page(page_arch):
+                page = self.env['website.page'].with_context(active_test=False).search([
+                    ('view_id', '=', page_view_id.id),
+                    ('website_id', '=', website.id),
+                ], limit=1)
+                if not page:
+                    page = self.env['website.page'].with_context(active_test=False).search([
+                        ('view_id', '=', page_view_id.id),
+                    ], limit=1)
+                if page:
+                    page_values_to_write = {}
+                    overlay_was_just_enabled = not page.header_overlay
+                    if overlay_was_just_enabled:
+                        page_values_to_write['header_overlay'] = True
+                    if self._should_compute_header_overlay_color(
+                        overlay_was_just_enabled,
+                        page.header_color,
+                    ):
+                        overlay_header_color = website._get_header_overlay_default_color_from_page_arch(page_arch)
+                        if overlay_header_color:
+                            page_values_to_write['header_color'] = overlay_header_color
+                    if page_values_to_write:
+                        page.write(page_values_to_write)
+
             # Copy the configurator pages to preserve the original untouched
             # pages in the landing page category when creating a new page.
             page_view_id.copy({
@@ -1204,6 +1237,82 @@ class Website(models.CachedModel):
                 copy_menu(submenu, new_top_menu)
 
     @api.model
+    def _get_first_snippet_name_from_page_arch(self, page_arch):
+        first_section_el = self._get_first_section_from_page_arch(page_arch)
+        if not first_section_el:
+            return False
+
+        snippet_name = (first_section_el.attrib.get('data-snippet') or '').strip()
+        if snippet_name:
+            snippet_name = snippet_name.split('.')[-1]
+            if '_s_' in snippet_name:
+                snippet_name = f"s_{snippet_name.split('_s_')[-1]}"
+            elif not snippet_name.startswith('s_') and 's_' in snippet_name:
+                snippet_name = snippet_name[snippet_name.index('s_'):]
+            return snippet_name
+
+        section_classes = set((first_section_el.attrib.get('class') or '').split())
+        for class_name in HEADER_OVERLAY_FIRST_SNIPPETS:
+            if class_name in section_classes:
+                return class_name
+        return False
+
+    @api.model
+    def _get_first_section_from_page_arch(self, page_arch):
+        if not page_arch:
+            return False
+        try:
+            tree = html.fromstring(page_arch)
+        except (TypeError, ValueError, etree.ParserError):
+            return False
+
+        wrap_els = tree.xpath("//div[@id='wrap']")
+        wrap_el = wrap_els[0] if wrap_els else tree
+
+        for child in wrap_el:
+            if not isinstance(child.tag, str):
+                continue
+            if child.tag == 'section':
+                return child
+            section_els = child.xpath(".//section[1]")
+            if section_els:
+                return section_els[0]
+
+        section_els = wrap_el.xpath(".//section[1]")
+        return section_els[0] if section_els else False
+
+    @api.model
+    def _get_header_overlay_default_color_from_page_arch(self, page_arch):
+        first_section_el = self._get_first_section_from_page_arch(page_arch)
+        if not first_section_el:
+            return False
+
+        preset = self._extract_cc_preset(first_section_el.attrib.get('class'))
+        if not preset:
+            for element in first_section_el.iter():
+                if not isinstance(element.tag, str):
+                    continue
+                preset = self._extract_cc_preset(element.attrib.get('class'))
+                if preset:
+                    break
+        if not preset:
+            return False
+        return f'{preset}|rgba(0, 0, 0, 0)'
+
+    @api.model
+    def _should_compute_header_overlay_color(self, overlay_was_just_enabled, current_header_color):
+        return overlay_was_just_enabled or not current_header_color
+
+    @api.model
+    def _extract_cc_preset(self, class_names):
+        match = HEADER_OVERLAY_PRESET_REGEX.search(class_names or '')
+        return f"o_cc{match.group(1)}" if match else False
+
+    @api.model
+    def _should_activate_header_over_content_on_new_page(self, page_arch):
+        return self._get_first_snippet_name_from_page_arch(page_arch) in HEADER_OVERLAY_FIRST_SNIPPETS
+
+    @api.model
     def new_page(self, name=False, add_menu=False, template='website.default_page', ispage=True, namespace=None, page_values=None, menu_values=None, sections_arch=None, page_title=None):
         """ Create a new website page, and assign it a xmlid based on the given one
             :param name: the name of the page
@@ -1259,6 +1368,17 @@ class Website(models.CachedModel):
             }
             if page_values:
                 default_page_values.update(page_values)
+            overlay_was_just_enabled = False
+            if 'header_overlay' not in default_page_values and self._should_activate_header_over_content_on_new_page(arch):
+                default_page_values['header_overlay'] = True
+                overlay_was_just_enabled = True
+            if default_page_values.get('header_overlay') and self._should_compute_header_overlay_color(
+                overlay_was_just_enabled,
+                default_page_values.get('header_color'),
+            ):
+                overlay_header_color = self._get_header_overlay_default_color_from_page_arch(arch)
+                if overlay_header_color:
+                    default_page_values['header_color'] = overlay_header_color
             page = self.env['website.page'].create(default_page_values)
             result['page_id'] = page.id
         if add_menu:

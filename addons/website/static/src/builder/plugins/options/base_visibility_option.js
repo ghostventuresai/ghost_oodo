@@ -5,6 +5,7 @@ export class BaseVisibilityOption extends BaseOptionComponent {
     static dependencies = ["websitePageConfigOptionPlugin"];
     static props = {
         visibilityAction: { type: String, optional: true },
+        recomputeAction: { type: String, optional: true },
         bgColor: { type: String, optional: true },
         label: { type: String },
         overlay: { type: String, optional: true },

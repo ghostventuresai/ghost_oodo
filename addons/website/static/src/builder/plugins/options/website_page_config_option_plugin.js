@@ -1,7 +1,10 @@
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
-import { rgbaToHex } from "@web/core/utils/colors";
+import { convertCSSColorToRgba, rgbaToHex } from "@web/core/utils/colors";
 import { BuilderAction } from "@html_builder/core/builder_action";
+
+const HEADER_OVERLAY_PRESET_NUMBERS = [1, 2, 3, 4, 5];
+const HEADER_OVERLAY_PRESET_SELECTOR = ".o_cc1, .o_cc2, .o_cc3, .o_cc4, .o_cc5";
 
 /**
  * @typedef { Object } WebsitePageConfigOptionShared
@@ -27,6 +30,7 @@ export class WebsitePageConfigOptionPlugin extends Plugin {
     resources = {
         builder_actions: {
             SetWebsiteHeaderVisibilityAction,
+            RecomputeWebsiteHeaderOverlayPresetAction,
             SetWebsiteFooterVisibleAction,
             SetPageWebsiteDirtyAction,
             SetWebsiteBreadcrumbVisibilityAction,
@@ -84,13 +88,37 @@ export class WebsitePageConfigOptionPlugin extends Plugin {
      *
      * @param {'header' | 'breadcrumb'} type The target element type.
      * @param {String} attribute CSS property to check.
-     * @param {String} classPrefix Class prefix to match (e.g. "bg-" | "text-")
+     * @param {String | String[]} classPrefix Class prefix(es) to match (e.g.
+     * "bg-" | "text-" | "o_cc")
      * @returns {String | null} Matching class name | hex color | null.
      */
     getColorValue(type, attribute, classPrefix) {
         const el = this.getTarget(type);
-        const matchingClass = [...el.classList].find((cls) => cls.startsWith(classPrefix));
-        return matchingClass || rgbaToHex(el.style.getPropertyValue(attribute));
+        const classPrefixes = Array.isArray(classPrefix) ? classPrefix : [classPrefix];
+        const rawInlineValue = el.style.getPropertyValue(attribute).trim();
+        const inlineValue = rawInlineValue ? rgbaToHex(rawInlineValue) : null;
+        const colorCombinationClass = [...el.classList].find((cls) => /^o_cc\d+$/.test(cls));
+        if (classPrefixes.includes("o_cc")) {
+            const pageOptionName = type === "header" ? "header_color" : "breadcrumb_color";
+            const pageOptionInput = this.document.querySelector(
+                `input.o_page_option_data[name='${pageOptionName}']`
+            );
+            const savedColorCombination = pageOptionInput?.value?.split("|", 1)?.[0];
+            const effectiveColorCombination = colorCombinationClass || savedColorCombination;
+            if (effectiveColorCombination?.match(/^o_cc\d+$/)) {
+                // Keep the color combination and optionally store the custom
+                // override color with it.
+                return inlineValue && inlineValue !== "#"
+                    ? `${effectiveColorCombination}|${inlineValue}`
+                    : effectiveColorCombination;
+            }
+        }
+        const matchingClass =
+            (classPrefixes.includes("o_cc") && colorCombinationClass) ||
+            [...el.classList].find((cls) =>
+                classPrefixes.some((prefix) => prefix && cls.startsWith(prefix))
+            );
+        return matchingClass || inlineValue;
     }
 
     setDirty(isPreviewing) {
@@ -114,7 +142,8 @@ export class WebsitePageConfigOptionPlugin extends Plugin {
             const headerItem = this.getVisibilityItem("header");
             Object.assign(pageOptions, {
                 header_overlay: () => headerItem === "overTheContent",
-                header_color: () => this.getColorValue("header", "background-color", "bg-"),
+                header_color: () =>
+                    this.getColorValue("header", "background-color", ["o_cc", "bg-"]),
                 header_text_color: () => this.getColorValue("header", "color", "text-"),
                 header_visible: () => headerItem !== "hidden",
             });
@@ -125,7 +154,8 @@ export class WebsitePageConfigOptionPlugin extends Plugin {
             const breadcrumbItem = this.getVisibilityItem("breadcrumb");
             Object.assign(pageOptions, {
                 breadcrumb_overlay: () => breadcrumbItem === "overTheContent",
-                breadcrumb_color: () => this.getColorValue("breadcrumb", "background-color", "bg-"),
+                breadcrumb_color: () =>
+                    this.getColorValue("breadcrumb", "background-color", ["o_cc", "bg-"]),
                 breadcrumb_text_color: () => this.getColorValue("breadcrumb", "color", "text-"),
                 breadcrumb_visible: () => breadcrumbItem !== "hidden",
             });
@@ -236,6 +266,271 @@ export class BaseWebsitePageConfigAction extends BuilderAction {
         this.visibility.onOptionVisibilityUpdate(el, !shouldHide);
     }
 
+    async autoApplyHeaderOverlayContrast() {
+        const token = (this._headerOverlayContrastToken || 0) + 1;
+        this._headerOverlayContrastToken = token;
+        const headerEl = this.websitePageConfig.getTarget("header");
+        if (!headerEl) {
+            return;
+        }
+        const firstSectionEl = this.getFirstSection();
+        if (!firstSectionEl) {
+            return;
+        }
+        const presetFromSection = this.getTopZonePresetFromClasses(firstSectionEl);
+        const presetNumberFromSection = this.getPresetNumber(presetFromSection);
+        const backgroundColor = presetFromSection
+            ? this.getPresetBackgroundColor(presetNumberFromSection)
+            : this.getHeaderBackdropColor(firstSectionEl);
+        if (
+            token !== this._headerOverlayContrastToken ||
+            this.websitePageConfig.getVisibilityItem("header") !== "overTheContent" ||
+            !backgroundColor
+        ) {
+            return;
+        }
+        const bestPreset = presetFromSection || this.getBestMatchingPreset(backgroundColor);
+        if (!bestPreset) {
+            return;
+        }
+        const classesToRemove = [...headerEl.classList].filter(
+            (cls) => cls.startsWith("bg-") || cls === "o_cc" || /^o_cc\d+$/.test(cls)
+        );
+        if (classesToRemove.length) {
+            headerEl.classList.remove(...classesToRemove);
+        }
+        headerEl.classList.add("o_cc", bestPreset);
+        headerEl.style.setProperty("background-color", "rgba(0, 0, 0, 0)");
+    }
+
+    getFirstSection() {
+        const wrapEl = this.document.getElementById("wrap");
+        if (!wrapEl) {
+            return null;
+        }
+        for (const child of wrapEl.children) {
+            if (child.tagName?.toLowerCase() === "section") {
+                return child;
+            }
+            const nestedSection = child.querySelector("section");
+            if (nestedSection) {
+                return nestedSection;
+            }
+        }
+        return null;
+    }
+
+    getTopZonePresetFromClasses(sectionEl) {
+        const sectionPreset = this.getPresetFromClassName(sectionEl.className);
+        if (sectionPreset) {
+            return sectionPreset;
+        }
+        const sectionRect = sectionEl.getBoundingClientRect();
+        const headerRect = this.websitePageConfig.getTarget("header")?.getBoundingClientRect();
+        const probeHeight = Math.max(80, Math.round((headerRect?.height || 80) * 1.5));
+        const probeBottom = sectionRect.top + Math.min(probeHeight, sectionRect.height);
+
+        const presetEls = [...sectionEl.querySelectorAll(HEADER_OVERLAY_PRESET_SELECTOR)].filter(
+            (el) => {
+                const rect = el.getBoundingClientRect();
+                return (
+                    rect.width > 0 &&
+                    rect.height > 0 &&
+                    rect.bottom > sectionRect.top &&
+                    rect.top < probeBottom
+                );
+            }
+        );
+        if (!presetEls.length) {
+            return null;
+        }
+        const topMostPresetEl = presetEls.sort(
+            (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top
+        )[0];
+        return this.getPresetFromClassName(topMostPresetEl.className);
+    }
+
+    getPresetFromClassName(className = "") {
+        const match = className.match(/\bo_cc([1-5])\b/);
+        return match ? `o_cc${match[1]}` : null;
+    }
+
+    getPresetNumber(presetClass = "") {
+        if (typeof presetClass !== "string") {
+            return null;
+        }
+        const match = presetClass.match(/^o_cc([1-5])$/);
+        return match ? parseInt(match[1], 10) : null;
+    }
+
+    getHeaderBackdropColor(sectionEl) {
+        const sectionRect = sectionEl.getBoundingClientRect();
+        const headerRect = this.websitePageConfig.getTarget("header")?.getBoundingClientRect();
+        const y = Math.min(
+            sectionRect.bottom - 1,
+            Math.max(
+                sectionRect.top + 1,
+                sectionRect.top + Math.round((headerRect?.height || 80) * 0.5)
+            )
+        );
+        const xPositions = [0.2, 0.5, 0.8].map((ratio) =>
+            Math.max(
+                sectionRect.left + 1,
+                Math.min(sectionRect.right - 1, sectionRect.left + sectionRect.width * ratio)
+            )
+        );
+        const sampledColors = xPositions
+            .map((x) => this.getColorAtPointInSection(sectionEl, x, y))
+            .filter(Boolean);
+        if (sampledColors.length) {
+            return this.averageColors(sampledColors);
+        }
+        return this.getFallbackColor(sectionEl);
+    }
+
+    getColorAtPointInSection(sectionEl, x, y) {
+        const headerEl = this.websitePageConfig.getTarget("header");
+        const stack = this.document.elementsFromPoint(x, y);
+        for (const el of stack) {
+            if (el === headerEl) {
+                continue;
+            }
+            if (el !== sectionEl && !sectionEl.contains(el)) {
+                continue;
+            }
+            const preset = this.getPresetFromClassName(el.className);
+            if (preset) {
+                const presetColor = this.getPresetBackgroundColor(this.getPresetNumber(preset));
+                if (presetColor) {
+                    return presetColor;
+                }
+            }
+            const color = this.getRepresentativeBackgroundColor(el);
+            if (color) {
+                return color;
+            }
+        }
+        return null;
+    }
+
+    getRepresentativeBackgroundColor(el) {
+        const style = getComputedStyle(el);
+        const gradientColor = this.getLastGradientColor(style.backgroundImage);
+        if (gradientColor) {
+            return gradientColor;
+        }
+        return this.getRgbColor(style.backgroundColor, { blendOnWhite: true });
+    }
+
+    getLastGradientColor(backgroundImage = "") {
+        if (!backgroundImage || !backgroundImage.includes("gradient(")) {
+            return null;
+        }
+        const matches = backgroundImage.match(/rgba?\([^)]+\)|#[0-9a-fA-F]{3,8}/g) || [];
+        for (let i = matches.length - 1; i >= 0; i--) {
+            const color = this.getRgbColor(matches[i], { blendOnWhite: true });
+            if (color) {
+                return color;
+            }
+        }
+        return null;
+    }
+
+    getRgbColor(cssColor = "", { blendOnWhite = false } = {}) {
+        const rgba = convertCSSColorToRgba(cssColor);
+        if (!rgba || rgba.opacity <= 0) {
+            return null;
+        }
+        if (!blendOnWhite || rgba.opacity >= 100) {
+            return { red: rgba.red, green: rgba.green, blue: rgba.blue };
+        }
+        const alpha = rgba.opacity / 100;
+        return {
+            red: Math.round(rgba.red * alpha + 255 * (1 - alpha)),
+            green: Math.round(rgba.green * alpha + 255 * (1 - alpha)),
+            blue: Math.round(rgba.blue * alpha + 255 * (1 - alpha)),
+        };
+    }
+
+    averageColors(colors) {
+        const sums = colors.reduce(
+            (acc, color) => {
+                acc.red += color.red;
+                acc.green += color.green;
+                acc.blue += color.blue;
+                return acc;
+            },
+            { red: 0, green: 0, blue: 0 }
+        );
+        return {
+            red: Math.round(sums.red / colors.length),
+            green: Math.round(sums.green / colors.length),
+            blue: Math.round(sums.blue / colors.length),
+        };
+    }
+
+    getFallbackColor(sectionEl) {
+        let node = sectionEl;
+        while (node && node !== this.document.documentElement) {
+            const color = this.getRgbColor(getComputedStyle(node).backgroundColor, {
+                blendOnWhite: true,
+            });
+            if (color) {
+                return color;
+            }
+            node = node.parentElement;
+        }
+        return { red: 255, green: 255, blue: 255 };
+    }
+
+    getBestMatchingPreset(color) {
+        const targetLuminance = this.getLuminance(color);
+        let bestPreset = null;
+        let smallestDiff = Infinity;
+        for (const preset of HEADER_OVERLAY_PRESET_NUMBERS) {
+            const presetColor = this.getPresetBackgroundColor(preset);
+            if (!presetColor) {
+                continue;
+            }
+            const luminanceDiff = Math.abs(this.getLuminance(presetColor) - targetLuminance);
+            if (luminanceDiff < smallestDiff) {
+                smallestDiff = luminanceDiff;
+                bestPreset = `o_cc${preset}`;
+            }
+        }
+        return bestPreset;
+    }
+
+    getPresetBackgroundColor(presetNumber) {
+        if (!presetNumber) {
+            return null;
+        }
+        const style = getComputedStyle(this.document.documentElement);
+        let value = style.getPropertyValue(`--o-cc${presetNumber}-bg`).trim();
+        const seen = new Set();
+        while (value.startsWith("var(")) {
+            const varName = value.match(/var\((--[^),\s]+)/)?.[1];
+            if (!varName || seen.has(varName)) {
+                break;
+            }
+            seen.add(varName);
+            value = style.getPropertyValue(varName).trim();
+        }
+        return this.getRgbColor(value);
+    }
+
+    getLuminance(color) {
+        const toLinear = (channel) => {
+            const value = channel / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        };
+        return (
+            0.2126 * toLinear(color.red) +
+            0.7152 * toLinear(color.green) +
+            0.0722 * toLinear(color.blue)
+        );
+    }
+
     /**
      * Remove any background color class or inline style from the given
      * target element.
@@ -245,7 +540,9 @@ export class BaseWebsitePageConfigAction extends BuilderAction {
     resetColor(type) {
         const el = this.websitePageConfig.getTarget(type);
         el.style.removeProperty("background-color");
-        const classes = [...el.classList].filter((cls) => cls.startsWith("bg-o-color-"));
+        const classes = [...el.classList].filter(
+            (cls) => cls.startsWith("bg-o-color-") || cls === "o_cc" || /^o_cc\d+$/.test(cls)
+        );
         if (classes.length) {
             el.classList.remove(...classes);
         }
@@ -274,6 +571,13 @@ export class SetWebsiteHeaderVisibilityAction extends BaseWebsitePageConfigActio
             apply: () => this.headerVisibilityHandlers[headerPositionValue](),
             revert: () => this.headerVisibilityHandlers[lastValue](),
         });
+        if (
+            !isPreviewing &&
+            headerPositionValue === "overTheContent" &&
+            lastValue !== "overTheContent"
+        ) {
+            this.autoApplyHeaderOverlayContrast();
+        }
 
         this.websitePageConfig.setDirty(isPreviewing);
     }
@@ -292,6 +596,16 @@ export class SetWebsiteBreadcrumbVisibilityAction extends BaseWebsitePageConfigA
             apply: () => this.breadcrumbVisibilityHandlers[value](),
             revert: () => this.breadcrumbVisibilityHandlers[lastValue](),
         });
+        this.websitePageConfig.setDirty(isPreviewing);
+    }
+}
+export class RecomputeWebsiteHeaderOverlayPresetAction extends BaseWebsitePageConfigAction {
+    static id = "recomputeWebsiteHeaderOverlayPreset";
+    async apply({ isPreviewing }) {
+        if (this.websitePageConfig.getVisibilityItem("header") !== "overTheContent") {
+            return;
+        }
+        await this.autoApplyHeaderOverlayContrast();
         this.websitePageConfig.setDirty(isPreviewing);
     }
 }

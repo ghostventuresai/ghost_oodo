@@ -61,6 +61,9 @@ export class BaseHeader extends Interaction {
         this.transformValue = "";
 
         this.isOverlay = !!this.el.closest(".o_header_overlay, .o_header_overlay_theme");
+        this.overlaySecondaryPresetClass = this.isOverlay
+            ? [...this.el.classList].find((cls) => /^o_cc\d+$/.test(cls))
+            : null;
 
         this.mainEl = this.el.parentElement.querySelector("main");
         this.hideEl = this.el.querySelector(".o_header_hide_on_scroll");
@@ -77,6 +80,15 @@ export class BaseHeader extends Interaction {
 
         this.hasScrolled = false;
         this.closeDropdowns = false;
+    }
+
+    toggleOverlaySecondaryPreset() {
+        if (!this.overlaySecondaryPresetClass) {
+            return;
+        }
+        const shouldApplySecondaryPreset = !this.isScrolled;
+        this.el.classList.toggle("o_cc", shouldApplySecondaryPreset);
+        this.el.classList.toggle(this.overlaySecondaryPresetClass, shouldApplySecondaryPreset);
     }
 
     start() {
