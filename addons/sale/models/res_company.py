@@ -63,6 +63,8 @@ class ResCompany(models.Model):
         required=True,
     )
 
+    sale_automatic_invoice = fields.Boolean(string="Automatic Invoicing")
+
     @api.constrains("prepayment_percent")
     def _check_prepayment_percent(self):
         for company in self:

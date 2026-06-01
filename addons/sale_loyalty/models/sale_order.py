@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command, Domain
-from odoo.tools import float_round, lazy, str2bool
+from odoo.tools import float_round, lazy
 
 
 def _generate_random_reward_code():
@@ -1756,8 +1756,7 @@ class SaleOrder(models.Model):
         super()._validate_order()
         if self.amount_total or not self.reward_amount:
             return
-        auto_invoice = self.env["ir.config_parameter"].get_bool("sale.automatic_invoice")
-        if str2bool(auto_invoice):
+        if self.env.company.sale_automatic_invoice:
             # create an invoice for order with zero total amount and automatic invoice enabled
             self._force_lines_to_invoice_policy_order()
             invoice = self._create_invoices(final=True)

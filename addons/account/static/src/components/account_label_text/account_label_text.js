@@ -53,7 +53,7 @@ export class AccountLabelTextField extends ListTextField {
 
     get m2xAutocompleteProps() {
         return {
-            activeActions: { create: false, createEdit: false, write: false },
+            activeActions: { create: true, createEdit: false, write: false },
             autoSelect: true,
             fieldString: "Product",
             getDomain: () => this.productDomain,
