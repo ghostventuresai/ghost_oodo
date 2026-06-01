@@ -113,6 +113,12 @@ class SaleOrder(models.Model):
             ))
         return super()._check_cart_is_ready_to_be_paid()
 
+    def _archive_partner_if_no_user(self):
+        """Do not archive partners for in-store pickups"""
+        pickup_orders = self.filtered(
+            lambda so: so.picking_ids.carrier_id.delivery_type == 'in_store')
+        return super(SaleOrder, self - pickup_orders)._archive_partner_if_no_user()
+
     # === TOOLING ===#
 
     def _prepare_in_store_default_location_data(self):

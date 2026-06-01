@@ -5,12 +5,14 @@ import json
 from odoo.fields import Command
 from odoo.exceptions import ValidationError
 from odoo.tests import tagged
+from odoo.tools import mute_logger
 
 from odoo.addons.website_sale_collect.tests.common import ClickAndCollectCommon
+from odoo.addons.mail.tests.common import MailCase
 
 
 @tagged('post_install', '-at_install')
-class TestSaleOrder(ClickAndCollectCommon):
+class TestSaleOrder(ClickAndCollectCommon, MailCase):
 
     @classmethod
     def setUpClass(cls):
@@ -274,6 +276,34 @@ class TestSaleOrder(ClickAndCollectCommon):
             'country_code': wh_partner.country_code,
         }))
         new_so.action_confirm()
+        new_so.picking_ids.button_validate()
+        self.assertTrue(
+            any(partner.email == self.partner.email
+            for partner in new_so.picking_ids.message_ids.notified_partner_ids
+        ))
+
+    def test_partner_email_confirmation_automatic_invoice(self):
+        """Partner receives email confirmation for in_store
+        delivery when automatic_invoice is enabled."""
+        self.company.stock_move_email_validation = True
+        self.env['ir.config_parameter'].sudo().set_bool('sale.automatic_invoice', True)
+        wh_partner = self.warehouse.partner_id
+        new_so = self._create_in_store_delivery_order()
+        new_so._set_pickup_location(json.dumps({
+            'id': self.warehouse.id,
+            'name': wh_partner.name,
+            'street': "New test street",
+            'zip_code': wh_partner.zip,
+            'city': "New test city",
+            'state': wh_partner.state_id.code,
+            'country_code': wh_partner.country_code,
+        }))
+        tx = self._create_transaction(flow='redirect', sale_order_ids=[new_so.id], state='done')
+        with (
+            mute_logger('odoo.addons.sale.models.payment_transaction'),
+            self.mock_mail_gateway(),
+        ):
+            tx._post_process()
         new_so.picking_ids.button_validate()
         self.assertTrue(
             any(partner.email == self.partner.email
