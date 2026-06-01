@@ -41,6 +41,9 @@ export class InputPlugin extends Plugin {
     }
 
     onBeforeInput(ev) {
+        if (ev.inputType === "deleteContentBackward") {
+            ev.preventDefault();
+        }
         this.dependencies.history.stageSelection();
         this.dispatchTo("beforeinput_handlers", ev);
         this.dependencies.selection.setCachedSelection(null);
