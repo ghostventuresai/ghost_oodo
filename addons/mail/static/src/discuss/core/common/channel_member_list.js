@@ -4,7 +4,7 @@ import { ChannelActionDialog } from "@mail/discuss/core/common/channel_action_di
 import { ChannelInvitation } from "@mail/discuss/core/common/channel_invitation";
 import { SearchInput } from "@mail/core/common/search_input";
 
-import { Component, onWillUpdateProps, onWillStart } from "@odoo/owl";
+import { Component, props, types, useEffect } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { onWillRender } from "@web/owl2/utils";
 
@@ -38,9 +38,14 @@ export const MEMBER_CATEGORIES = [
  */
 export class ChannelMemberList extends Component {
     static components = { ActionPanel, ChannelActionDialog, ChannelMember, SearchInput };
-    static props = ["channel", "close?", "openChannelInvitePanel", "className?"];
     static template = "discuss.ChannelMemberList";
 
+    props = props({
+        channel: types.object(),
+        "close?": types.function(),
+        openChannelInvitePanel: types.function(),
+        "className?": types.string(),
+    });
     setup() {
         super.setup();
         this.store = useService("mail.store");
@@ -55,19 +60,28 @@ export class ChannelMemberList extends Component {
         onWillRender(() => {
             this.categories = this.computeCategories(this.search.searchTerm);
         });
-        onWillStart(() => {
+
+        setInterval(() => console.log(this.props.channel.localId), 1000);
+        useEffect(() => {
+            console.log(this.props.channel.fetchMembersState);
             if (this.props.channel.fetchMembersState === "not_fetched") {
                 this.props.channel.fetchChannelMembers();
             }
         });
-        onWillUpdateProps((nextProps) => {
-            if (nextProps.channel.fetchMembersState === "not_fetched") {
-                nextProps.channel.fetchChannelMembers();
-            }
-            if (nextProps.channel.notEq(this.props.channel)) {
-                this.search.reset();
-            }
-        });
+
+        // onWillStart(() => {
+        //     if (this.props.channel.fetchMembersState === "not_fetched") {
+        //         this.props.channel.fetchChannelMembers();
+        //     }
+        // });
+        // onWillUpdateProps((nextProps) => {
+        //     if (nextProps.channel.fetchMembersState === "not_fetched") {
+        //         nextProps.channel.fetchChannelMembers();
+        //     }
+        //     if (nextProps.channel.notEq(this.props.channel)) {
+        //         this.search.reset();
+        //     }
+        // });
     }
 
     /** @param {ReturnType<typeof ChannelMemberList.prototype.computeCategories>} categories */

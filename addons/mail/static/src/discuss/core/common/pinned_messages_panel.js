@@ -1,7 +1,7 @@
 import { MessageCardList } from "@mail/core/common/message_card_list";
 import { ActionPanel } from "@mail/discuss/core/common/action_panel";
 
-import { Component, onWillStart, onWillUpdateProps } from "@odoo/owl";
+import { Component, props, types, useEffect } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 
 /**
@@ -15,19 +15,16 @@ export class PinnedMessagesPanel extends Component {
         MessageCardList,
         ActionPanel,
     };
-    static props = ["close?", "channel", "className?"];
     static template = "discuss.PinnedMessagesPanel";
 
+    props = props({
+        "close?": types.function(),
+        channel: types.object(),
+        "className?": types.string(),
+    });
     setup() {
         super.setup();
-        onWillStart(() => {
-            this.props.channel.fetchPinnedMessages();
-        });
-        onWillUpdateProps((nextProps) => {
-            if (nextProps.channel.notEq(this.props.channel)) {
-                nextProps.channel.fetchPinnedMessages();
-            }
-        });
+        useEffect(() => this.props.channel.fetchPinnedMessages());
     }
 
     /**
