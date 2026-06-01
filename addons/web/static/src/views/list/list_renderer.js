@@ -326,6 +326,8 @@ export class ListRenderer extends Component {
         onWillDestroy(() => {
             this.dialogClose.forEach((close) => close());
         });
+
+        this.hasFormView = this.env.config.views?.some((view) => view[1] === "form");
     }
 
     displaySaveNotification() {
@@ -1102,7 +1104,7 @@ export class ListRenderer extends Component {
                 this.isCellReadonly(column, this.editedRecord)
             ) {
                 classNames.push("text-muted");
-            } else if (this.isRecordAvailable(record)) {
+            } else if (this.isRecordAvailable(record) && this.hasFormView) {
                 classNames.push("cursor-pointer");
             }
         }

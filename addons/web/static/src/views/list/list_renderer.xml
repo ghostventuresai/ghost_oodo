@@ -335,7 +335,6 @@
                 <t t-if="column.type === 'field'">
                     <t t-set="isInvisible" t-value="this.evalInvisible(column.invisible, record) or !(column.name in record.data)"/>
                     <td t-on-keydown="(ev) => this.onCellKeydown(ev, group, record)"
-                        class="o_data_cell cursor-pointer"
                         t-att-class="this.getCellClass(column, record)"
                         t-att-name="column.name"
                         t-att-data-column-id="column.id"
@@ -352,7 +351,6 @@
                 </t>
                 <t t-if="column.type === 'column_group'">
                     <td t-on-keydown="(ev) => this.onCellKeydown(ev, group, record)"
-                        class="o_data_cell cursor-pointer"
                         t-att-class="this.getCellClass(column, record)"
                         t-att-name="column.fields[0].name"
                         t-att-data-column-id="column.id"

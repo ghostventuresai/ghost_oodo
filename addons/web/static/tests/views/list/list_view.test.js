@@ -3574,6 +3574,50 @@ test(`opening records when clicking on record`, async () => {
     expect.verifySteps(["openRecord", "openRecord"]);
 });
 
+test(`cursor-pointer is set on data cells when form view is available`, async () => {
+    Foo._views = {
+        "list,false": `<list><field name="foo"/></list>`,
+        "form,false": `<form><field name="foo"/></form>`,
+        "search,false": `<search/>`,
+    };
+    defineActions([
+        {
+            id: 1,
+            name: "Action 1",
+            res_model: "foo",
+            views: [
+                [false, "list"],
+                [false, "form"],
+            ],
+            search_view_id: [false, "search"],
+        },
+    ]);
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction(1);
+
+    expect(`td.o_data_cell:eq(0)`).toHaveClass("cursor-pointer");
+});
+
+test(`cursor-pointer is not set on data cells when no form view is available`, async () => {
+    Foo._views = {
+        "list,false": `<list><field name="foo"/></list>`,
+        "search,false": `<search/>`,
+    };
+    defineActions([
+        {
+            id: 1,
+            name: "Action 1",
+            res_model: "foo",
+            views: [[false, "list"]],
+            search_view_id: [false, "search"],
+        },
+    ]);
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction(1);
+
+    expect(`td.o_data_cell:eq(0)`).not.toHaveClass("cursor-pointer");
+});
+
 test(`execute an action before and after each valid save in a list view`, async () => {
     const listView = registry.category("views").get("list");
     class CustomListController extends listView.Controller {
