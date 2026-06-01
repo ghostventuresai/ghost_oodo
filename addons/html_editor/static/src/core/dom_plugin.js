@@ -552,7 +552,15 @@ export class DomPlugin extends Plugin {
                     )}`,
                     "color: lightgreen"
                 );
-                if (wasRefFakeLineBreak && !isEmptyBlock(closestBlock(reference))) {
+                if (
+                    numberToInsert === 1 &&
+                    isBlock(node) &&
+                    isEmptyBlock(reference) &&
+                    !reference.contains(node)
+                ) {
+                    // We replace the block with the new one.
+                    reference.remove();
+                } else if (wasRefFakeLineBreak && !isEmptyBlock(closestBlock(reference))) {
                     reference.remove();
                     if (!node.nextSibling) {
                         // Will have to be removed later.
