@@ -421,15 +421,15 @@ export class DomPlugin extends Plugin {
                 if (inContext && !node.textContent) {
                     const next = node.nextSibling;
                     if (next) {
-                        return `text node before ${printNode(next)}`;
+                        return `text node before ${printNode(next, false)}`;
                     }
                     const prev = node.previousSibling;
                     if (prev) {
-                        return `text node after ${printNode(prev)}`;
+                        return `text node after ${printNode(prev, false)}`;
                     }
                     const parent = node.parentElement;
                     if (parent) {
-                        return `text node in ${printNode(parent)}`;
+                        return `text node in ${printNode(parent, false)}`;
                     }
                 }
                 return `"${node.textContent}"`;
@@ -578,6 +578,9 @@ export class DomPlugin extends Plugin {
             return false;
         }
         const referenceBlock = closestBlock(reference);
+        if (isEditionBoundary(referenceBlock, this.editable)) {
+            return false;
+        }
         if (
             node.nodeName === referenceBlock.nodeName ||
             (referenceBlock.nodeName === "DIV" &&
