@@ -742,7 +742,7 @@ export class DomPlugin extends Plugin {
             }
         }
         if (isSelfClosingElement(node)) {
-            if (!node.previousSibling) {
+            if (!node.previousSibling || isSelfClosingElement(node.previousSibling)) {
                 // Will have to be removed later.
                 node.before(this.document.createTextNode(""));
             }
