@@ -732,6 +732,14 @@ export class DomPlugin extends Plugin {
             node = node.childNodes[offset];
             offset = 0;
         }
+        if (isSelfClosingElement(node)) {
+            if (!node.previousSibling) {
+                // Will have to be removed later.
+                node.before(this.document.createTextNode(""));
+            }
+            node = node.previousSibling;
+            offset = 0;
+        }
         // Will be empty text node if split at end -> remove it later.
         if (node.nodeType === Node.TEXT_NODE) {
             if (offset === 0) {
@@ -739,7 +747,7 @@ export class DomPlugin extends Plugin {
             } else {
                 console.log("(ref = split text)");
             }
-            return offset !== 0 ? node.splitText(offset) : node;
+            return offset === 0 ? node : node.splitText(offset);
         } else {
             // Will have to be removed later.
             console.log("(ref = prepend empty text)");
