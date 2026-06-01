@@ -11,11 +11,13 @@ import {
     hasSameStyleAttributes,
     isContentEditable,
     isElement,
+    isEmptyBlock,
     isPhrasingContent,
     isSelfClosingElement,
     isTextNode,
     isVisibleTextNode,
     isZWS,
+    paragraphRelatedElementsSelector,
     previousLeaf,
 } from "../utils/dom_info";
 import { isFakeLineBreak } from "../utils/dom_state";
@@ -93,14 +95,14 @@ export class FormatPlugin extends Plugin {
                 id: "formatUnderline",
                 description: _t("Toggle underline"),
                 icon: "fa-underline",
-                run: this.requestFormat.bind(this, "underline"),
+                run: this.requestFormat.bind(this, "underline", { applyToBlock: false }),
                 isAvailable: this.canFormatContent.bind(this),
             },
             {
                 id: "formatStrikethrough",
                 description: _t("Toggle strikethrough"),
                 icon: "fa-strikethrough",
-                run: this.requestFormat.bind(this, "strikeThrough"),
+                run: this.requestFormat.bind(this, "strikeThrough", { applyToBlock: false }),
                 isAvailable: this.canFormatContent.bind(this),
             },
             {
@@ -204,7 +206,7 @@ export class FormatPlugin extends Plugin {
             ) {
                 continue;
             }
-            this.formatSelection(format, { applyStyle: false, removesFormat: true });
+            this.formatSelection(format, { applyStyle: false, shouldAddStep: false });
         }
     }
 
@@ -357,130 +359,118 @@ export class FormatPlugin extends Plugin {
     }
 
     // @todo phoenix: refactor this method.
-    formatSelection(formatName, { applyStyle, formatProps, removesFormat } = {}) {
+    formatSelection(
+        formatName,
+        { applyStyle, formatProps, shouldAddStep = true, applyToBlock = true } = {}
+    ) {
         this.dependencies.selection.selectAroundNonEditable();
-        // note: does it work if selection is in opposite direction?
-        this.dependencies.split.splitSelection();
+        const selection = this.dependencies.split.splitSelection();
         if (typeof applyStyle === "undefined") {
             applyStyle = !this.isFormatActive(formatName);
         }
-
-        const formattedNodes = new Set();
-        if (
-            this.delegateTo("format_selection_overrides", formatName, formattedNodes, {
-                applyStyle,
-                formatProps,
-            })
-        ) {
-            return;
-        }
-
         const cursor = this.dependencies.selection.preserveSelection();
-        const unformattedTextNodes = this.getFormattableNodes().filter(
-            (n) => !formattedNodes.has(n)
-        );
+
+        const unformattedNodes = [
+            ...new Set(
+                this.getFormattableNodes().flatMap((node) => {
+                    let target;
+                    for (const provider of this.getResource("format_node_providers")) {
+                        target = provider(node, formatName, { applyStyle, formatProps });
+                        if (target) {
+                            break;
+                        }
+                    }
+                    if (
+                        target &&
+                        (this.checkPredicates("is_formattable_node_predicates", target) ?? true)
+                    ) {
+                        return [target];
+                    }
+                    const block = closestElement(node, paragraphRelatedElementsSelector);
+                    if (
+                        applyToBlock &&
+                        block &&
+                        isContentEditable(block) &&
+                        (this.dependencies.selection.areNodeContentsFullySelected(block) ||
+                            (selection.isCollapsed && isEmptyBlock(block)))
+                    ) {
+                        return [block];
+                    }
+                    return [node];
+                })
+            ),
+        ];
+
         const formatSpec = formatsSpecs[formatName];
-        for (const node of unformattedTextNodes) {
-            let inlineAncestor;
-            /** @type { Node } */
-            let currentNode = node;
-            let parentNode = node.parentElement;
-
-            // Remove the format on all inline ancestors until a block or an element
-            // with a class that is not indicated as splittable.
-            const isClassListSplittable = (classList) =>
-                [...classList].every(
-                    (className) =>
-                        this.checkPredicates("is_format_class_predicates", className) ?? false
-                );
-
-            while (parentNode && !isBlock(parentNode)) {
-                const splittable =
-                    (!this.dependencies.split.isUnsplittable(parentNode) ||
-                        parentNode.dataset.textEffect) &&
-                    (parentNode.classList.length === 0 ||
-                        isClassListSplittable(parentNode.classList));
-
-                if (splittable) {
-                    const newLastAncestorInlineFormat = this.dependencies.split.splitAroundUntil(
-                        currentNode,
-                        parentNode
-                    );
-                    removeFormat(newLastAncestorInlineFormat, formatSpec, cursor);
-                    if (["setFontSizeClassName", "fontSize"].includes(formatName) && applyStyle) {
-                        removeClass(newLastAncestorInlineFormat, "o_default_font_size");
-                    }
-                    if (newLastAncestorInlineFormat.isConnected) {
-                        inlineAncestor = newLastAncestorInlineFormat;
-                        currentNode = newLastAncestorInlineFormat;
-                    }
-                    parentNode = currentNode.parentElement;
-                    // Todo DESO: I'd expect just to check for (!splittable && fullSelected) but
-                    // "should force the font-weight to normal with an inline with class" breaks
-                } else if (
-                    this.dependencies.split.isUnsplittable(parentNode) &&
-                    this.dependencies.selection.areNodeContentsFullySelected(parentNode)
-                ) {
-                    // Special case: if the parent node is unsplittable and fully selected,
-                    // we should make sure the span is applied outside of it.
-                    inlineAncestor = parentNode;
-                    break;
-                } else {
-                    break;
-                }
-            }
-
-            const firstBlockOrClassHasFormat = formatSpec.isFormatted(parentNode, formatProps);
-            if (firstBlockOrClassHasFormat && !applyStyle) {
-                const isParentNodeBlockAndCompletelySelected =
-                    isBlock(parentNode) &&
-                    this.dependencies.selection.areNodeContentsFullySelected(parentNode);
-                if (
-                    isParentNodeBlockAndCompletelySelected &&
-                    formatName === "setFontSizeClassName"
-                ) {
-                    for (const node of [parentNode, ...descendants(parentNode).filter(isElement)]) {
-                        removeFormat(node, formatSpec, cursor);
-                    }
-                } else {
+        for (const node of unformattedNodes) {
+            if (isTextNode(node) || node.nodeName === "BR") {
+                const { inlineAncestor, parentNode } = this.splitInlineAncestors(node, {
+                    formatName,
+                    applyStyle,
+                });
+                const firstBlockOrClassHasFormat = formatSpec.isFormatted(parentNode, formatProps);
+                if (firstBlockOrClassHasFormat && !applyStyle) {
                     formatSpec.addNeutralStyle &&
                         formatSpec.addNeutralStyle(getOrCreateSpan(node, inlineAncestor, cursor));
-                }
-            } else if (
-                (!firstBlockOrClassHasFormat || parentNode.nodeName === "LI") &&
-                applyStyle
-            ) {
-                const tag = formatSpec.tagName && this.document.createElement(formatSpec.tagName);
-                if (tag) {
-                    cursor.update(callbacksForCursorUpdate.after(node, tag));
-                    node.after(tag);
-                    cursor.update(callbacksForCursorUpdate.append(tag, node));
-                    tag.append(node);
+                } else if (!firstBlockOrClassHasFormat && applyStyle) {
+                    const tag =
+                        formatSpec.tagName && this.document.createElement(formatSpec.tagName);
+                    if (tag) {
+                        cursor.update(callbacksForCursorUpdate.after(node, tag));
+                        node.after(tag);
+                        cursor.update(callbacksForCursorUpdate.append(tag, node));
+                        tag.append(node);
 
-                    if (!formatSpec.isFormatted(tag, formatProps)) {
-                        cursor.remapNode(tag, node);
-                        tag.after(node);
-                        tag.remove();
+                        if (!formatSpec.isFormatted(tag, formatProps)) {
+                            cursor.update(callbacksForCursorUpdate.unwrap(tag));
+                            unwrapContents(tag);
+                            formatSpec.addStyle(
+                                getOrCreateSpan(node, inlineAncestor, cursor),
+                                formatProps
+                            );
+                        }
+                    } else {
                         formatSpec.addStyle(
                             getOrCreateSpan(node, inlineAncestor, cursor),
                             formatProps
                         );
                     }
-                } else if (formatName !== "fontSize" || formatProps.size !== undefined) {
-                    formatSpec.addStyle(getOrCreateSpan(node, inlineAncestor, cursor), formatProps);
+                }
+            } else {
+                const nodesToUnformat = descendants(node).filter((n) => {
+                    if (!isElement(n)) {
+                        return false;
+                    }
+                    const block =
+                        closestElement(n, "LI") ??
+                        closestElement(n, paragraphRelatedElementsSelector);
+                    return block === node;
+                });
+                for (const n of [node, ...nodesToUnformat]) {
+                    removeFormat(n, formatSpec);
+                }
+                if (applyStyle && !formatSpec.isFormatted(node, formatProps)) {
+                    formatSpec.addStyle(node, formatProps);
+                } else if (
+                    !applyStyle &&
+                    formatSpec.isFormatted(node, formatProps) &&
+                    formatSpec.addNeutralStyle
+                ) {
+                    formatSpec.addNeutralStyle(node);
                 }
             }
+            this.trigger("on_format_applied_handlers", node, formatName, applyStyle);
         }
 
         cursor.restore();
         if (
-            unformattedTextNodes.length === 1 &&
-            unformattedTextNodes[0] &&
-            unformattedTextNodes[0].textContent === "\u200B"
+            unformattedNodes.length === 1 &&
+            unformattedNodes[0] &&
+            unformattedNodes[0].textContent === "\u200B"
         ) {
             const [anchorNode, anchorOffset, focusNode, focusOffset] = [
-                ...leftPos(unformattedTextNodes[0]),
-                ...rightPos(unformattedTextNodes[0]),
+                ...leftPos(unformattedNodes[0]),
+                ...rightPos(unformattedNodes[0]),
             ];
             this.dependencies.selection.setSelection({
                 anchorNode,
@@ -489,9 +479,61 @@ export class FormatPlugin extends Plugin {
                 focusOffset,
             });
         }
-        if (!removesFormat) {
+        if (shouldAddStep) {
             this.dependencies.history.commit();
         }
+    }
+
+    splitInlineAncestors(node, { formatName, applyStyle }) {
+        let inlineAncestor;
+        /** @type { Node } */
+        let currentNode = node;
+        let parentNode = node.parentElement;
+        const formatSpec = formatsSpecs[formatName];
+
+        // Remove the format on all inline ancestors until a block or an element
+        // with a class that is not indicated as splittable.
+        const isClassListSplittable = (classList) =>
+            [...classList].every(
+                (className) =>
+                    this.checkPredicates("is_format_class_predicates", className) ?? false
+            );
+
+        while (parentNode && !isBlock(parentNode)) {
+            const splittable =
+                (!this.dependencies.split.isUnsplittable(parentNode) ||
+                    parentNode.dataset.textEffect) &&
+                (parentNode.classList.length === 0 || isClassListSplittable(parentNode.classList));
+
+            if (splittable) {
+                const newLastAncestorInlineFormat = this.dependencies.split.splitAroundUntil(
+                    currentNode,
+                    parentNode
+                );
+                removeFormat(newLastAncestorInlineFormat, formatSpec);
+                if (["setFontSizeClassName", "fontSize"].includes(formatName) && applyStyle) {
+                    removeClass(newLastAncestorInlineFormat, "o_default_font_size");
+                }
+                if (newLastAncestorInlineFormat.isConnected) {
+                    inlineAncestor = newLastAncestorInlineFormat;
+                    currentNode = newLastAncestorInlineFormat;
+                }
+                parentNode = currentNode.parentElement;
+                // Todo DESO: I'd expect just to check for (!splittable && fullSelected) but
+                // "should force the font-weight to normal with an inline with class" breaks
+            } else if (
+                this.dependencies.split.isUnsplittable(parentNode) &&
+                this.dependencies.selection.areNodeContentsFullySelected(parentNode)
+            ) {
+                // Special case: if the parent node is unsplittable and fully selected,
+                // we should make sure the span is applied outside of it.
+                inlineAncestor = parentNode;
+                break;
+            } else {
+                break;
+            }
+        }
+        return { inlineAncestor, parentNode };
     }
 
     normalize(root) {
@@ -624,7 +666,7 @@ export class FormatPlugin extends Plugin {
         for (const [formatName, { applyStyle, formatProps }] of Object.entries(
             this.activeFormats
         )) {
-            this.formatSelection(formatName, { applyStyle, formatProps });
+            this.formatSelection(formatName, { applyStyle, formatProps, shouldAddStep: false });
         }
     }
 

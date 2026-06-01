@@ -4,7 +4,6 @@ import { leftPos, rightPos } from "@html_editor/utils/position";
 import { QWebPicker } from "./qweb_picker";
 import { QWEB_STYLE_ATTRS, isElement } from "@html_editor/utils/dom_info";
 import { withSequence } from "@html_editor/utils/resource";
-import { formatsSpecs } from "@html_editor/utils/formatting";
 
 const isUnsplittableQWebElement = (node) =>
     isElement(node) &&
@@ -45,7 +44,6 @@ export class QWebPlugin extends Plugin {
 
         /** Overrides */
         apply_color_overrides: this.applyColorToFieldNodes.bind(this),
-        format_selection_overrides: this.applyFormatToFieldNodes.bind(this),
 
         /** Processors */
         clean_for_save_processors: (root) => {
@@ -94,6 +92,7 @@ export class QWebPlugin extends Plugin {
 
         /** Providers */
         color_target_providers: (node) => closestElement(node, PROTECTED_QWEB_SELECTOR),
+        format_node_providers: (node) => closestElement(node, PROTECTED_QWEB_SELECTOR),
 
         system_attributes: QWEB_DATA_ATTRIBUTES,
     };
@@ -117,24 +116,6 @@ export class QWebPlugin extends Plugin {
         for (const fieldNode of fieldNodes) {
             this.dependencies.color.colorElement(fieldNode, color, mode);
             [fieldNode, ...descendants(fieldNode)].forEach((n) => coloredNodes.add(n));
-        }
-    }
-
-    applyFormatToFieldNodes(formatName, formattedNodes, { formatProps, applyStyle } = {}) {
-        const fieldNodes = new Set(
-            this.dependencies.selection
-                .getTargetedNodes()
-                .map((n) => closestElement(n, PROTECTED_QWEB_SELECTOR))
-                .filter(Boolean)
-        );
-        const formatSpec = formatsSpecs[formatName];
-        for (const fieldNode of fieldNodes) {
-            if (applyStyle) {
-                formatSpec.addStyle(fieldNode, formatProps);
-            } else {
-                formatSpec.removeStyle(fieldNode);
-            }
-            [fieldNode, ...descendants(fieldNode)].forEach((n) => formattedNodes.add(n));
         }
     }
 
