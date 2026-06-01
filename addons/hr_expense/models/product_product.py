@@ -1,8 +1,16 @@
-from odoo import models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class ProductProduct(models.Model):
     _inherit = "product.product"
+
+    expense_job_position_limit_ids = fields.One2many(
+        comodel_name='hr.expense.product.job.position.limit',
+        inverse_name='product_id',
+        string="Job Position Limits",
+        copy=True,
+    )
 
     def get_standard_price_update_warning(self, new_standard_price):
         self.ensure_one()
@@ -51,3 +59,47 @@ class ProductProduct(models.Model):
                     })
                 expense_sudo.write(expense_vals)
         return result
+
+
+class HrExpenseProductJobPositionLimit(models.Model):
+    _name = 'hr.expense.product.job.position.limit'
+    _description = "Expense Product Limit by Job Position"
+    _order = 'sequence, id'
+
+    sequence = fields.Integer(default=10)
+    product_id = fields.Many2one(
+        comodel_name='product.product',
+        required=True,
+        ondelete='cascade',
+    )
+    job_id = fields.Many2one(
+        comodel_name='hr.job',
+        string="Job Position",
+        ondelete='cascade',
+        help="Leave empty to define the limit for all job positions.",
+    )
+    currency_id = fields.Many2one(
+        related='product_id.currency_id',
+        readonly=True,
+    )
+    limit_amount = fields.Monetary(
+        string="Limit",
+        currency_field='currency_id',
+        required=True,
+    )
+
+    _unique_product_job_position_limit = models.Constraint(
+        'unique(product_id, job_id)',
+        'Only one expense limit can be defined per job position for the same product.',
+    )
+
+    @api.constrains('product_id', 'job_id')
+    def _check_unique_empty_job_position_limit(self):
+        for limit in self.filtered(lambda line: not line.job_id):
+            duplicate = self.search_count([
+                ('product_id', '=', limit.product_id.id),
+                ('job_id', '=', False),
+                ('id', '!=', limit.id),
+            ], limit=1)
+            if duplicate:
+                raise ValidationError(_("Only one generic expense limit can be defined per product."))
