@@ -3,34 +3,74 @@
 
     <!-- https://developers.ecpay.com.tw/16633/ -->
 
+    <record id="payment_method_bank_transfer" model="payment.method">
+        <field name="name">Bank Transfer</field>
+        <field name="code">bank_transfer</field>
+        <field name="image" type="bytes" file="payment/static/img/bank.png"/>
+        <field name="supported_currency_ids" eval="[Command.set([ref('base.TWD')])]"/>
+        <field name="provider_id" ref="payment.payment_provider_ecpay"/>
+    </record>
+
+    <record id="payment_method_card" model="payment.method">
+        <field name="name">Card</field>
+        <field name="code">card</field>
+        <field name="sequence">10</field>
+        <field name="image" type="bytes" file="payment/static/img/card.png"/>
+        <field name="supported_currency_ids" eval="[Command.set([ref('base.TWD')])]"/>
+        <field name="provider_id" ref="payment.payment_provider_ecpay"/>
+    </record>
+
+    <record id="payment_method_cvs" model="payment.method">
+        <field name="name">CVS</field>
+        <field name="code">cvs</field>
+        <field name="image" type="bytes" file="payment/static/img/cvs.png"/>
+        <field name="supported_currency_ids" eval="[Command.set([ref('base.TWD')])]"/>
+        <field name="provider_id" ref="payment.payment_provider_ecpay"/>
+    </record>
+
+    <record id="payment_method_mobile_wallet" model="payment.method">
+        <field name="name">Mobile Wallet</field>
+        <field name="code">mobile_wallet</field>
+        <field name="image" type="bytes" file="payment/static/img/wallet.png"/>
+        <field name="supported_currency_ids" eval="[Command.set([ref('base.TWD')])]"/>
+        <field name="provider_id" ref="payment.payment_provider_ecpay"/>
+    </record>
+
+    <record id="payment_method_twqr" model="payment.method">
+        <field name="name">TWQR</field>
+        <field name="code">twqr</field>
+        <field name="image" type="bytes" file="payment/static/img/twqr.png"/>
+        <field name="supported_currency_ids" eval="[Command.set([ref('base.TWD')])]"/>
+        <field name="provider_id" ref="payment.payment_provider_ecpay"/>
+    </record>
+
+    <record id="payment_method_wechat_pay" model="payment.method">
+        <field name="name">WeChat Pay</field>
+        <field name="code">wechat_pay</field>
+        <field name="image" type="bytes" file="payment/static/img/wechat_pay.png"/>
+        <field name="supported_currency_ids" eval="[Command.set([ref('base.TWD')])]"/>
+        <field name="provider_id" ref="payment.payment_provider_ecpay"/>
+    </record>
+
+    <!-- === PAYMENT METHOD BRANDS === -->
+
     <record id="payment_method_7eleven" model="payment.method">
         <field name="name">7Eleven</field>
         <field name="code">7eleven</field>
-        <field name="primary_payment_method_id" eval="ref('payment.payment_method_cvs')"/>
-        <field name="sequence">1000</field>
-        <field name="active">False</field>
+        <field name="primary_payment_method_id" eval="ref('payment_ecpay.payment_method_cvs')"/>
         <field name="image" type="bytes" file="payment/static/img/7eleven.png"/>
-        <field name="support_tokenization">False</field>
-        <field name="support_express_checkout">False</field>
-        <field name="support_manual_capture">none</field>
-        <field name="support_refund">none</field>
-        <field name="supported_currency_ids" eval="[Command.set([ref('base.TWD')])]"/>
-<!--        <field name="provider_id" ref="payment.payment_provider_ecpay"/>-->
+        <field name="provider_id" ref="payment.payment_provider_ecpay"/>
     </record>
 
     <record id="payment_method_jkopay" model="payment.method">
         <field name="name">Jkopay</field>
         <field name="code">jkopay</field>
-        <field name="primary_payment_method_id" eval="ref('payment.payment_method_mobile_wallet')"/>
-        <field name="sequence">1000</field>
-        <field name="active">False</field>
+        <field
+            name="primary_payment_method_id"
+            eval="ref('payment_ecpay.payment_method_mobile_wallet')"
+        />
         <field name="image" type="bytes" file="payment/static/img/jkopay.png"/>
-        <field name="support_tokenization">False</field>
-        <field name="support_express_checkout">False</field>
-        <field name="support_manual_capture">none</field>
-        <field name="support_refund">none</field>
-        <field name="supported_currency_ids" eval="[Command.set([ref('base.TWD')])]"/>
-<!--        <field name="provider_id" ref="payment.payment_provider_ecpay"/>-->
+        <field name="provider_id" ref="payment.payment_provider_ecpay"/>
     </record>
 
 </odoo>

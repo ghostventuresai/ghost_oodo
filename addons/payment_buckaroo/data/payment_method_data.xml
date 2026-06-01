@@ -216,30 +216,6 @@
         <field name="provider_id" ref="payment.payment_provider_buckaroo"/>
     </record>
 
-    <record id="payment_method_sofort" model="payment.method">
-        <field name="name">Sofort</field>
-        <field name="code">sofort</field>
-        <field name="image" type="bytes" file="payment/static/img/sofort.png"/>
-        <field
-            name="supported_country_ids"
-            eval="[Command.set([
-                        ref('base.at'),
-                        ref('base.be'),
-                        ref('base.ch'),
-                        ref('base.de'),
-                        ref('base.es'),
-                        ref('base.it'),
-                        ref('base.nl'),
-                        ref('base.pl'),
-                        ref('base.uk'),
-                ])]"
-        />
-        <field
-            name="supported_currency_ids" eval="[Command.set([ref('base.CHF'), ref('base.EUR')])]"
-        />
-        <field name="provider_id" ref="payment.payment_provider_buckaroo"/>
-    </record>
-
     <record id="payment_method_tinka" model="payment.method">
         <field name="name">Tinka</field>
         <field name="code">tinka</field>
@@ -312,6 +288,18 @@
                         ref('base.USD'),
                 ])]"
         />
+        <field name="provider_id" ref="payment.payment_provider_buckaroo"/>
+    </record>
+
+    <record id="payment_method_wero" model="payment.method">
+        <field name="name">Wero</field>
+        <field name="code">wero</field>
+        <field name="image" type="bytes" file="payment/static/img/wero.png"/>
+        <field
+            name="supported_country_ids"
+            eval="[Command.set([ref('base.be'), ref('base.de'), ref('base.fr')])]"
+        />
+        <field name="supported_currency_ids" eval="[Command.set([ref('base.EUR')])]"/>
         <field name="provider_id" ref="payment.payment_provider_buckaroo"/>
     </record>
 

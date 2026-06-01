@@ -340,6 +340,19 @@
         <field name="provider_id" ref="payment.payment_provider_worldline"/>
     </record>
 
+    <record id="payment_method_wero" model="payment.method">
+        <field name="name">Wero</field>
+        <field name="code">wero</field>
+        <field name="image" type="bytes" file="payment/static/img/wero.png"/>
+        <field name="support_tokenization">False</field>
+        <field
+            name="supported_country_ids"
+            eval="[Command.set([ref('base.be'), ref('base.de'), ref('base.fr')])]"
+        />
+        <field name="supported_currency_ids" eval="[Command.set([ref('base.EUR')])]"/>
+        <field name="provider_id" ref="payment.payment_provider_worldline"/>
+    </record>
+
     <!-- === PAYMENT METHOD BRANDS === -->
 
     <record id="payment_method_amex" model="payment.method">
