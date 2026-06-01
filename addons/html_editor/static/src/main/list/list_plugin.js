@@ -219,6 +219,14 @@ export class ListPlugin extends Plugin {
                 }
             }
         },
+        is_parent_compatible_for_insertion_predicates: (parent, blockToInsert) => {
+            if (
+                isListItemElement(parent) &&
+                !this.dependencies.split.isUnsplittable(blockToInsert)
+            ) {
+                return false;
+            }
+        },
 
         /** Providers */
         color_target_providers: (node) => {

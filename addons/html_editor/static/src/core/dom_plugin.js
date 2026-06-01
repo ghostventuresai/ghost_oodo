@@ -64,9 +64,10 @@ import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
  *
  * @typedef {((fragment: DocumentFragment) => DocumentFragment)[]} fragment_to_insert_processors
  * @typedef {((nodeToInsert: Node, reference: HTMLElement) => Node)[]} node_to_insert_processors
- * @typedef {((element: Element, isFirst: boolean) => Element)[]} element_to_isolate_processors
+ * @typedef {((element: HTMLElement, isFirst: boolean) => Element)[]} element_to_isolate_processors
  *
- * @typedef {((el: HTMLElement) => boolean)[]} are_inlines_allowed_at_root_predicates
+ * @typedef {((el: HTMLElement) => boolean | void)[]} are_inlines_allowed_at_root_predicates
+ * @typedef {((parent: HTMLElement, blockToInsert: HTMLElement) => boolean | void)[]} is_parent_compatible_for_insertion_predicates
  *
  * @typedef {string[]} system_attributes
  * @typedef {string[]} system_classes
@@ -458,7 +459,7 @@ export class DomPlugin extends Plugin {
                 while (
                     reference.parentElement &&
                     isBlock(node) &&
-                    !allowsParagraphRelatedElements(reference.parentElement)
+                    !this.isParentCompatible(reference.parentElement, node)
                 ) {
                     console.log(
                         `%c${reference.parentElement.outerHTML}%c can't accomodate%c ${
@@ -585,7 +586,7 @@ export class DomPlugin extends Plugin {
                     let didMakeParentCompatible = false;
                     while (
                         !didMakeParentCompatible &&
-                        !this.isParentCompatible(context.reference, fragment.firstChild) &&
+                        !this.oldIsParentCompatible(context.reference, fragment.firstChild) &&
                         // This forces us to stop at the nearest
                         // `p[contenteditable=true]` and insert in there even if
                         // it's technically not allowed. This is a bit odd and
@@ -640,7 +641,7 @@ export class DomPlugin extends Plugin {
                         }
                         if (
                             didMakeParentCompatible &&
-                            !this.isParentCompatible(context.reference, fragment.firstChild)
+                            !this.oldIsParentCompatible(context.reference, fragment.firstChild)
                         ) {
                             // TODO AGE: If we never get this,
                             // `didMakeParentCompatible` can go. If we do,
@@ -785,7 +786,19 @@ export class DomPlugin extends Plugin {
         );
     }
 
-    isParentCompatible(reference, nodeToInsert) {
+    isParentCompatible(parent, blockToInsert) {
+        return (
+            allowsParagraphRelatedElements(parent) &&
+            (this.checkPredicates(
+                "is_parent_compatible_for_insertion_predicates",
+                parent,
+                blockToInsert
+            ) ??
+                true)
+        );
+    }
+
+    oldIsParentCompatible(reference, nodeToInsert) {
         return (
             isEditionBoundary(reference, this.editable) ||
             (allowsParagraphRelatedElements(reference.parentElement) &&
