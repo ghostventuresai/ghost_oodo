@@ -1,4 +1,8 @@
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
+import { ChannelMember } from "@mail/discuss/core/common/channel_member_model";
+import { MailGuest } from "@mail/core/common/mail_guest_model";
+import { ResPartner } from "@mail/core/common/res_partner_model";
+import { ResUsers } from "@mail/core/common/res_users_model";
 import { Typing } from "@mail/discuss/typing/common/typing";
 import { attClassObjectToString } from "@mail/utils/common/format";
 import { _t } from "@web/core/l10n/translation";
@@ -39,19 +43,23 @@ imStatusDataRegistry.add(
 );
 
 export class ImStatus extends Component {
-    static props = [
-        "className?",
-        "member?",
-        "persona?",
-        "size?",
-        "slots?",
-        "style?",
-        "typing?",
-        "user?",
-    ];
     static template = "mail.ImStatus";
-    static defaultProps = { className: "", style: "", size: "lg", typing: true };
     static components = { Typing };
+    props = props(
+        {
+            "className?": types.string(),
+            /** @type {import("models").ChannelMember} member */
+            "member?": types.instanceOf(ChannelMember),
+            /** @type {import("models").ResPartner|import("models").MailGuest} persona */
+            "persona?": types.or([types.instanceOf(ResPartner), types.instanceOf(MailGuest)]),
+            "size?": types.string(),
+            "style?": types.string(),
+            "typing?": types.boolean(),
+            /** @type {import("models").ResUsers} user */
+            "user?": types.instanceOf(ResUsers),
+        },
+        { className: "", size: "lg", style: "", typing: true }
+    );
 
     setup() {
         super.setup();

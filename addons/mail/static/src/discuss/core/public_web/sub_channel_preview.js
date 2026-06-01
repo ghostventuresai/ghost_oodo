@@ -1,8 +1,9 @@
 import { AvatarStack } from "@mail/discuss/core/common/avatar_stack";
+import { DiscussChannel } from "@mail/discuss/core/common/discuss_channel_model";
 import { isToday } from "@mail/utils/common/dates";
 import { htmlToTextContentInline } from "@mail/utils/common/format";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
 import { _t } from "@web/core/l10n/translation";
 
@@ -11,7 +12,12 @@ const { DateTime } = luxon;
 export class SubChannelPreview extends Component {
     static components = { AvatarStack };
     static template = "mail.SubChannelPreview";
-    static props = ["channel", "class?", "onClick?"];
+    props = props({
+        /** @type {import("models").DiscussChannel} channel */
+        channel: types.instanceOf(DiscussChannel),
+        "class?": types.string(),
+        "onClick?": types.function(),
+    });
 
     dateText(message) {
         if (isToday(message.datetime)) {

@@ -1,5 +1,5 @@
 import { useRef } from "@web/owl2/utils";
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 import { useForwardRefToParent, useService } from "@web/core/utils/hooks";
 import { ActionList } from "./action_list";
 import { useMessageActions } from "./message_actions";
@@ -8,7 +8,13 @@ import { Dropdown } from "@web/core/dropdown/dropdown";
 export class MessageContextMenu extends Component {
     static template = "mail.MessageContextMenu";
     static components = { ActionList, Dropdown };
-    static props = ["anchorRef", "dropdownState", "message", "thread?"];
+    store = useService("mail.store");
+    props = props({
+        anchorRef: types.function(),
+        dropdownState: types.object(),
+        message: types.instanceOf(this.store["mail.message"].Class),
+        "thread?": types.instanceOf(this.store["mail.thread"].Class),
+    });
 
     setup() {
         super.setup();

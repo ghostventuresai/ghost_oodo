@@ -1,9 +1,10 @@
 import { useState } from "@web/owl2/utils";
 import { DiscussAvatar } from "@mail/core/common/discuss_avatar";
+import { ChannelMember as ChannelMemberModel } from "@mail/discuss/core/common/channel_member_model";
 import { ActionPanel } from "@mail/discuss/core/common/action_panel";
 import { useChannelMemberActions } from "@mail/discuss/core/common/channel_member_actions";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { useDropdownState } from "@web/core/dropdown/dropdown_hooks";
 
@@ -12,8 +13,11 @@ import { ActionList } from "@mail/core/common/action_list";
 
 export class ChannelMember extends Component {
     static components = { ActionList, ActionPanel, DiscussAvatar, Dropdown };
-    static props = ["member"];
     static template = "discuss.ChannelMember";
+    props = props({
+        /** @type {import("models").ChannelMember} member */
+        member: types.instanceOf(ChannelMemberModel),
+    });
 
     setup() {
         super.setup();

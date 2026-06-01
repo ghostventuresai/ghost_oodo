@@ -1,5 +1,7 @@
 import { useExternalListener } from "@web/owl2/utils";
-import { Component } from "@odoo/owl";
+import { MessageSearchState } from "@mail/core/common/message_search_hook";
+import { Thread } from "@mail/core/common/thread_model";
+import { Component, props, types } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { SearchInput } from "@mail/core/common/search_input";
 import { Dropdown } from "@web/core/dropdown/dropdown";
@@ -22,8 +24,14 @@ import { _t } from "@web/core/l10n/translation";
  */
 export class SearchMessageInput extends Component {
     static template = "mail.SearchMessageInput";
-    static props = ["closeSearch?", "messageSearch", "thread"];
     static components = { Dropdown, DropdownItem, SearchInput };
+    props = props({
+        "closeSearch?": types.function(),
+        /** @type {ReturnType<typeof import("@mail/core/common/message_search_hook").useMessageSearch>} messageSearch */
+        messageSearch: types.instanceOf(MessageSearchState),
+        /** @type {import("models").Thread} thread */
+        thread: types.instanceOf(Thread),
+    });
 
     setup() {
         super.setup();

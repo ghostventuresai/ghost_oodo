@@ -1,25 +1,27 @@
 import { useRef, useState } from "@web/owl2/utils";
-import { Component, onWillUpdateProps, onMounted } from "@odoo/owl";
+import { Component, onWillUpdateProps, onMounted, props, types } from "@odoo/owl";
 
 import { useAutoresize } from "@web/core/utils/autoresize";
 
 export class AutoresizeInput extends Component {
     static template = "mail.AutoresizeInput";
-    static props = {
-        autofocus: { type: Boolean, optional: true },
-        className: { type: String, optional: true },
-        enabled: { optional: true },
-        onValidate: { type: Function, optional: true },
-        placeholder: { type: String, optional: true },
-        value: { type: String, optional: true },
-    };
-    static defaultProps = {
-        autofocus: false,
-        className: "",
-        enabled: true,
-        onValidate: () => {},
-        placeholder: "",
-    };
+    props = props(
+        {
+            "autofocus?": types.boolean(),
+            "className?": types.string(),
+            "enabled?": types.boolean(),
+            "onValidate?": types.function(),
+            "placeholder?": types.string(),
+            "value?": types.string(),
+        },
+        {
+            autofocus: false,
+            className: "",
+            enabled: true,
+            onValidate: () => {},
+            placeholder: "",
+        }
+    );
 
     setup() {
         super.setup();

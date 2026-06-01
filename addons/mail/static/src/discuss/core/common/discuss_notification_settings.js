@@ -1,10 +1,10 @@
 import { useState } from "@web/owl2/utils";
-import { Component } from "@odoo/owl";
+import { Component, props } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 
 export class DiscussNotificationSettings extends Component {
-    static props = {};
     static template = "mail.DiscussNotificationSettings";
+    props = props({});
 
     setup() {
         this.store = useService("mail.store");

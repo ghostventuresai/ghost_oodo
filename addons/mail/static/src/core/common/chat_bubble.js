@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, useSubEnv } from "@web/owl2/utils";
+import { ChatWindow } from "@mail/core/common/chat_window_model";
 import { DiscussAvatar } from "@mail/core/common/discuss_avatar";
 import { MessageSeenIndicator } from "@mail/discuss/core/common/message_seen_indicator";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
 import { useChildRef, useService } from "@web/core/utils/hooks";
 import { useHover } from "@mail/utils/common/hooks";
@@ -13,8 +14,12 @@ import { _t } from "@web/core/l10n/translation";
 
 class ChatBubblePreview extends Component {
     static components = { MessageSeenIndicator };
-    static props = ["chatWindow", "close"];
     static template = "mail.ChatBubblePreview";
+    props = props({
+        /** @type {import("models").ChatWindow} chatWindow */
+        chatWindow: types.instanceOf(ChatWindow),
+        close: types.function(),
+    });
 
     /** @returns {import("models").DiscussChannel} */
     get channel() {
@@ -33,8 +38,11 @@ class ChatBubblePreview extends Component {
  */
 export class ChatBubble extends Component {
     static components = { CountryFlag, DiscussAvatar };
-    static props = ["chatWindow"];
     static template = "mail.ChatBubble";
+    props = props({
+        /** @type {import("models").ChatWindow} chatWindow */
+        chatWindow: types.instanceOf(ChatWindow),
+    });
 
     setup() {
         super.setup();

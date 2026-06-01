@@ -1,8 +1,8 @@
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
 /**
  * @typedef {Object} Props
- * @prop {(persona: import("models").Persona) => string} [avatarClass] Function
+ * @prop {(persona: import("models").ResPartner|import("models").MailGuest) => string} [avatarClass] Function
  * used to determine extra classes for the avatars.
  * @prop {Array} personas List of personas to display in the stack.
  * @prop {"v"|"h"} [direction] Determine the direction of the stack (vertical or
@@ -19,26 +19,28 @@ import { Component } from "@odoo/owl";
  */
 export class AvatarStack extends Component {
     static template = "mail.AvatarStack";
-    static props = {
-        avatarClass: { type: Function, optional: true },
-        containerClass: { type: String, optional: true },
-        direction: { type: String, optional: true, validate: (d) => ["v", "h"].includes(d) },
-        max: { type: Number, optional: true },
-        onClick: { type: Function, optional: true },
-        personas: Array,
-        size: { type: Number, optional: true },
-        slots: { optional: true },
-        spacing: { type: Number, optional: true },
-        total: { type: Number, optional: true },
-    };
-    static defaultProps = {
-        avatarClass: () => "",
-        onClick: () => {},
-        max: 4,
-        size: 24,
-        direction: "h",
-        spacing: 8,
-    };
+    props = props(
+        {
+            "avatarClass?": types.function(),
+            "containerClass?": types.string(),
+            "direction?": types.selection(["h", "v"]),
+            "max?": types.number(),
+            onClick: types.function(),
+            personas: types.array(types.object()),
+            "size?": types.number(),
+            "slots?": types.object(),
+            "spacing?": types.number(),
+            "total?": types.number(),
+        },
+        {
+            avatarClass: () => "",
+            direction: "h",
+            max: 4,
+            onClick: () => {},
+            size: 24,
+            spacing: 8,
+        }
+    );
 
     getStyle(index) {
         const styles = [

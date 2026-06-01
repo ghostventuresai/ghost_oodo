@@ -1,19 +1,18 @@
 import { useLayoutEffect, useRef, useState } from "@web/owl2/utils";
-import { Component, onMounted, onWillUnmount, status } from "@odoo/owl";
+import { Attachment } from "@mail/core/common/attachment_model";
+import { Component, onMounted, onWillUnmount, props, status, types } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { useService } from "@web/core/utils/hooks";
 import { url } from "@web/core/utils/urls";
 
 const WAVE_COLOR = "#7775";
 
-/**
- * @typedef {Object} Props
- * @property {import("models").Attachment} attachment
- * @extends {Component<Props, Env>}
- */
 export class VoicePlayer extends Component {
-    static props = ["attachment"];
     static template = "mail.VoicePlayer";
+    props = props({
+        /** @type {import("models").Attachment} attachment */
+        attachment: types.instanceOf(Attachment),
+    });
 
     /** @type {number} */
     lastPlaytime = 0;

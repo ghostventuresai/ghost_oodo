@@ -1,6 +1,6 @@
 import { CallDropdown } from "@mail/discuss/call/common/call_dropdown";
 import { attClassObjectToString } from "@mail/utils/common/format";
-import { Component, onWillUnmount } from "@odoo/owl";
+import { Component, onWillUnmount, props, types } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 
@@ -14,18 +14,28 @@ const actionListProps = [
     "odooControlPanelSwitchStyle?",
 ];
 
+const actionListPropsSchema = {
+    "dropdown?": types.boolean(),
+    "fw?": types.boolean(),
+    "hasBtnBg?": types.boolean(),
+    "inline?": types.boolean(),
+    "odooControlPanelSwitchStyle?": types.boolean(),
+};
+
 class Action extends Component {
-    static props = [
-        "action",
-        "group?",
-        "isFirstInGroup?",
-        "isLastInGroup?",
-        "style?",
-        ...actionListProps,
-    ];
-    static defaultProps = { fw: true };
     static components = { Action, DropdownItem };
     static template = "mail.Action";
+    props = props(
+        {
+            action: types.object(),
+            "group?": types.array(types.object()),
+            "isFirstInGroup?": types.boolean(),
+            "isLastInGroup?": types.boolean(),
+            "style?": types.string(),
+            ...actionListPropsSchema,
+        },
+        { fw: true }
+    );
 
     get ActionList() {
         return ActionList;
@@ -84,8 +94,12 @@ class Action extends Component {
 
 export class ActionList extends Component {
     static components = { Action };
-    static props = ["actions", "groupClass?", ...actionListProps];
     static template = "mail.ActionList";
+    props = props({
+        actions: types.array(types.or([types.array(types.object()), types.object()])),
+        "groupClass?": types.string(),
+        ...actionListPropsSchema,
+    });
 
     getActionProps(action, group, { index, isFirstInGroup, isLastInGroup } = {}) {
         return {

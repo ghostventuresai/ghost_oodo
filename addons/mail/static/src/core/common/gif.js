@@ -1,5 +1,5 @@
 import { useState } from "@web/owl2/utils";
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
 import { KeepLast } from "@web/core/utils/concurrency";
 import { memoize } from "@web/core/utils/functions";
@@ -18,17 +18,17 @@ import { memoize } from "@web/core/utils/functions";
  */
 export class Gif extends Component {
     static template = "mail.Gif";
-    static props = {
-        src: String,
-        alt: { type: String, optional: true },
-        class: { type: String, optional: true },
-        loading: { type: String, optional: true },
-        onLoad: { type: Function, optional: true },
-        onClick: { type: Function, optional: true },
-        paused: { type: Boolean, optional: true },
-        style: { type: String, optional: true },
-    };
     static components = {};
+    props = props({
+        "alt?": types.string(),
+        "class?": types.string(),
+        "loading?": types.string(),
+        "onClick?": types.function(),
+        "onLoad?": types.function(),
+        "paused?": types.boolean(),
+        src: types.string(),
+        "style?": types.string(),
+    });
 
     generateGifSnapshot = memoize((src) => {
         const { promise: gifSnapshotPromise, resolve: resolveGifSnapshot } =

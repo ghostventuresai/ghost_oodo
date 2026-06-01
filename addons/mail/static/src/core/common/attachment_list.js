@@ -1,6 +1,8 @@
 import { Gif } from "@mail/core/common/gif";
+import { Attachment } from "@mail/core/common/attachment_model";
+import { MessageSearchState } from "@mail/core/common/message_search_hook";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 import { isMobileOS } from "@web/core/browser/feature_detection";
 
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
@@ -18,8 +20,10 @@ import { attClassObjectToString } from "@mail/utils/common/format";
 
 class Actions extends Component {
     static components = { Dropdown, DropdownItem };
-    static props = ["actions"];
     static template = "mail.Actions";
+    props = props({
+        actions: types.array(types.object()),
+    });
 
     setup() {
         super.setup();
@@ -36,8 +40,14 @@ class Actions extends Component {
  */
 export class AttachmentList extends Component {
     static components = { Actions, Gif };
-    static props = ["attachments", "unlinkAttachment", "messageSearch?"];
     static template = "mail.AttachmentList";
+    props = props({
+        /** @type {import("models").Attachment[]} attachments */
+        attachments: types.array(types.instanceOf(Attachment)),
+        /** @type {ReturnType<import('@mail/core/common/message_search_hook').useMessageSearch>} messageSearch */
+        "messageSearch?": types.instanceOf(MessageSearchState),
+        unlinkAttachment: types.function(),
+    });
 
     // make this available for class evaluation in the template
     attClassObjectToString = attClassObjectToString;

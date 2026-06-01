@@ -1,7 +1,9 @@
 import { useExternalListener, useLayoutEffect } from "@web/owl2/utils";
 import { onExternalClick } from "@mail/utils/common/hooks";
+import { Message } from "@mail/core/common/message_model";
+import { MessageReactions } from "@mail/core/common/message_reactions_model";
 
-import { Component, onMounted } from "@odoo/owl";
+import { Component, onMounted, props, types } from "@odoo/owl";
 
 import { Dialog } from "@web/core/dialog/dialog";
 import { emojiLoader, useLoadEmoji } from "@web/core/emoji_picker/emoji_loader";
@@ -9,9 +11,15 @@ import { useChildRef, useService } from "@web/core/utils/hooks";
 import { TabHeader, TabPanel, Tabs } from "./tabs";
 
 export class MessageReactionMenu extends Component {
-    static props = ["close", "message", "initialReaction?"];
     static components = { Dialog, Tabs, TabHeader, TabPanel };
     static template = "mail.MessageReactionMenu";
+    props = props({
+        close: types.function(),
+        /** @type {import("models").MessageReactions} initialReaction */
+        "initialReaction?": types.instanceOf(MessageReactions),
+        /** @type {import("models").Message} message */
+        message: types.instanceOf(Message),
+    });
 
     setup() {
         super.setup();

@@ -1,22 +1,22 @@
 import { MessageCardList } from "@mail/core/common/message_card_list";
 import { ActionPanel } from "@mail/discuss/core/common/action_panel";
+import { DiscussChannel } from "@mail/discuss/core/common/discuss_channel_model";
 
-import { Component, onWillStart, onWillUpdateProps } from "@odoo/owl";
+import { Component, onWillStart, onWillUpdateProps, props, types } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 
-/**
- * @typedef {Object} Props
- * @property {import("@mail/core/common/thread_model").Thread} thread
- * @property {string} [className]
- * @extends {Component<Props, Env>}
- */
 export class PinnedMessagesPanel extends Component {
     static components = {
         MessageCardList,
         ActionPanel,
     };
-    static props = ["close?", "channel", "className?"];
     static template = "discuss.PinnedMessagesPanel";
+    props = props({
+        /** @type {import("models").DiscussChannel} channel */
+        channel: types.instanceOf(DiscussChannel),
+        "className?": types.string(),
+        "close?": types.function(),
+    });
 
     setup() {
         super.setup();

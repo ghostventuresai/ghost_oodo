@@ -1,7 +1,8 @@
 import { useState } from "@web/owl2/utils";
 import { CreatePollOptionDialog } from "@mail/core/common/create_poll_option_dialog";
+import { Thread } from "@mail/core/common/thread_model";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
 import { Dialog } from "@web/core/dialog/dialog";
 import { EmojiPicker } from "@web/core/emoji_picker/emoji_picker";
@@ -11,7 +12,11 @@ import { useAutofocus, useService } from "@web/core/utils/hooks";
 export class CreatePollDialog extends Component {
     static template = "mail.CreatePollDialog";
     static components = { Dialog, EmojiPicker, CreatePollOptionDialog };
-    static props = ["close?", "thread?"];
+    props = props({
+        close: types.function(),
+        /** @type {import("models").Thread} thread */
+        thread: types.instanceOf(Thread),
+    });
 
     setup() {
         useAutofocus({ refName: "question" });

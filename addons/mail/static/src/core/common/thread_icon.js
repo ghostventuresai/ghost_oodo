@@ -1,6 +1,6 @@
 import { useService } from "@web/core/utils/hooks";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 import { Thread } from "./thread_model";
 import { _t } from "@web/core/l10n/translation";
 import { ImStatus } from "./im_status";
@@ -16,18 +16,21 @@ import { attClassObjectToString } from "@mail/utils/common/format";
 export class ThreadIcon extends Component {
     static template = "mail.ThreadIcon";
     static components = { ImStatus };
-    static props = {
-        thread: { type: Thread },
-        size: { optional: true, validate: (size) => ["small", "medium", "large"].includes(size) },
-        className: { type: String, optional: true },
-        title: { type: Boolean, optional: true },
-        typing: { type: Boolean, optional: true },
-    };
-    static defaultProps = {
-        size: "medium",
-        className: "",
-        title: true,
-    };
+    props = props(
+        {
+            "className?": types.string(),
+            "size?": types.selection(["small", "medium", "large"]),
+            /** @type {import("models").Thread} thread */
+            thread: types.instanceOf(Thread),
+            "title?": types.boolean(),
+            "typing?": types.boolean(),
+        },
+        {
+            className: "",
+            size: "medium",
+            title: true,
+        }
+    );
 
     setup() {
         super.setup();

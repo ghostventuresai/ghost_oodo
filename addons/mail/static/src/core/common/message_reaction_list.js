@@ -1,5 +1,7 @@
 import { useHover } from "@mail/utils/common/hooks";
-import { Component } from "@odoo/owl";
+import { Message } from "@mail/core/common/message_model";
+import { MessageReactions } from "@mail/core/common/message_reactions_model";
+import { Component, props, types } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { useDropdownState } from "@web/core/dropdown/dropdown_hooks";
 import { emojiLoader, useLoadEmoji } from "@web/core/emoji_picker/emoji_loader";
@@ -10,7 +12,13 @@ import { useService } from "@web/core/utils/hooks";
 export class MessageReactionList extends Component {
     static template = "mail.MessageReactionList";
     static components = { Dropdown };
-    static props = ["message", "openReactionMenu", "reaction"];
+    props = props({
+        /** @type {import("models").Message} message */
+        message: types.instanceOf(Message),
+        openReactionMenu: types.function(),
+        /** @type {import("models").MessageReactions} reaction */
+        reaction: types.instanceOf(MessageReactions),
+    });
 
     setup() {
         this.loadEmoji = useLoadEmoji();

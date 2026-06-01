@@ -1,38 +1,31 @@
 import { useSubEnv } from "@web/owl2/utils";
 import { Message } from "@mail/core/common/message";
+import { Message as MessageModel } from "@mail/core/common/message_model";
+import { MessageSearchState } from "@mail/core/common/message_search_hook";
+import { Thread } from "@mail/core/common/thread_model";
 import { useVisible } from "@mail/utils/common/hooks";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
-/**
- * @typedef {Object} Props
- * @property {string} [emptyText]
- * @property {import("@mail/core/common/message_model").Message[]} messages
- * @property {ReturnType<import('@mail/core/common/message_search_hook').useMessageSearch>} [messageSearch]
- * @property {function} [loadMore]
- * @property {string} mode
- * @property {function} [onClickJump]
- * @property {function} [onLoadMoreVisible]
- * @property {boolean} [showEmpty]
- * @property {import("@mail/core/common/thread_model").Thread} thread
- * @extends {Component<Props, Env>}
- */
 export class MessageCardList extends Component {
     static components = { Message };
-    static props = [
-        "emptyText?",
-        "messages",
-        "messageSearch?",
-        "loadMore?",
-        "mode",
-        "onClickJump?",
-        "onLoadMoreVisible?",
-        "showEmpty?",
-        "thread",
-    ];
     static template = "mail.MessageCardList";
+    props = props({
+        "emptyText?": types.string(),
+        "loadMore?": types.boolean(),
+        /** @type {ReturnType<typeof import("@mail/core/common/message_search_hook").useMessageSearch>} messageSearch */
+        "messageSearch?": types.instanceOf(MessageSearchState),
+        /** @type {import("models").Message[]} messages */
+        messages: types.array(types.instanceOf(MessageModel)),
+        mode: types.string(),
+        "onClickJump?": types.function(),
+        "onLoadMoreVisible?": types.function(),
+        "showEmpty?": types.boolean(),
+        /** @type {import("models").Thread} thread */
+        thread: types.instanceOf(Thread),
+    });
 
     setup() {
         super.setup();

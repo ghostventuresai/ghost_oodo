@@ -1,9 +1,10 @@
-import { Component, onWillUpdateProps } from "@odoo/owl";
+import { Component, onWillUpdateProps, props, types } from "@odoo/owl";
 import { ActionPanel } from "@mail/discuss/core/common/action_panel";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 import { SearchMessageInput } from "@mail/core/common/search_message_input";
 import { SearchMessageResult } from "@mail/core/common/search_message_result";
+import { Thread } from "@mail/core/common/thread_model";
 import { useMessageSearch } from "./message_search_hook";
 
 /**
@@ -13,7 +14,11 @@ import { useMessageSearch } from "./message_search_hook";
 export class SearchMessagesPanel extends Component {
     static template = "mail.SearchMessagesPanel";
     static components = { ActionPanel, SearchMessageInput, SearchMessageResult };
-    static props = ["close?", "thread"];
+    props = props({
+        "close?": types.function(),
+        /** @type {import("models").Thread} thread */
+        thread: types.instanceOf(Thread),
+    });
 
     setup() {
         super.setup();

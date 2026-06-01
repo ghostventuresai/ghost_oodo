@@ -1,6 +1,6 @@
 import { useSubEnv } from "@web/owl2/utils";
 import { attClassObjectToString } from "@mail/utils/common/format";
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { ResizablePanel } from "@web/core/resizable_panel/resizable_panel";
 import { useBackButton, useForwardRefToParent, useService } from "@web/core/utils/hooks";
@@ -14,17 +14,20 @@ import { useBackButton, useForwardRefToParent, useService } from "@web/core/util
 export class ActionPanel extends Component {
     static template = "mail.ActionPanel";
     static components = { ResizablePanel };
-    static props = [
-        "close?",
-        "contentRef?",
-        "icon?",
-        "title?",
-        "resizable?",
-        "slots?",
-        "initialWidth?",
-        "minWidth?",
-    ];
-    static defaultProps = { contentPadding: true, resizable: true };
+    props = props(
+        {
+            "close?": types.function(),
+            "contentPadding?": types.boolean(),
+            "contentRef?": types.function(),
+            "icon?": types.string(),
+            "initialWidth?": types.number(),
+            "minWidth?": types.number(),
+            "resizable?": types.boolean(),
+            "slots?": types.object(),
+            "title?": types.string(),
+        },
+        { contentPadding: true, resizable: true }
+    );
 
     setup() {
         super.setup();

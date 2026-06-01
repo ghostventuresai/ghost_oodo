@@ -1,12 +1,20 @@
 import { useRef } from "@web/owl2/utils";
+import { Message } from "@mail/core/common/message_model";
+import { Thread } from "@mail/core/common/thread_model";
 import { useForwardRefsToParent } from "@mail/utils/common/hooks";
-import { Component, htmlEscape } from "@odoo/owl";
+import { Component, htmlEscape, props, types } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
 export class NotificationMessage extends Component {
     static template = "mail.NotificationMessage";
-    static props = ["message", "messageRefs?", "thread"];
+    props = props({
+        /** @type {import("models").Message} message */
+        message: types.instanceOf(Message),
+        "messageRefs?": types.object(),
+        /** @type {import("models").Thread} thread */
+        thread: types.instanceOf(Thread),
+    });
 
     setup() {
         super.setup();

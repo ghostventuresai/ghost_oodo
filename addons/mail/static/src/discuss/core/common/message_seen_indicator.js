@@ -1,5 +1,6 @@
 import { useExternalListener, useRef } from "@web/owl2/utils";
-import { Component } from "@odoo/owl";
+import { Message } from "@mail/core/common/message_model";
+import { Component, props, types } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
 import { useBackButton, useService } from "@web/core/utils/hooks";
@@ -8,7 +9,11 @@ import { browser } from "@web/core/browser/browser";
 class MessageSeenIndicatorDialog extends Component {
     static components = { Dialog };
     static template = "mail.MessageSeenIndicatorDialog";
-    static props = ["message", "close?"];
+    props = props({
+        "close?": types.function(),
+        /** @type {import("models").Message} message */
+        message: types.instanceOf(Message),
+    });
 
     setup() {
         super.setup();
@@ -35,7 +40,11 @@ class MessageSeenIndicatorDialog extends Component {
  */
 export class MessageSeenIndicator extends Component {
     static template = "mail.MessageSeenIndicator";
-    static props = ["message", "className?"];
+    props = props({
+        "className?": types.string(),
+        /** @type {import("models").Message} message */
+        message: types.instanceOf(Message),
+    });
 
     setup() {
         super.setup();

@@ -1,5 +1,6 @@
 import { useExternalListener, useRef, useState } from "@web/owl2/utils";
-import { Component } from "@odoo/owl";
+import { Message } from "@mail/core/common/message_model";
+import { Component, props, types } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { useDropdownState } from "@web/core/dropdown/dropdown_hooks";
 import { emojiLoader, useLoadEmoji } from "@web/core/emoji_picker/emoji_loader";
@@ -16,14 +17,15 @@ import { useService } from "@web/core/utils/hooks";
  */
 export class QuickReactionMenu extends Component {
     static template = "mail.QuickReactionMenu";
-    static props = {
-        action: Object,
-        classNames: { type: Object, optional: true },
-        message: Object,
-        messageActive: { type: Boolean, optional: true },
-    };
     static components = { Dropdown };
     static DEFAULT_EMOJIS = ["👍", "❤️", "🤣", "😯", "😅", "🙏"];
+    props = props({
+        action: types.object(),
+        "classNames?": types.object(),
+        /** @type {import("models").Message} message */
+        message: types.instanceOf(Message),
+        "messageActive?": types.boolean(),
+    });
 
     setup() {
         this.toggle = useRef("toggle");
