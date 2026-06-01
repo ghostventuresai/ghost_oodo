@@ -307,7 +307,13 @@ registry.category("web_tour.tours").add("OrderChange", {
             PaymentScreen.clickNumpad("+10"),
             PaymentScreen.clickValidate(),
             ReceiptScreen.isShown(),
+<<<<<<< 4e2769620237be9df158953b07a09d15cab02642
             TicketScreen.receiptChangeIs("-10"),
+||||||| 4b9ab0e3a5dbfa571377570016b9582320f87f20
+            TicketScreen.receiptChangeIs("-7.80"),
+=======
+            TicketScreen.receiptChangeIs("7.80"),
+>>>>>>> 06ab6c883f4ba6d9139a42a2ac65b82d232d10ef
         ].flat(),
 });
 
