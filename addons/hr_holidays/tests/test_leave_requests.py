@@ -2350,3 +2350,35 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         self.assertEqual(len(request.message_partner_ids), 2)
         self.assertIn(self.employee_emp.user_id.partner_id, message_partner_ids)
         self.assertIn(user_admin.partner_id, message_partner_ids)
+
+    def test_company_country_change_blocked(self):
+        """Ensure company country cannot be changed while time off leaves
+        with the country exist."""
+        country_be = self.env.ref('base.be')
+        country_fr = self.env.ref('base.fr')
+
+        company = self.env['res.company'].create({
+            'name': 'Country Change Test Co',
+            'country_id': country_be.id,
+        })
+        employee = self.env['hr.employee'].create({
+            'name': 'Country Change Test Employee',
+            'company_id': company.id,
+        })
+        leave_type_be = self.env['hr.leave.type'].create({
+            'name': 'BE-bound Leave',
+            'requires_allocation': False,
+            'leave_validation_type': 'no_validation',
+            'country_id': country_be.id,
+            'company_id': False,
+        })
+
+        self.env['hr.leave'].create({
+            'employee_id': employee.id,
+            'holiday_status_id': leave_type_be.id,
+            'request_date_from': date(2022, 1, 17),
+            'request_date_to': date(2022, 1, 18),
+        })
+
+        with self.assertRaises(ValidationError):
+            company.country_id = country_fr.id
