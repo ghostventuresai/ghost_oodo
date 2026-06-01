@@ -1,6 +1,15 @@
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 
+
+/**
+ * @typedef { Object } WebsiteBridgeShared
+ * @property { WebsiteBridgePlugin['getModule'] } getModule
+ * @property { WebsiteBridgePlugin['getRegistry'] } getRegistry
+ * @property { WebsiteBridgePlugin['getWebsiteContextLang'] } getWebsiteContextLang
+ * @property { WebsiteBridgePlugin['getSession'] } getSession
+ * @property { WebsiteBridgePlugin['_t'] } _t
+ */
 export class WebsiteBridgePlugin extends Plugin {
     static id = "websiteBridge";
     static dependencies = [];
@@ -8,6 +17,7 @@ export class WebsiteBridgePlugin extends Plugin {
         "getModule",
         "getRegistry",
         "getWebsiteContextLang",
+        "getSession",
         "_t",
     ];
     ensureModuleLoader() {
@@ -29,6 +39,9 @@ export class WebsiteBridgePlugin extends Plugin {
         return {
             lang: this.services.website.currentWebsite.default_lang_id.code,
         };
+    }
+    getSession() {
+        return this.getModule("@web/session").session;
     }
 }
 registry.category("website-plugins").add(WebsiteBridgePlugin.id, WebsiteBridgePlugin);
