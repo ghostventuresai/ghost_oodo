@@ -1237,7 +1237,7 @@ class CalendarEvent(models.Model):
 
     def _get_default_privacy_domain(self):
         # Sub query user settings from calendars that are not private ('public' and 'confidential').
-        public_calendars = self.env['calendar.calendar'].sudo()._search([('calendar_default_privacy', '!=', 'private')]).select('user_id')
+        public_calendars = self.env['calendar.calendar'].sudo()._search([('calendar_default_privacy', '!=', 'private')])
         # display public, confidential events and events with default privacy when owner's default privacy is not private
         return ['|', '|',
             ('privacy', 'in', ['public', 'confidential']),
@@ -1246,7 +1246,7 @@ class CalendarEvent(models.Model):
                 ('privacy', '=', False),
                 '|',
                     ('user_id', '=', False),
-                    ('user_id', 'in', public_calendars)]
+                    ('calendar_id', 'in', public_calendars)]
 
     def _is_event_over(self):
         """Check if the event is over. This method is used to check if the event
