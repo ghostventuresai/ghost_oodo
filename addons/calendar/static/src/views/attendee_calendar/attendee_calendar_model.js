@@ -119,10 +119,14 @@ export class AttendeeCalendarModel extends CalendarModel {
      * @ override
      */
     computeFiltersDomain(data) {
+        const filteredData = {...data, filterSections: Object.fromEntries(
+            Object.entries(data.filterSections ?? {}).filter(([key]) => key !== "partner_ids" && key !== "calendar_id")
+        )};
+        const domain = super.computeFiltersDomain(filteredData);
         const partner_filters = data.filterSections['partner_ids']?.filters || [];
-        const activePartnerIds = partner_filters.filter(f => f.active).map(f => f.value) ?? [];
+        const activePartnerIds = partner_filters.filter(f => f.active).map(f => f.value);
         const calendar_filters = data.filterSections['calendar_id']?.filters || [];
-        const activeCalendarIds = calendar_filters.filter(f => f.active).map(f => f.value) ?? [];
+        const activeCalendarIds = calendar_filters.filter(f => f.active).map(f => f.value);
         const primaryCalendarFilter = calendar_filters.find(f => f.isPrimary);
         const includesPrimaryCalendar = primaryCalendarFilter?.active ?? false;
         const filterDomains = [[["calendar_id", "in", activeCalendarIds]]];
@@ -146,7 +150,7 @@ export class AttendeeCalendarModel extends CalendarModel {
                 ["calendar_id", "not in", this.calendarIds ?? []],
             ]);
         }
-        return Domain.or(filterDomains).toList();
+        return Domain.and([domain, Domain.or(filterDomains)]).toList();
     }
 
     /**
