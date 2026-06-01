@@ -729,8 +729,16 @@ export class DomPlugin extends Plugin {
         // target an empty text node since it's just a reference for insertion.
         let [node, offset] = position;
         while (node.childNodes.length) {
-            node = node.childNodes[offset];
-            offset = 0;
+            if (offset === node.childNodes.length) {
+                // Target after the last child.
+                // Will have to be removed later.
+                node.append(this.document.createTextNode(""));
+                node = node.lastChild;
+                offset = 0;
+            } else {
+                node = node.childNodes[offset];
+                offset = 0;
+            }
         }
         if (isSelfClosingElement(node)) {
             if (!node.previousSibling) {
