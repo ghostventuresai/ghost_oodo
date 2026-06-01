@@ -45,7 +45,7 @@ export class BlockTab extends Component {
         this.onSnippetKeydown = useMatrixKeyNavigation(
             () => [this.groupSnippetsContainer.el, this.innerSnippetsContainer.el],
             ".o_snippet",
-            ".o_snippet_thumbnail_area, .o_install_btn"
+            { focusableChildSelector: ".o_snippet_thumbnail_area, .o_install_btn" }
         );
 
         onMounted(() => {

@@ -1,5 +1,5 @@
 import { onWillRender, useRef, useState } from "@web/owl2/utils";
-import { Component, onMounted, onWillUnmount } from "@odoo/owl";
+import { Component, onMounted, onPatched, onWillUnmount } from "@odoo/owl";
 import { loadBundle, loadCSS } from "@web/core/assets";
 import { isBrowserFirefox } from "@web/core/browser/feature_detection";
 import { Dialog } from "@web/core/dialog/dialog";
@@ -8,7 +8,7 @@ import { localization } from "@web/core/l10n/localization";
 import { _t } from "@web/core/l10n/translation";
 import { getFirstAndLastTabableElements } from "@web/core/ui/ui_service";
 import { cookie } from "@web/core/browser/cookie";
-import { useAutofocus, useChildRef } from "@web/core/utils/hooks";
+import { useAutofocus, useChildRef, useService } from "@web/core/utils/hooks";
 import { SnippetViewer } from "./snippet_viewer";
 
 /**
@@ -35,6 +35,7 @@ export class AddSnippetDialog extends Component {
 
     setup() {
         useAutofocus();
+        this.hotkeyService = useService("hotkey");
         this.iframeRef = useRef("iframe");
         this.modalRef = useChildRef();
         this.state = useState({
@@ -43,6 +44,7 @@ export class AddSnippetDialog extends Component {
             showIframe: false,
             hasNoSearchResults: false,
             isMobilePreviewMode: false,
+            updateSnippetViewer: false,
         });
         this.snippetViewerProps = {
             state: this.state,
@@ -84,6 +86,8 @@ export class AddSnippetDialog extends Component {
             iframeDocument.body.tabIndex = "-1";
             iframeDocument.addEventListener("keydown", this.onIframeDocumentKeydown.bind(this));
 
+            this.hotkeyService.registerIframe(this.iframeRef.el);
+
             root = this.__owl__.app.createRoot(SnippetViewer, {
                 env: Object.create(this.env),
                 props: this.snippetViewerProps,
@@ -98,6 +102,12 @@ export class AddSnippetDialog extends Component {
             if (!this.props.snippetModel.hasCustomGroup && this.state.groupSelected === "custom") {
                 this.state.groupSelected = this.props.snippetModel.snippetGroups[0].groupName;
             }
+        });
+
+        onPatched(() => {
+            // Hack to force a patch of SnippetViewer. Otherwise, it is updated
+            // before the parent's layout is adapted.
+            this.state.updateSnippetViewer = this.state.isMobilePreviewMode;
         });
 
         onWillUnmount(() => {
@@ -196,9 +206,6 @@ export class AddSnippetDialog extends Component {
      */
     onIframeDocumentKeydown(ev) {
         const hotkey = getActiveHotkey(ev);
-        if (hotkey === "escape") {
-            this.env.dialogData.close({ dismiss: true });
-        }
         if (!["tab", "shift+tab"].includes(hotkey)) {
             return;
         }
