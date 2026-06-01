@@ -2076,7 +2076,8 @@ class MrpProduction(models.Model):
                 for backorder in production_to_backorders[production]:
                     move_vals = dict(
                         initial_move_vals,
-                        product_uom_qty=backorder.product_qty * unit_factor
+                        product_uom_qty=backorder.product_qty * unit_factor,
+                        reference=backorder.name,
                     )
                     if move.raw_material_production_id:
                         move_vals['raw_material_production_id'] = backorder.id
