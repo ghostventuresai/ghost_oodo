@@ -458,7 +458,7 @@ export class DomPlugin extends Plugin {
                 "font-size: 1.5em; color: green"
             );
             let nodes = [currentNode];
-            reference = this.getInsertionReference(reference);
+            reference = this.getInsertionReference(reference, index === 0);
             let didUnwrap = false;
             if (
                 (index === numberToInsert - 1 ||
@@ -739,7 +739,7 @@ export class DomPlugin extends Plugin {
      * @param {Node} [reference]
      * @returns {Node}
      */
-    getInsertionReference(reference) {
+    getInsertionReference(reference, isFirst = false) {
         let position;
         if (reference) {
             position = [reference, 0];
@@ -751,7 +751,8 @@ export class DomPlugin extends Plugin {
         // because they skip non-tangible nodes and here we want to be able to
         // target an empty text node since it's just a reference for insertion.
         let [node, offset] = position;
-        while (node.childNodes.length) {
+        let shouldContinue = true;
+        while (node.childNodes.length && shouldContinue) {
             if (offset === node.childNodes.length) {
                 // Target after the last child.
                 // Will have to be removed later.
@@ -762,6 +763,9 @@ export class DomPlugin extends Plugin {
                 node = node.childNodes[offset];
                 offset = 0;
             }
+            if (isFirst) {
+                shouldContinue = false;
+            }
         }
         // Will be empty text node if split at end -> remove it later.
         if (node.nodeType === Node.TEXT_NODE) {
@@ -771,7 +775,7 @@ export class DomPlugin extends Plugin {
                 console.log("(ref = split text)");
             }
             return offset === 0 ? node : node.splitText(offset);
-        } else if (isSelfClosingElement(node)) {
+        } else if (isFirst || isSelfClosingElement(node)) {
             return node;
         } else {
             // Will have to be removed later.
