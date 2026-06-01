@@ -4,7 +4,7 @@ from decimal import Decimal
 from datetime import date, datetime, timedelta
 from requests import Response
 from types import SimpleNamespace, FunctionType
-
+from zeep.cache import InMemoryCache
 
 TIMEOUT = 30
 SERIALIZABLE_TYPES = (
@@ -21,6 +21,9 @@ class Client:
     """
     def __init__(self, *args, **kwargs):
         transport = kwargs.setdefault('transport', zeep.Transport())
+        # Add some caching for wsdl and xsd documents to avoid unnecessary network calls
+        if transport.cache is None:
+            transport.cache = InMemoryCache()
         # The timeout for loading wsdl and xsd documents.
         transport.load_timeout = kwargs.pop('timeout', None) or transport.load_timeout or TIMEOUT
         # The timeout for operations (POST/GET)
