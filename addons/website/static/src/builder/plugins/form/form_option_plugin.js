@@ -65,6 +65,7 @@ import { nodeSize } from "@html_editor/utils/position";
  */
 
 const DEFAULT_EMAIL_TO_VALUE = "info@yourcompany.example.com";
+
 export class FormOptionPlugin extends Plugin {
     static id = "websiteFormOption";
     static dependencies = ["builderActions", "builderOptions", "savePlugin"];
@@ -124,13 +125,13 @@ export class FormOptionPlugin extends Plugin {
                 const model = models?.find((model) => model.model === modelName);
                 const fieldName = getFieldName(el);
                 return model
-                        ? _t(
-                              'The field "%(fieldName)s" is mandatory for the action "%(actionName)s".',
-                              { fieldName, actionName: model.website_form_label }
-                          )
-                        : _t("The field “%(fieldName)s” is mandatory for the selected action.", {
-                              fieldName,
-                          });
+                    ? _t(
+                          'The field "%(fieldName)s" is mandatory for the action "%(actionName)s".',
+                          { fieldName, actionName: model.website_form_label }
+                      )
+                    : _t("The field “%(fieldName)s” is mandatory for the selected action.", {
+                          fieldName,
+                      });
             }
         },
         builder_actions: {
@@ -201,6 +202,7 @@ export class FormOptionPlugin extends Plugin {
         is_unremovable_selectors: ".s_website_form_send, .s_website_form_submit",
         immutable_link_selectors: [".s_website_form_send"],
     };
+
     setup() {
         this.modelsCache = new SyncCache(this._fetchModels.bind(this));
         this.fieldRecordsCache = new SyncCache(this._fetchFieldRecords.bind(this));
@@ -213,6 +215,7 @@ export class FormOptionPlugin extends Plugin {
             JSON.stringify
         );
     }
+
     destroy() {
         super.destroy();
         this.modelsCache.invalidate();
@@ -220,22 +223,27 @@ export class FormOptionPlugin extends Plugin {
         this.authorizedFieldsCache.invalidate();
         this.visibilityConditionCachedRecords.invalidate();
     }
+
     getModelsCache(formEl) {
         // Through a method so that it can be overridden.
         return this.modelsCache.get();
     }
+
     async fetchModels(formEl) {
         return this.modelsCache.preload();
     }
+
     async _fetchModels() {
         return await this.services.orm.call("ir.model", "get_compatible_form_models");
     }
+
     async fetchFieldRecords(field, formEl) {
         if (field) {
             field.records = await this.fieldRecordsCache.preload({ field, formEl });
             return field.records;
         }
     }
+
     /**
      * Returns a promise which is resolved once the records of the field
      * have been retrieved.
@@ -289,6 +297,7 @@ export class FormOptionPlugin extends Plugin {
         }
         return field.records;
     }
+
     async prepareFormModel(el, activeForm) {
         const formEl = el.closest("form");
         const formKey = activeForm?.website_form_key;
@@ -305,6 +314,7 @@ export class FormOptionPlugin extends Plugin {
         }
         return formInfo;
     }
+
     /**
      * Add a hidden field to the form
      *
@@ -338,6 +348,7 @@ export class FormOptionPlugin extends Plugin {
             );
         }
     }
+
     /**
      * Apply the model on the form changing its fields
      *
@@ -403,6 +414,7 @@ export class FormOptionPlugin extends Plugin {
             });
         }
     }
+
     /**
      * Ensures formInfo fields are fetched.
      */
@@ -412,16 +424,19 @@ export class FormOptionPlugin extends Plugin {
             await Promise.all(proms);
         }
     }
+
     async fetchAuthorizedFields(formEl) {
         const { cacheKey, model, propertyOrigins } = getFormCacheKey(formEl);
         return this.authorizedFieldsCache.read({ cacheKey, model, propertyOrigins });
     }
+
     async _fetchAuthorizedFields({ cacheKey, model, propertyOrigins }) {
         return this.services.orm.call("ir.model", "get_authorized_fields", [
             model,
             propertyOrigins,
         ]);
     }
+
     async _getVisibilityConditionCachedRecords(model, domain, fields, kwargs = {}) {
         return this.services.orm.searchRead(model, domain, fields, {
             ...kwargs,
@@ -460,6 +475,7 @@ export class FormOptionPlugin extends Plugin {
             }
         });
     }
+
     addFieldToForm(formEl) {
         const field = getCustomField("char", _t("Custom Text"));
         field.formatInfo = getDefaultFormat(formEl);
@@ -473,6 +489,7 @@ export class FormOptionPlugin extends Plugin {
         }
         this.dependencies.builderOptions.setNextTarget(fieldEl);
     }
+
     addSnippetAfterField(fieldEl, snippet) {
         let newSnippetEl = null;
         const formEl = fieldEl.closest("form");
@@ -501,6 +518,7 @@ export class FormOptionPlugin extends Plugin {
         fieldEl.insertAdjacentElement("afterend", newSnippetEl);
         this.dependencies.builderOptions.setNextTarget(newSnippetEl);
     }
+
     /**
      * To be used in load for any action that uses getActiveField or
      * replaceField
@@ -517,6 +535,7 @@ export class FormOptionPlugin extends Plugin {
         }
         return fieldOptionData.fields;
     }
+
     async prepareConditionInputs({ editingElement: fieldEl, value }) {
         // TODO Through cache ?
         const fieldOptionData = await this.loadFieldOptionData(fieldEl);
@@ -529,6 +548,7 @@ export class FormOptionPlugin extends Plugin {
         }
         return fieldOptionData.conditionInputs;
     }
+
     /**
      * Replaces the old field content with the field provided.
      *
@@ -575,6 +595,7 @@ export class FormOptionPlugin extends Plugin {
         const fieldEl = renderField(field);
         replaceFieldElement(oldFieldEl, fieldEl);
     }
+
     async loadFieldOptionData(fieldEl) {
         const formEl = fieldEl.closest("form");
         const fields = {};
@@ -774,6 +795,7 @@ export class FormOptionPlugin extends Plugin {
             conditionValueList,
         };
     }
+
     /**
      * Handler called when a snippet is dropped.
      *
@@ -784,6 +806,7 @@ export class FormOptionPlugin extends Plugin {
         // Re-render the fields to ensure each field gets a unique ID.
         await this.rerenderFieldsInElement(snippetEl);
     }
+
     /**
      * Handler called when an element is cloned.
      *
@@ -796,6 +819,7 @@ export class FormOptionPlugin extends Plugin {
 
         this.removeSuccessMessagePreviews(cloneEl);
     }
+
     /**
      * Re-renders all valid fields inside the given element to ensure
      * each field gets a unique ID.
@@ -829,6 +853,7 @@ export class FormOptionPlugin extends Plugin {
             }
         }
     }
+
     /**
      * Removes all the success form message previews that are in the given root
      * element.
@@ -839,6 +864,7 @@ export class FormOptionPlugin extends Plugin {
         const toCleanEls = rootEl.querySelectorAll(".o_show_form_success_message");
         toCleanEls.forEach((el) => el.classList.remove("o_show_form_success_message"));
     }
+
     /**
      * Clear the dataset of the field to avoid keeping old values.
      *
@@ -857,6 +883,7 @@ export class FormOptionPlugin extends Plugin {
 export class SelectAction extends BuilderAction {
     static id = "selectAction";
     static dependencies = ["websiteFormOption"];
+
     async load({ editingElement: el, value: modelId }) {
         const modelCantChange = !!el.getAttribute("hide-change-model");
         if (modelCantChange) {
@@ -869,6 +896,7 @@ export class SelectAction extends BuilderAction {
             formInfo: await this.dependencies.websiteFormOption.prepareFormModel(el, activeForm),
         };
     }
+
     apply({ editingElement: el, value: modelId, loadResult }) {
         if (!loadResult) {
             return;
@@ -883,6 +911,7 @@ export class SelectAction extends BuilderAction {
             loadResult.formInfo
         );
     }
+
     isApplied({ editingElement: el, value: modelId }) {
         const models = this.dependencies.websiteFormOption.getModelsCache(el);
         const targetModelName = getModelName(el);
@@ -890,14 +919,17 @@ export class SelectAction extends BuilderAction {
         return parseInt(modelId) === activeForm.id;
     }
 }
+
 // Select the value of a field (hidden) that will be used on the model as a preset.
 // ie: The Job you apply for if the form is on that job's page.
 export class AddActionFieldAction extends BuilderAction {
     static id = "addActionField";
     static dependencies = ["websiteFormOption"];
+
     async load({ editingElement: el }) {
         return this.dependencies.websiteFormOption.fetchAuthorizedFields(el);
     }
+
     apply({ editingElement: el, value, params, loadResult: authorizedFields }) {
         // Remove old property fields.
         for (const [fieldName, field] of Object.entries(authorizedFields)) {
@@ -913,6 +945,7 @@ export class AddActionFieldAction extends BuilderAction {
         }
         this.dependencies.websiteFormOption.addHiddenField(el, value, fieldName);
     }
+
     // TODO clear ? if field is a boolean ?
     getValue({ editingElement: el, params }) {
         const value = el.querySelector(
@@ -938,6 +971,7 @@ export class AddActionFieldAction extends BuilderAction {
             return params.isSelect ? "0" : "";
         }
     }
+
     isApplied({ editingElement, params, value }) {
         const currentValue = this.getValue({
             editingElement,
@@ -946,12 +980,15 @@ export class AddActionFieldAction extends BuilderAction {
         return currentValue === value;
     }
 }
+
 export class PromptSaveRedirectAction extends BuilderAction {
     static id = "promptSaveRedirect";
     static dependencies = ["savePlugin"];
+
     setup() {
         this.canTimeout = false;
     }
+
     apply({ params: { mainParam } }) {
         const redirectToAction = (action) => {
             redirect(`/odoo/action-${encodeURIComponent(action)}`);
@@ -972,12 +1009,15 @@ export class PromptSaveRedirectAction extends BuilderAction {
         });
     }
 }
+
 export class UpdateLabelsMarkAction extends BuilderAction {
     static id = "updateLabelsMark";
     static dependencies = ["websiteFormOption"];
+
     apply({ editingElement: el }) {
         this.dependencies.websiteFormOption.setLabelsMark(el);
     }
+
     isApplied() {
         return true;
     }
@@ -986,10 +1026,12 @@ export class UpdateLabelsMarkAction extends BuilderAction {
 export class SetMarkAction extends BuilderAction {
     static id = "setMark";
     static dependencies = ["websiteFormOption"];
+
     apply({ editingElement: el, value }) {
         el.dataset.mark = value.trim();
         this.dependencies.websiteFormOption.setLabelsMark(el);
     }
+
     getValue({ editingElement: el }) {
         const mark = getMark(el);
         return mark;
@@ -998,6 +1040,7 @@ export class SetMarkAction extends BuilderAction {
 
 export class OnSuccessAction extends BuilderAction {
     static id = "onSuccess";
+
     apply({ editingElement: el, value }) {
         el.dataset.successMode = value;
         let messageEl = el.parentElement.querySelector(".s_website_form_end_message");
@@ -1012,32 +1055,38 @@ export class OnSuccessAction extends BuilderAction {
             el.classList.remove("o_show_form_success_message");
         }
     }
+
     isApplied({ editingElement: el, value }) {
         const currentValue = el.dataset.successMode;
         return currentValue === value;
     }
 }
+
 export class ToggleEndMessageAction extends BuilderAction {
     static id = "toggleEndMessage";
     static dependencies = ["builderOptions"];
+
     apply({ editingElement: el }) {
         const messageEl = el.parentElement.querySelector(".s_website_form_end_message");
         messageEl.classList.add("o_show_form_success_message");
         el.classList.add("o_show_form_success_message");
         this.dependencies.builderOptions.setNextTarget(messageEl);
     }
+
     clean({ editingElement: el }) {
         const messageEl = el.parentElement.querySelector(".s_website_form_end_message");
         messageEl.classList.remove("o_show_form_success_message");
         el.classList.remove("o_show_form_success_message");
         this.dependencies.builderOptions.setNextTarget(el);
     }
+
     isApplied({ editingElement: el, value }) {
         return el.classList.contains("o_show_form_success_message");
     }
 }
 export class FormToggleRecaptchaLegalAction extends BuilderAction {
     static id = "formToggleRecaptchaLegal";
+
     apply({ editingElement: el }) {
         const labelWidth = el.querySelector(".s_website_form_label").style.width;
         const legalEl = renderToElement("website.s_website_form_recaptcha_legal", {
@@ -1046,22 +1095,27 @@ export class FormToggleRecaptchaLegalAction extends BuilderAction {
         legalEl.setAttribute("contentEditable", true);
         el.querySelector(".s_website_form_submit").insertAdjacentElement("beforebegin", legalEl);
     }
+
     clean({ editingElement: el }) {
         const recaptchaLegalEl = el.querySelector(".s_website_form_recaptcha");
         recaptchaLegalEl.remove();
     }
+
     isApplied({ editingElement: el }) {
         const recaptchaLegalEl = el.querySelector(".s_website_form_recaptcha");
         return !!recaptchaLegalEl;
     }
 }
+
 // Field actions
 export class CustomFieldAction extends BuilderAction {
     static id = "customField";
     static dependencies = ["websiteFormOption"];
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ editingElement: fieldEl, value, loadResult: fields }) {
         this.dependencies.websiteFormOption.clearValidationDataset(fieldEl);
         delete fieldEl.dataset.requirementComparator;
@@ -1088,22 +1142,27 @@ export class CustomFieldAction extends BuilderAction {
             this.dependencies.websiteFormOption.setLabelsMark(fieldEl.closest("form"));
         }
     }
+
     isApplied({ editingElement: fieldEl, value }) {
         const currentValue = isFieldCustom(fieldEl) ? getFieldType(fieldEl) : "";
         return currentValue === value;
     }
 }
+
 export class ExistingFieldAction extends BuilderAction {
     static id = "existingField";
     static dependencies = ["websiteFormOption"];
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ editingElement: fieldEl, value, loadResult: fields }) {
         const field = fields[value];
         setActiveProperties(fieldEl, field);
         this.dependencies.websiteFormOption.replaceField(fieldEl, field, fields);
     }
+
     isApplied({ editingElement: fieldEl, value }) {
         const currentValue = isFieldCustom(fieldEl) ? "" : getFieldName(fieldEl);
         return currentValue === value;
@@ -1112,14 +1171,17 @@ export class ExistingFieldAction extends BuilderAction {
 export class SelectTypeAction extends BuilderAction {
     static id = "selectType";
     static dependencies = ["websiteFormOption"];
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ editingElement: fieldEl, value, loadResult: fields }) {
         const field = getActiveField(fieldEl, { fields });
         field.type = value;
         this.dependencies.websiteFormOption.replaceField(fieldEl, field, fields);
     }
+
     isApplied({ editingElement: fieldEl, value }) {
         const currentValue = getFieldType(fieldEl);
         return currentValue === value;
@@ -1128,14 +1190,17 @@ export class SelectTypeAction extends BuilderAction {
 export class ExistingFieldSelectTypeAction extends BuilderAction {
     static id = "existingFieldSelectType";
     static dependencies = ["websiteFormOption"];
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ editingElement: fieldEl, value, loadResult: fields }) {
         const field = getActiveField(fieldEl, { fields });
         field.type = value;
         this.dependencies.websiteFormOption.replaceField(fieldEl, field, fields);
     }
+
     isApplied({ editingElement: fieldEl, value }) {
         const currentValue = getFieldType(fieldEl);
         return currentValue === value;
@@ -1144,6 +1209,7 @@ export class ExistingFieldSelectTypeAction extends BuilderAction {
 export class LinkStateToCountryAction extends BuilderAction {
     static id = "linkStateToCountry";
     static dependencies = ["websiteFormOption"];
+
     setup() {
         this.preview = false;
     }
@@ -1173,6 +1239,7 @@ export class LinkStateToCountryAction extends BuilderAction {
 }
 export class MultiCheckboxDisplayAction extends BuilderAction {
     static id = "multiCheckboxDisplay";
+
     apply({ editingElement: fieldEl, value }) {
         const targetEl = getMultipleInputs(fieldEl);
         const isHorizontal = value === "horizontal";
@@ -1182,6 +1249,7 @@ export class MultiCheckboxDisplayAction extends BuilderAction {
         }
         targetEl.dataset.display = value;
     }
+
     isApplied({ editingElement: fieldEl, value }) {
         const targetEl = getMultipleInputs(fieldEl);
         const currentValue = targetEl ? targetEl.dataset.display : "";
@@ -1191,6 +1259,7 @@ export class MultiCheckboxDisplayAction extends BuilderAction {
 export class SetLabelTextAction extends BuilderAction {
     static id = "setLabelText";
     static dependencies = ["websiteFormOption"];
+
     async apply({ editingElement: fieldEl, value }) {
         const labelEl = fieldEl.querySelector(".s_website_form_label_content");
         labelEl.textContent = value;
@@ -1240,6 +1309,7 @@ export class SetLabelTextAction extends BuilderAction {
             );
         }
     }
+
     getValue({ editingElement: fieldEl }) {
         const labelEl = fieldEl.querySelector(".s_website_form_label_content");
         return labelEl.textContent;
@@ -1248,12 +1318,15 @@ export class SetLabelTextAction extends BuilderAction {
 export class SelectLabelsPositionAction extends BuilderAction {
     static id = "selectLabelsPosition";
     static dependencies = ["websiteFormOption"];
+
     setup() {
         this.fieldSelector = ".s_website_form_field:not(.s_website_form_dnone)";
     }
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ editingElement: formEl, value, loadResult: fields }) {
         for (const fieldEl of formEl.querySelectorAll(this.fieldSelector)) {
             const fieldClassName = !isTargetVisible(fieldEl) ? fieldEl.className : "";
@@ -1272,6 +1345,7 @@ export class SelectLabelsPositionAction extends BuilderAction {
             }
         }
     }
+
     isApplied({ editingElement: formEl, value }) {
         const fieldEls = [...formEl.querySelectorAll(this.fieldSelector)];
         const labelPositions = fieldEls.map(getLabelPosition);
@@ -1281,12 +1355,15 @@ export class SelectLabelsPositionAction extends BuilderAction {
         return currentValue === value;
     }
 }
+
 export class SetDescriptionAction extends BuilderAction {
     static id = "setDescription";
     static dependencies = ["websiteFormOption", "selection"];
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ isPreviewing, editingElement: fieldEl, loadResult: fields, value }) {
         const field = getActiveField(fieldEl, { fields });
         // This action is used for two scenarios:
@@ -1316,6 +1393,7 @@ export class SetDescriptionAction extends BuilderAction {
             });
         }
     }
+
     isApplied({ editingElement: fieldEl, value }) {
         const description = fieldEl.querySelector(".s_website_form_field_description");
         if (getFieldType(fieldEl) !== "boolean") {
@@ -1325,53 +1403,67 @@ export class SetDescriptionAction extends BuilderAction {
         }
     }
 }
+
 export class ToggleAllowEmptyAction extends BuilderAction {
     static id = "toggleAllowEmpty";
     static dependencies = ["websiteFormOption"];
+
     setup() {
         this.preview = false;
     }
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ editingElement: fieldEl, loadResult: fields }) {
         const field = getActiveField(fieldEl, { fields });
         field.allowEmpty = !field.allowEmpty;
         field.records.forEach((rec) => (rec.selected = false));
         this.dependencies.websiteFormOption.replaceField(fieldEl, field, fields);
     }
+
     isApplied({ editingElement: fieldEl }) {
         return !!fieldEl.querySelector(".s_website_form_empty_option");
     }
 }
+
 export class SetEmptyPlaceholderAction extends BuilderAction {
     static id = "setEmptyPlaceholder";
     static dependencies = ["websiteFormOption"];
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ editingElement: fieldEl, loadResult: fields, value }) {
         const field = getActiveField(fieldEl, { fields });
         field.placeholder = value;
         this.dependencies.websiteFormOption.replaceField(fieldEl, field, fields);
     }
+
     getValue({ editingElement: fieldEl }) {
         return fieldEl.querySelector(".s_website_form_empty_option")?.textContent;
     }
 }
+
 export class SelectTextareaValueAction extends BuilderAction {
     static id = "selectTextareaValue";
+
     apply({ editingElement: fieldEl, value }) {
         fieldEl.textContent = value;
         fieldEl.value = value;
     }
+
     getValue({ editingElement: fieldEl }) {
         return fieldEl.textContent;
     }
 }
+
 export class ToggleRequiredAction extends BuilderAction {
     static id = "toggleRequired";
     static dependencies = ["websiteFormOption"];
+
     apply({ editingElement: fieldEl, params: { mainParam: activeValue } }) {
         fieldEl.classList.add(activeValue);
         fieldEl
@@ -1379,6 +1471,7 @@ export class ToggleRequiredAction extends BuilderAction {
             .forEach((el) => el.toggleAttribute("required", true));
         this.dependencies.websiteFormOption.setLabelsMark(fieldEl.closest("form"));
     }
+
     clean({ editingElement: fieldEl, params: { mainParam: activeValue } }) {
         fieldEl.classList.remove(activeValue);
         fieldEl
@@ -1386,6 +1479,7 @@ export class ToggleRequiredAction extends BuilderAction {
             .forEach((el) => el.removeAttribute("required"));
         this.dependencies.websiteFormOption.setLabelsMark(fieldEl.closest("form"));
     }
+
     isApplied({ editingElement: fieldEl, params: { mainParam: activeValue } }) {
         return fieldEl.classList.contains(activeValue);
     }
@@ -1397,6 +1491,7 @@ export class ToggleRequiredAction extends BuilderAction {
 export class SetRequirementComparatorAction extends BuilderAction {
     static id = "setRequirementComparator";
     static dependencies = ["websiteFormOption"];
+
     apply({ editingElement: fieldEl }) {
         if (!fieldEl.dataset.requirementComparator) {
             this.dependencies.websiteFormOption.clearValidationDataset(fieldEl);
@@ -1406,6 +1501,7 @@ export class SetRequirementComparatorAction extends BuilderAction {
         }
     }
 }
+
 /**
  * Sets the dataset value of custom-error attribute which is further used to
  * determine if the input for custom error message should be visible or not.
@@ -1415,12 +1511,15 @@ export class SetRequirementComparatorAction extends BuilderAction {
  */
 export class SetCustomErrorMessageAction extends BuilderAction {
     static id = "setCustomErrorMessage";
+
     apply({ editingElement: fieldEl }) {
         fieldEl.dataset.customError = true;
     }
+
     clean({ editingElement: fieldEl }) {
         delete fieldEl.dataset.customError;
     }
+
     isApplied({ editingElement: fieldEl }) {
         return fieldEl.dataset.customError;
     }
@@ -1430,44 +1529,55 @@ export class SetCustomErrorMessageAction extends BuilderAction {
  */
 export class ToggleCharacterLimitAction extends BuilderAction {
     static id = "toggleCharacterLimit";
+
     setup() {
         this.preview = false;
     }
+
     apply({ editingElement: inputEl }) {
         inputEl.setAttribute("maxlength", 100);
         inputEl.setAttribute("minlength", 0);
     }
+
     clean({ editingElement: inputEl }) {
         inputEl.removeAttribute("maxlength");
         inputEl.removeAttribute("minlength");
     }
+
     isApplied({ editingElement: inputEl, params: { mainParam: activeValue } }) {
         return inputEl.hasAttribute("maxlength") && inputEl.hasAttribute("minlength");
     }
 }
+
 /**
  * Toggles the restriction of file types on file input fields.
  */
 export class ToggleRestrictFileTypesAction extends BuilderAction {
     static id = "toggleRestrictFileTypes";
+
     setup() {
         this.preview = false;
     }
+
     apply({ editingElement: inputEl }) {
         inputEl.toggleAttribute("accept");
     }
+
     isApplied({ editingElement: inputEl }) {
         return inputEl.hasAttribute("accept");
     }
 }
+
 /**
  * Restricts to the allowed file types on file input fields.
  */
 export class SetAllowedFileTypesAction extends BuilderAction {
     static id = "setAllowedFileTypes";
+
     setup() {
         this.preview = false;
     }
+
     apply({ editingElement: inputEl, params: { mainParam: activeValue } }) {
         if (activeValue === "application/pdf") {
             inputEl.setAttribute("accept", activeValue);
@@ -1480,11 +1590,13 @@ export class SetAllowedFileTypesAction extends BuilderAction {
             inputEl.setAttribute("accept", allowedMimeTypes.join(","));
         }
     }
+
     clean({ editingElement: inputEl, params: { mainParam: activeValue } }) {
         let allowedMimeTypes = inputEl.accept ? inputEl.accept.split(",") : [];
         allowedMimeTypes = allowedMimeTypes.filter((mimeType) => mimeType !== activeValue);
         inputEl.setAttribute("accept", allowedMimeTypes.join(","));
     }
+
     isApplied({ editingElement: inputEl, params: { mainParam: activeValue } }) {
         return !!inputEl.accept?.includes(activeValue);
     }
@@ -1493,9 +1605,11 @@ export class SetAllowedFileTypesAction extends BuilderAction {
 export class SetVisibilityAction extends BuilderAction {
     static id = "setVisibility";
     static dependencies = ["websiteFormOption"];
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareConditionInputs(context);
     }
+
     apply({ editingElement: fieldEl, value, loadResult: conditionInputs }) {
         if (value === "conditional") {
             for (const conditionInput of conditionInputs) {
@@ -1511,26 +1625,33 @@ export class SetVisibilityAction extends BuilderAction {
         }
         deleteConditionalVisibility(fieldEl);
     }
+
     isApplied() {
         return true;
     }
 }
+
 export class SetVisibilityDependencyAction extends BuilderAction {
     static id = "setVisibilityDependency";
+
     apply({ editingElement: fieldEl, value }) {
         return setVisibilityDependency(fieldEl, value);
     }
+
     isApplied({ editingElement: fieldEl, value }) {
         const currentValue = fieldEl.dataset.visibilityDependency || "";
         return currentValue === value;
     }
 }
+
 export class SetFormCustomFieldValueListAction extends BuilderAction {
     static id = "setFormCustomFieldValueList";
     static dependencies = ["websiteFormOption"];
+
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ editingElement: fieldEl, value, loadResult: fields }) {
         const valueList = JSON.parse(value);
         const field = getActiveField(fieldEl, { fields });
@@ -1539,6 +1660,7 @@ export class SetFormCustomFieldValueListAction extends BuilderAction {
         field.allowEmpty = !field.records.some((value) => value.selected);
         this.dependencies.websiteFormOption.replaceField(fieldEl, field, fields);
     }
+
     getValue({ editingElement: fieldEl }) {
         const fields = [];
         const field = getActiveField(fieldEl, { fields });
@@ -1556,6 +1678,7 @@ export class SetDependencyValueListAction extends BuilderAction {
             ? JSON.stringify(selectedList)
             : "";
     }
+
     getValue({ editingElement: fieldEl }) {
         const dependencyEl = getDependencyEl(fieldEl);
         if (!dependencyEl) {
@@ -1608,6 +1731,7 @@ export class PropertyAction extends BuilderAction {
 }
 export class SetMultipleFilesAction extends BuilderAction {
     static id = "setMultipleFiles";
+
     apply({ editingElement }) {
         editingElement.multiple = editingElement.dataset.maxFilesNumber > 1;
     }
@@ -1620,6 +1744,7 @@ export class ToggleCheckboxLabel extends BuilderAction {
     load(context) {
         return this.dependencies.websiteFormOption.prepareFields(context);
     }
+
     apply({ editingElement: fieldEl, loadResult: fields }) {
         const field = getActiveField(fieldEl, { fields });
         const labelPosition = field.formatInfo.labelPosition;
@@ -1633,6 +1758,7 @@ export class ToggleCheckboxLabel extends BuilderAction {
         field.formatInfo.labelInvisible = labelInvisible;
         this.dependencies.websiteFormOption.replaceField(fieldEl, field, fields);
     }
+
     isApplied({ editingElement: fieldEl }) {
         const formatInfo = getFieldFormat(fieldEl);
         return formatInfo.labelInvisible;
