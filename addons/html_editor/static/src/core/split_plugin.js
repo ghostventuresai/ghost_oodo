@@ -42,6 +42,7 @@ const [getPreviousLeavesInBlock, getNextLeavesInBlock] = [DIRECTIONS.LEFT, DIREC
 /**
  * @typedef { Object } SplitShared
  * @property { SplitPlugin['isUnsplittable'] } isUnsplittable
+ * @property { SplitPlugin['isSplittable'] } isSplittable
  * @property { SplitPlugin['splitAroundUntil'] } splitAroundUntil
  * @property { SplitPlugin['splitBlock'] } splitBlock
  * @property { SplitPlugin['splitBlockNode'] } splitBlockNode
@@ -71,6 +72,7 @@ export class SplitPlugin extends Plugin {
         "splitAroundUntil",
         "splitSelection",
         "isUnsplittable",
+        "isSplittable",
         "splitBlockSegments",
     ];
     /** @type {import("plugins").EditorResources} */
@@ -152,15 +154,16 @@ export class SplitPlugin extends Plugin {
      * @param {Object} param0
      * @param {Node} param0.targetNode
      * @param {number} param0.targetOffset
+     * @param {boolean} param0.preserveEmptyText
      * @returns {[HTMLElement|undefined, HTMLElement|undefined]}
      */
-    splitBlockNode({ targetNode, targetOffset }) {
+    splitBlockNode({ targetNode, targetOffset, preserveEmptyText = false }) {
         if (targetNode.nodeType === Node.TEXT_NODE) {
             targetOffset = splitTextNode(targetNode, targetOffset);
             targetNode = targetNode.parentElement;
         }
         const blockToSplit = closestElement(targetNode, isBlock);
-        const params = { targetNode, targetOffset, blockToSplit };
+        const params = { targetNode, targetOffset, blockToSplit, preserveEmptyText };
 
         if (this.delegateTo("split_element_block_overrides", params)) {
             return [undefined, undefined];
@@ -173,9 +176,10 @@ export class SplitPlugin extends Plugin {
      * @param {HTMLElement} param0.targetNode
      * @param {number} param0.targetOffset
      * @param {HTMLElement} param0.blockToSplit
+     * @param {boolean} param0.preserveEmptyText
      * @returns {[HTMLElement|undefined, HTMLElement|undefined]}
      */
-    splitElementBlock({ targetNode, targetOffset, blockToSplit }) {
+    splitElementBlock({ targetNode, targetOffset, blockToSplit, preserveEmptyText = false }) {
         // If the block is unsplittable or the targetNode is within an
         // unsplittable element, insert a line break instead.
         if (
@@ -201,7 +205,7 @@ export class SplitPlugin extends Plugin {
             if (isProtecting(node) || isProtected(node)) {
                 // TODO ABD: add test
                 return;
-            } else if (node.nodeType === Node.TEXT_NODE && !isVisible(node)) {
+            } else if (!preserveEmptyText && node.nodeType === Node.TEXT_NODE && !isVisible(node)) {
                 const parent = node.parentElement;
                 node.remove();
                 fillEmptyElement(parent);
@@ -226,6 +230,14 @@ export class SplitPlugin extends Plugin {
      */
     isUnsplittable(node) {
         return !(this.checkPredicates("is_node_splittable_predicates", node) ?? true);
+    }
+
+    /**
+     * @param {Node} node
+     * @returns {boolean}
+     */
+    isSplittable(node) {
+        return !this.isUnsplittable(node);
     }
 
     /**
