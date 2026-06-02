@@ -4255,7 +4255,7 @@ class MailThread(models.AbstractModel):
         msg_vals = msg_vals or {}
         msg_sudo = message.sudo()
 
-        pids = message._get_all_partner_ids_from_vals(msg_vals)
+        pids = (msg_sudo.partner_ids | msg_sudo.partner_cc_ids).ids
         if kwargs.get('notify_skip_followers'):
             # when skipping followers, message acts like user notification, which means
             # relying on required recipients (pids) only
@@ -4589,7 +4589,7 @@ class MailThread(models.AbstractModel):
         # extract internal users being notified to check their OOO status
         # done manually (not when computing recipients data) as it would be costly
         # and difficult with potential inheritance (calendar, ...)
-        pids = message._get_all_partner_ids_from_vals(msg_vals)
+        pids = (message.partner_ids | message.partner_cc_ids).ids
         internal_uids = [
             r['uid'] for r in recipients_data if (
                 r['active'] and

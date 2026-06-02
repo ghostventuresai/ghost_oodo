@@ -1522,11 +1522,3 @@ class MailMessage(models.Model):
             .with_prefetch(records_by_model_name[message.model]._prefetch_ids)
             for message in self.filtered(lambda m: m.model and m.res_id)
         }
-
-    def _get_all_partner_ids_from_vals(self, msg_vals):
-        """Get values from msg_vals if partner_ids or partner_cc_ids are present otherwise get them from self. """
-        self.ensure_one()
-        msg_vals = msg_vals or {}
-        if 'partner_ids' in msg_vals or 'partner_cc_ids' in msg_vals:
-            return (msg_vals['partner_ids'] or []) + (msg_vals.get('partner_cc_ids') or [])
-        return self.partner_ids.ids + self.partner_cc_ids.ids
