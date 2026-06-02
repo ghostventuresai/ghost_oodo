@@ -4,6 +4,7 @@ import logging
 from odoo import api, fields, models
 
 from odoo.addons.l10n_fr_pdp.tools.demo_utils import handle_demo
+from odoo.tools.sql import SQL
 
 PDP_identifier_re = re.compile(r'^([0-9]{9})(_[0-9]{14})?(_.+)?$')
 
@@ -107,6 +108,57 @@ class ResCompany(models.Model):
                 company.account_peppol_proxy_state == 'receiver'
                 and company.l10n_fr_pdp_annuaire_start_date
                 and company.l10n_fr_pdp_annuaire_start_date <= fields.Date.context_today(self)
+            )
+
+    # -------------------------------------------------------------------------
+    # ONCHANGE METHODS
+    # -------------------------------------------------------------------------
+
+    @api.onchange('l10n_fr_f10_enable_reporting', 'l10n_fr_pdp_flow_10_start_date')
+    def _onchange_l10n_fr_f10_enable_reporting_start_date(self):
+        companies = self.filtered(lambda company: company.l10n_fr_f10_enable_reporting)
+        account_ids = self.env['account.account'].search([
+            ('account_type', 'in', ['asset_receivable', 'liability_payable']),
+            ('company_ids', 'in', companies.ids),
+        ]).ids
+        date_company_conditions = SQL(
+            '(%s)',
+            SQL(' OR ').join(SQL(
+                '(move.date >= %(date)s AND move.company_id = %(company_id)s)',
+                date=company.l10n_fr_pdp_flow_10_start_date,
+                company_id=company.id,
+            ) for company in companies),
+        )
+        self.env.cr.execute(
+            self._l10n_fr_pdp_get_f10_moves_query(tuple(account_ids), date_company_conditions),
+        )
+        res = self.env.cr.fetchall()
+
+        moves = self.env['account.move'].browse(r[0] for r in res)
+        moves._compute_l10n_fr_pdp_flow_10_report_type()
+
+    def _l10n_fr_pdp_get_f10_moves_query(self, account_ids, date_company_conditions):
+        return SQL('''
+            -- payments --
+            SELECT move.id
+              FROM account_move move
+              JOIN account_move_line reco_aml ON reco_aml.move_id = move.id AND reco_aml.account_id IN %(account_ids)s
+              JOIN account_partial_reconcile apr ON apr.debit_move_id = reco_aml.id OR apr.credit_move_id = reco_aml.id
+             WHERE move.move_type = 'entry'
+               AND %(date_company_conditions)s
+               AND move.state = 'posted'
+
+             UNION
+
+            -- transactions --
+            SELECT move.id
+              FROM account_move move
+             WHERE move.move_type IN ('out_invoice', 'out_refund', 'out_receipt', 'in_invoice', 'in_refund')  -- not in_receipt !
+               AND %(date_company_conditions)s
+               AND move.state = 'posted'
+                ''',
+                account_ids=account_ids,
+                date_company_conditions=date_company_conditions,
             )
 
     @api.model

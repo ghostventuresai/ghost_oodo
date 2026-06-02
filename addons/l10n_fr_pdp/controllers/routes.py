@@ -21,7 +21,7 @@ class IapAuthenticationWebhook(http.Controller):
 
         company_id = request.env['res.company'].sudo().search([
             ('pdp_authentication_uuid', '=', object_uuid),
-        ], limit=1)
+        ], limit=1),
 
         if not company_id:
             return request.make_response(

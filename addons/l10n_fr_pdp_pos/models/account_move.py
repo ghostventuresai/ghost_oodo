@@ -14,3 +14,7 @@ class AccountMove(models.Model):
         if self._l10n_fr_pdp_reports_pos_is_transaction_entry():
             return None
         return super()._l10n_fr_pdp_get_matched_transactions()
+
+    def _l10n_fr_pdp_get_f10_transaction_domain(self):
+        domain = super()._l10n_fr_pdp_get_f10_move_domain()
+
