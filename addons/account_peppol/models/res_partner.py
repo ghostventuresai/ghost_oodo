@@ -173,6 +173,9 @@ class ResPartner(models.Model):
         """Look up whether the partner can receive the self-billing variant of the
         given EDI format on Peppol.
         """
+        if self.env.company._get_peppol_edi_mode() == 'demo':
+            return True
+
         edi_identification = f'{self.peppol_eas}:{self.peppol_endpoint}'.lower()
         participant_info = self._peppol_lookup_participant(edi_identification)
 
