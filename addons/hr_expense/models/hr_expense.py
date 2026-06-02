@@ -19,8 +19,10 @@ class HrExpense(models.Model):
     @api.model
     def _default_employee_id(self):
         employee = self.env.user.employee_id
-        if not employee and not self.env.user.has_group('hr_expense.group_hr_expense_team_approver'):
-            raise ValidationError(_('The current user has no related employee. Please, create one.'))
+        if not employee:
+            raise ValidationError(_('The current user has no related employee or does not belong to the selected company.'))
+        if not self.env.user.has_group('hr_expense.group_hr_expense_team_approver'):
+            raise ValidationError(_('The current user has no rights to create an expense. Please add the group "Team Approver".'))
         return employee
 
     name = fields.Char(

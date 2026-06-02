@@ -816,6 +816,9 @@ class TestExpenses(TestExpenseCommon):
         self.env.ref('base.group_user').implied_ids -= self.env.ref('uom.group_uom')
         self.expense_user_employee.groups_id -= self.env.ref('uom.group_uom')
 
+        # add expense manager
+        self.expense_user_employee.groups_id += self.env.ref('hr_expense.group_hr_expense_manager')
+
         # Use the expense employee
         Expense = self.env['hr.expense'].with_user(self.expense_user_employee)
 
