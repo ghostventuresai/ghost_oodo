@@ -568,16 +568,22 @@ export class DomPlugin extends Plugin {
             }
             didUnwrapPrevious = didUnwrap;
         }
+        console.log("DONE INSERTING");
         // We created an empty text node as reference -> remove it.
         if (reference.nodeType === Node.TEXT_NODE && reference.textContent === "") {
+            console.log("reference is empty text node => remove");
             reference.remove();
         }
         // TODO: properly remove any created empty element by reference.
         if (
             isShrunkBlock(reference) ||
+            // The insertContent.some can probably go?
             (isEmptyBlock(reference) && !insertedContent.some((n) => reference.contains(n)))
         ) {
             // We replace the block with the new one.
+            console.log(
+                `reference is ${isShrunkBlock(reference) ? "shrunk" : "empty"} block => remove`
+            );
             reference.remove();
         } else if (
             reference.nodeType === Node.ELEMENT_NODE &&
@@ -585,6 +591,7 @@ export class DomPlugin extends Plugin {
             !reference.childElementCount &&
             !reference.textContent
         ) {
+            console.log("reference is empty non-self-closing element => remove");
             reference.remove();
         }
         console.log(`inserted:\n${printNodes(insertedContent, true)}`);
