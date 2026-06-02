@@ -12,6 +12,7 @@ import {
 } from "@web/env";
 import { getMockEnv, makeMockEnv } from "./env_test_helpers";
 import { patchWithCleanup } from "./patch_test_helpers";
+import { services } from "@web/core/services";
 
 /**
  * @typedef {import("@odoo/hoot").Target} Target
@@ -146,8 +147,6 @@ export async function mountWithCleanup(ComponentClass, options) {
         };
     }
 
-    const commonEnv = env || getMockEnv() || (await makeMockEnv());
-
     const app = new App({
         customDirectives,
         getTemplate,
@@ -159,9 +158,11 @@ export async function mountWithCleanup(ComponentClass, options) {
         // The following keys are forced to ensure validation of all tested components
         dev: false,
         test: true,
+        plugins: services,
         warnIfNoStaticProps: true,
     });
     after(() => destroy(app));
+    const commonEnv = env || getMockEnv() || (await makeMockEnv({}, { app }));
 
     const componentRoot = app.createRoot(ComponentClass, {
         env: Object.assign(Object.create(commonEnv), componentEnv),

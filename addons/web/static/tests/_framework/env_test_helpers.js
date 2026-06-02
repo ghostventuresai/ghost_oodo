@@ -12,6 +12,8 @@ import { pick } from "@web/core/utils/objects";
 import { patch } from "@web/core/utils/patch";
 import { makeEnv, startServices } from "@web/env";
 import { MockServer, makeMockServer, onRpc } from "./mock_server/mock_server";
+import { App } from "@odoo/owl";
+import { services } from "@web/core/services";
 
 /**
  * @typedef {Record<keyof Services, any>} Dependencies
@@ -87,7 +89,7 @@ export function getService(name) {
  *  makeNew?: boolean;
  * }} [options]
  */
-export async function makeMockEnv(partialEnv, options) {
+export async function makeMockEnv(partialEnv, options = {}) {
     if (currentEnv && !options?.makeNew) {
         throw new Error(
             `cannot create mock environment: a mock environment has already been declared`
@@ -130,8 +132,13 @@ export async function makeMockEnv(partialEnv, options) {
             }
         });
     }
+    const app =
+        options.app ||
+        new App({
+            plugins: services,
+        });
 
-    await startServices(env);
+    await startServices(env, app);
 
     return env;
 }
