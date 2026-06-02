@@ -515,10 +515,14 @@ export class DomPlugin extends Plugin {
                         // There will be more nodes to insert after this.
                         makeContentsInline(node);
                         if (isBlock(node)) {
-                            nodes.unshift(...node.childNodes);
-                            didUnwrap = true;
+                            if (this.dependencies.split.isSplittable(node)) {
+                                nodes.unshift(...node.childNodes);
+                                didUnwrap = true;
+                                console.log(`=> inlining => nodes = ${printNodes(nodes)}`);
+                            } else {
+                                console.log(`can't inline => nodes = ${printNodes(nodes)}`);
+                            }
                         }
-                        console.log(`=> inlining => nodes = ${printNodes(nodes)}`);
                         node = nodes.shift();
                     }
                 }
@@ -547,33 +551,37 @@ export class DomPlugin extends Plugin {
                         // this.dependencies.lineBreak.insertLineBreakNode(params);
                     }
                 }
-                node = this.processThrough("node_to_insert_processors", node, reference);
-                this.trigger("on_will_insert_node_handlers", node, reference);
-                const fakeLineBreaks = descendants(closestBlock(reference)).filter(
-                    (n) => n.nodeName === "BR" && isFakeLineBreak(n)
-                );
-                reference.before(node);
-                console.log(
-                    `%c${actionIndex++}) ref.before(${printNode(node)}) => dom: ${printNode(
-                        this.editable
-                    )}`,
-                    "color: lightgreen"
-                );
-                for (const fakeLineBreak of fakeLineBreaks) {
-                    const wasReference = reference === fakeLineBreak;
-                    fakeLineBreak.remove();
-                    console.log(`fake linebreak removed => dom: ${printNode(this.editable)}`);
-                    if (wasReference) {
-                        if (!node.nextSibling) {
-                            // Will have to be removed later.
-                            node.after(this.document.createTextNode(""));
+                if (node) {
+                    node = this.processThrough("node_to_insert_processors", node, reference);
+                    this.trigger("on_will_insert_node_handlers", node, reference);
+                    const fakeLineBreaks = descendants(closestBlock(reference)).filter(
+                        (n) => n.nodeName === "BR" && isFakeLineBreak(n)
+                    );
+                    reference.before(node);
+                    console.log(
+                        `%c${actionIndex++}) ref.before(${printNode(node)}) => dom: ${printNode(
+                            this.editable
+                        )}`,
+                        "color: lightgreen"
+                    );
+                    for (const fakeLineBreak of fakeLineBreaks) {
+                        const wasReference = reference === fakeLineBreak;
+                        fakeLineBreak.remove();
+                        console.log(`fake linebreak removed => dom: ${printNode(this.editable)}`);
+                        if (wasReference) {
+                            if (!node.nextSibling) {
+                                // Will have to be removed later.
+                                node.after(this.document.createTextNode(""));
+                            }
+                            reference = node.nextSibling;
+                            console.log(
+                                `${actionIndex++}) reference was fake linebreak made visible`
+                            );
+                            console.log(`=> ref = ${printNode(reference)}`);
                         }
-                        reference = node.nextSibling;
-                        console.log(`${actionIndex++}) reference was fake linebreak made visible`);
-                        console.log(`=> ref = ${printNode(reference)}`);
                     }
+                    insertedContent.push(node);
                 }
-                insertedContent.push(node);
                 didUnwrapPrevious = false;
             }
             didUnwrapPrevious = didUnwrap;
