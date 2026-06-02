@@ -67,7 +67,7 @@ class PaymentStatus(http.Controller):
 
         # Run the processing for all transactions. This allows supporting many concurrent processing
         # requests, delegates the lock acquisition and release to the cron, and reduces overheads.
-        self.env["ir.cron"]._run_payment_processing()
+        self.env["payment.transaction"]._run_processing()
 
     @http.route("/payment/post_process", type="jsonrpc", auth="public")
     def payment_post_process(self, **_kwargs):

@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, LockError, UserError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
 
@@ -278,16 +278,20 @@ class TestPaymentTransaction(PaymentCommon):
             tx._record({"key", "value"})
         self.assertEqual(trigger_mock.call_count, 1)
 
-    def test_validate_amount_skips_validation_transactions(self):
-        """Test that the amount validation is skipped for validation transactions."""
-        tx = self._create_transaction("redirect", operation="validation")
-        with patch(
-            "odoo.addons.payment.models.payment_transaction.PaymentTransaction"
-            "._extract_amount_data",
-            return_value={"amount": None, "currency_code": None},
+    def test_run_processing_triggers_cron_if_not_already_running(self):
+        IrCron = self.registry["ir.cron"]
+        with patch.object(IrCron, "method_direct_trigger") as direct_trigger_mock:
+            self.env["payment.transaction"]._run_processing()
+        self.assertEqual(direct_trigger_mock.call_count, 1)
+
+    def test_run_processing_does_not_trigger_cron_if_already_running(self):
+        IrCron = self.registry["ir.cron"]
+        with (
+            patch.object(IrCron, "lock_for_update", side_effect=LockError("dummy")),
+            patch.object(IrCron, "method_direct_trigger") as direct_trigger_mock,
         ):
-            tx._validate_amount({})
-        self.assertNotEqual(tx.state, "error")
+            self.env["payment.transaction"]._run_processing()
+        self.assertEqual(direct_trigger_mock.call_count, 0)
 
     def test_processing_applies_updates_to_error_txs_with_valid_amount_data(self):
         tx = self._create_transaction("redirect", state="error")
@@ -363,6 +367,17 @@ class TestPaymentTransaction(PaymentCommon):
         ):
             tx._process({})
         self.assertEqual(tokenize_mock.call_count, 0)
+
+    def test_validate_amount_skips_validation_transactions(self):
+        """Test that the amount validation is skipped for validation transactions."""
+        tx = self._create_transaction("redirect", operation="validation")
+        with patch(
+            "odoo.addons.payment.models.payment_transaction.PaymentTransaction"
+            "._extract_amount_data",
+            return_value={"amount": None, "currency_code": None},
+        ):
+            tx._validate_amount({})
+        self.assertNotEqual(tx.state, "error")
 
     @mute_logger("odoo.addons.payment.models.payment_transaction")
     def test_update_state_to_illegal_target_state(self):

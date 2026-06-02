@@ -15,7 +15,7 @@ class TestPaymentData(PaymentCommon):
         tx = self._create_transaction("redirect")
         self.payment_data = self.env["payment.data"].create({
             "transaction_id": tx.id,
-            "payload": {"dummy"},
+            "payload": {"dummy": "data"},
         })
 
     def test_processing_cron_processes_new_payment_data(self):
@@ -61,10 +61,9 @@ class TestPaymentData(PaymentCommon):
                 # Find the record on the first call, but avoid infinite loops with the next calls
                 side_effect=iter([self.payment_data, self.payment_data.browse([])]),
             ),
-            patch.object(IrCron, "_commit_progress"),  # Since we can't call self._run_processing()
             patch.object(IrCron, "_rollback_progress") as rollback_mock,
         ):
-            self.env["payment.data"]._cron_process()
+            self._run_processing()
         self.assertEqual(rollback_mock.call_count, 1)
 
     @mute_logger("odoo.addons.payment.models.payment_data")
@@ -73,10 +72,9 @@ class TestPaymentData(PaymentCommon):
         IrCron = self.registry["ir.cron"]
         with (
             patch.object(PaymentTransaction, "_process", side_effect=Exception),
-            patch.object(IrCron, "_commit_progress"),  # Since we can't call self._run_processing()
             patch.object(IrCron, "_rollback_progress") as rollback_mock,
         ):
-            self.env["payment.data"]._cron_process()
+            self._run_processing()
         self.assertEqual(rollback_mock.call_count, 1)
 
     def test_processing_cron_bypasses_write_guard(self):

@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import logging
+from contextlib import nullcontext
 from unittest.mock import patch
 
 from lxml import objectify
@@ -240,9 +241,8 @@ class PaymentCommon(BaseCommon):
 
         :rtype: None
         """
-        IrCron = self.registry["ir.cron"]  # Use registry[] to patch the class
-        with patch.object(IrCron, "_commit_progress"), patch.object(IrCron, "_rollback_progress"):
-            self.env["payment.data"]._cron_process()  # Use env[] to call a model method
+        with nullcontext() if self._registry_patched else self.registry_test_mode():
+            self.env(su=True).ref("payment.process_payment_data_cron").method_direct_trigger()
 
     def _run_post_processing(self, transactions):
         """Run the post-processing of the given transactions while bypassing the write guard.

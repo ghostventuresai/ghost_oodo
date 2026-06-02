@@ -4,7 +4,6 @@ from . import (
     common,
     http_common,
     test_flows,
-    test_ir_cron,
     test_multicompany_flows,
     test_payment_capture_wizard,
     test_payment_data,

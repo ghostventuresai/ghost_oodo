@@ -9,7 +9,7 @@ from dateutil import relativedelta
 from markupsafe import Markup
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import LockError, UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools import email_normalize_all, float_round
 
@@ -907,6 +907,15 @@ class PaymentTransaction(models.Model):
 
     # === LIFECYCLE METHODS - PROCESSING === #
 
+    @api.model
+    def _run_processing(self):
+        processing_cron = self.env.ref("payment.process_payment_data_cron")
+        try:
+            processing_cron.lock_for_update(allow_referencing=True)  # Lock first to avoid UserError
+        except LockError:  # The cron is already running
+            return  # Nothing to do; it will notify the client when the transaction is processed
+        processing_cron.sudo().method_direct_trigger()  # In sudo mode to run as superuser
+
     def _process(self, payment_data):
         """Process the payment data to update the internal state.
 
@@ -918,7 +927,7 @@ class PaymentTransaction(models.Model):
         # Update the transaction with the payment data
         self._apply_updates(payment_data)
 
-        # Notify the client about the updated transaction values
+        # Notify the client that processing completed
         self._bus_send("payment.notify_transaction_processed", {})
 
         if self.state in {"authorized", "done"}:  # The payment was successful

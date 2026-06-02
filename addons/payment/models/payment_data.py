@@ -5,6 +5,7 @@ import traceback
 
 from odoo import api, fields, models
 from odoo.fields import Domain
+from odoo.tools.sql import create_index, make_index_name
 
 _logger = logging.getLogger(__name__)
 
@@ -12,6 +13,17 @@ _logger = logging.getLogger(__name__)
 class PaymentData(models.Model):
     _name = "payment.data"
     _description = "Pending payment data payload to process"
+
+    def _auto_init(self):
+        """Create a partial index to speed up the search of non-errored records."""
+        super()._auto_init()
+        create_index(
+            self.env.cr,
+            make_index_name(self._table, "errored"),
+            self._table,
+            ["id"],
+            where="errored IS NOT TRUE",
+        )
 
     transaction_id = fields.Many2one(
         string="Transaction",
@@ -38,8 +50,9 @@ class PaymentData(models.Model):
         """
         # Keep fetching pending payment data until all remaining records have been processed
         IrCron = self.env["ir.cron"]
-        pending_payment_data_domain = Domain("errored", "=", False)
-        while pending_payment_data := self.env["payment.data"].search(pending_payment_data_domain):
+        while pending_payment_data := self.env["payment.data"].search(
+            Domain("errored", "=", False), limit=1000
+        ):
             # Update the remaining count after each fetch to keep the cron running
             IrCron._commit_progress(remaining=len(pending_payment_data))
 
@@ -58,6 +71,11 @@ class PaymentData(models.Model):
                         payment_safe_write=True
                     )._process(payment_data.payload)
                     payment_data.unlink()
+
+                    # Commit the progress and check if we should stop
+                    remaining_time = IrCron._commit_progress(processed=1)
+                    if not remaining_time:
+                        return
                 except Exception:
                     IrCron._rollback_progress()
                     payment_data.write({"errored": True, "error_traceback": traceback.format_exc()})
@@ -66,8 +84,7 @@ class PaymentData(models.Model):
                         payment_data.id,
                         tx.reference,
                     )
-
-                # Commit the progress and check if we should stop
-                remaining_time = IrCron._commit_progress(processed=1)
-                if not remaining_time:
-                    return
+                    # Commit the progress and check if we should stop
+                    remaining_time = IrCron._commit_progress(processed=1)
+                    if not remaining_time:
+                        return
