@@ -1904,6 +1904,51 @@
     </xpath>
 </template>
 
+<template id="template_footer_large" inherit_id="website.layout" name="Large" active="False">
+    <xpath expr="//div[@id='footer']" position="replace">
+        <div id="footer" class="oe_structure oe_structure_solo text-break" t-ignore="true" t-if="not no_footer">
+            <section class="s_text_block pt32" data-snippet="s_text_block" data-name="Container">
+                <div class="container s_allow_columns">
+                    <div class="row">
+                        <div class="col-lg-12 order-lg-0" style="order: 0;">
+                            <h2><span class="o_rfs" style="font-size: clamp(8px, 1em + 16.0197vw, 400px);">✺&#160;Company</span><br/></h2>
+                            <div class="s_social_media text-center o_not_editable no_icon_color" data-snippet="s_social_media" data-name="Social Media" contenteditable="false">
+                                <h5 class="s_social_media_title d-none" contenteditable="true">Follow us</h5>
+                                <a href="/website/social/facebook" class="s_social_media_facebook" target="_blank" aria-label="Facebook">
+                                    <i class="fa fa-facebook rounded-empty-circle shadow-sm o_editable_media"/>
+                                </a>
+                                <a href="/website/social/twitter" class="s_social_media_twitter" target="_blank" aria-label="X">
+                                    <i class="fa fa-twitter rounded-empty-circle shadow-sm o_editable_media"/>
+                                </a>
+                                <a href="/website/social/linkedin" class="s_social_media_linkedin" target="_blank" aria-label="LinkedIn">
+                                    <i class="fa fa-linkedin rounded-empty-circle shadow-sm o_editable_media"/>
+                                </a>
+                            </div>
+                            <div class="s_hr pt24 pb24" data-snippet="s_hr" data-name="Separator">
+                                <hr class="w-100 mx-auto"/>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 order-lg-0" style="order: 2;">
+                            <p style="text-align: center;">250 Executive Park Blvd, Suite 3400 <br/>San Francisco CA 94134</p>
+                        </div>
+                        <div class="col-lg-4 order-lg-0 pb24" style="order: 1;">
+                            <a href="/" class="o_footer_logo logo">
+                                <img src="/website/static/src/img/website_logo.svg" class="img-fluid d-block mx-auto" aria-label="Logo of MyCompany" title="MyCompany" role="img" style="width: 25% !important;"/>
+                            </a>
+                        </div>
+                        <div class="col-lg-4 order-lg-0" style="order: 3;">
+                            <ul class="list-unstyled">
+                                <li style="text-align: center;"><a href="tel:+1 555-555-5556"><span class="o_force_ltr">+1 555-555-5556</span></a></li>
+                                <li style="text-align: center;"><a href="mailto:info@yourcompany.example.com">info@yourcompany.example.com</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </xpath>
+</template>
+
 <template id="template_footer_links" inherit_id="website.layout" name="Links" active="False">
     <xpath expr="//div[@id='footer']" position="replace">
         <div id="footer" class="oe_structure oe_structure_solo text-break" t-ignore="true" t-if="not no_footer">

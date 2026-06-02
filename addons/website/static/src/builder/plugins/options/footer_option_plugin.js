@@ -44,6 +44,7 @@ export class FooterOptionPlugin extends Plugin {
                     { name: "default", title: _t("Default"), view: "website.footer_custom" },
                     { name: "descriptive", title: _t("Descriptive") },
                     { name: "centered", title: _t("Centered") },
+                    { name: "large", title: _t("Large") },
                     { name: "links", title: _t("Links") },
                     { name: "minimalist", title: _t("Minimalist") },
                     { name: "contact", title: _t("Contact") },
