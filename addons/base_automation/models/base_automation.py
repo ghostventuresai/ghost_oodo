@@ -1154,7 +1154,7 @@ class BaseAutomation(models.Model):
         relative_last_run = last_run + relative_offset
         if date_field.type == 'date':
             # find records that have a date in past, but were not yet executed that day
-            time_domain = Domain(date_field.name, '>', relative_last_run.date()) & Domain(date_field.name, '<=', relative_until.date())
+            time_domain = Domain(date_field.name, '>=', relative_last_run.date()) & Domain(date_field.name, '<=', relative_until.date())
             if is_date_automation_last:
                 time_domain |= Domain(date_field.name, '=', False) & Domain('create_date', '>', relative_last_run.date()) & Domain('create_date', '<=', relative_until.today())
         else:  # datetime

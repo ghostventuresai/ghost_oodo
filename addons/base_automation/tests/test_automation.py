@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import Command
+from odoo import fields, Command
 from odoo.addons.base.tests.common import TransactionCaseWithUserDemo
 from odoo.tests import Form, tagged
+from datetime import timedelta
+from unittest.mock import patch
 
 
 @tagged('post_install', '-at_install')
@@ -153,6 +155,39 @@ class TestAutomation(TransactionCaseWithUserDemo):
         }
         server_action.with_context(context).run()
         self.assertEqual(partner.name, 'Reset Name', 'The automatic action must not be performed')
+
+    def test_05_on_time_trigger_activity_flow(self):
+        """ 
+            Ensure time-based automations process records when the trigger date 
+            matches the automation's last run date. This prevents skipping records 
+            that were created or updated later on the exact same day.
+        """
+        model = self.env.ref("base.model_res_partner")
+
+        custom_field = self.env['ir.model.fields'].create({
+            "name": "x_custom_trigger_field",
+            "model_id": model.id,
+            "ttype": "date",
+        })
+
+        automation = self.env["base.automation"].create({
+            "name": "Flow Time-based Activity",
+            "model_id": model.id,
+            "trigger": "on_time",
+            "trg_date_id": custom_field.id,
+        })
+
+        today = fields.Datetime.today()
+        yesterday = today - timedelta(days=1)
+
+        record = self.env['res.partner'].create({
+            "name": "Kinhosz",
+        })
+        record.x_custom_trigger_field = yesterday
+
+        automation.last_run = yesterday
+        records = automation._search_time_based_automation_records(until=today)
+        self.assertEqual(len(records), 1)
 
     def test_create_automation_rule_for_valid_model(self):
         """
