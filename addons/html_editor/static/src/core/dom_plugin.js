@@ -549,8 +549,9 @@ export class DomPlugin extends Plugin {
                 }
                 node = this.processThrough("node_to_insert_processors", node, reference);
                 this.trigger("on_will_insert_node_handlers", node, reference);
-                const wasRefFakeLineBreak =
-                    reference.nodeName === "BR" && isFakeLineBreak(reference);
+                const fakeLineBreaks = descendants(closestBlock(reference)).filter(
+                    (n) => n.nodeName === "BR" && isFakeLineBreak(n)
+                );
                 reference.before(node);
                 console.log(
                     `%c${actionIndex++}) ref.before(${printNode(node)}) => dom: ${printNode(
@@ -558,16 +559,19 @@ export class DomPlugin extends Plugin {
                     )}`,
                     "color: lightgreen"
                 );
-                if (wasRefFakeLineBreak && !isEmptyBlock(closestBlock(reference))) {
-                    reference.remove();
-                    if (!node.nextSibling) {
-                        // Will have to be removed later.
-                        node.after(this.document.createTextNode(""));
+                for (const fakeLineBreak of fakeLineBreaks) {
+                    const wasReference = reference === fakeLineBreak;
+                    fakeLineBreak.remove();
+                    console.log(`fake linebreak removed => dom: ${printNode(this.editable)}`);
+                    if (wasReference) {
+                        if (!node.nextSibling) {
+                            // Will have to be removed later.
+                            node.after(this.document.createTextNode(""));
+                        }
+                        reference = node.nextSibling;
+                        console.log(`${actionIndex++}) reference was fake linebreak made visible`);
+                        console.log(`=> ref = ${printNode(reference)}`);
                     }
-                    reference = node.nextSibling;
-                    console.log(`${actionIndex++}) reference was fake linebreak made visible`);
-                    console.log(`=> dom: ${printNode(this.editable)}`);
-                    console.log(`=> ref = ${printNode(reference)}`);
                 }
                 insertedContent.push(node);
                 didUnwrapPrevious = false;
