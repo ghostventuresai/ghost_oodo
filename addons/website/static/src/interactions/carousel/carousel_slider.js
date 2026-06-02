@@ -94,6 +94,7 @@ export class CarouselSlider extends Interaction {
             }
             itemEl.classList.toggle("active", isActive);
         }
+        this.updateContent();
     }
 
     /**
