@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="payment_method_bizum" model="payment.method">
+        <field name="name">Bizum</field>
+        <field name="code">bizum</field>
+        <field name="image" type="bytes" file="payment/static/img/bizum.png"/>
+        <field name="supported_country_ids" eval="[Command.set([ref('base.es')])]"/>
+        <field name="supported_currency_ids" eval="[Command.set([ref('base.EUR')])]"/>
+        <field name="provider_id" ref="payment.payment_provider_redsys"/>
+    </record>
+
+    <record id="payment_method_card" model="payment.method">
+        <field name="name">Card</field>
+        <field name="code">card</field>
+        <field name="sequence">10</field>
+        <field name="image" type="bytes" file="payment/static/img/card.png"/>
+        <field name="provider_id" ref="payment.payment_provider_redsys"/>
+    </record>
+
+</odoo>

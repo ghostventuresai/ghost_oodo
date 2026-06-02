@@ -111,9 +111,9 @@ class PaymentTransaction(models.Model):
                 payment_method_code.lower(), mapping=const.PAYMENT_METHODS_MAPPING
             )
         elif bool(payment_data.get("bankName")):
-            payment_method = self.env.ref("payment.payment_method_bank_transfer")
+            payment_method = self.env.ref("payment_iyzico.payment_method_bank_transfer")
         else:
-            payment_method = self.env.ref("payment.payment_method_unknown")
+            payment_method = self.env.ref("payment_iyzico.payment_method_unknown")
         self.payment_method_id = payment_method or self.payment_method_id
 
         # Update the payment state.

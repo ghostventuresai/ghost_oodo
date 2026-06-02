@@ -213,7 +213,7 @@ class PaymentTransaction(models.Model):
         # Fall back to "unknown" if the payment method is not found (and if "unknown" is found), as
         # the user might have picked a different payment method than on Odoo's payment form.
         if not payment_method:
-            payment_method = self.env["payment.method"].search([("code", "=", "unknown")], limit=1)
+            payment_method = self.env.ref("payment_mercado_pago.payment_method_unknown")
         self.payment_method_id = payment_method or self.payment_method_id
 
         # Update the payment state.
