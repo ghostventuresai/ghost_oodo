@@ -13,6 +13,8 @@ import { getMimetype } from "@html_editor/utils/image";
 import { WebsiteDialog } from "./dialog";
 import { Component, onMounted, onWillStart } from "@odoo/owl";
 import wUtils from "@website/js/utils";
+import { PagePropertiesDialog } from "@website/components/dialog/page_properties";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
 // This replaces \b, because accents(e.g. à, é) are not seen as word boundaries.
 // Javascript \b is not unicode aware, and words beginning or ending by accents won't match \b
@@ -587,6 +589,9 @@ export class TitleDescription extends Component {
         defaultTitle: String,
         previewDescription: String,
         url: String,
+        isPublished: Boolean,
+        visibility: String,
+        openPagePropertiesDialog: Function,
     };
     static components = {
         SEOPreview,
@@ -1012,6 +1017,8 @@ export class OptimizeSEODialog extends Component {
 
             // If website.page, hide the google preview & tell user his page is currently unindexed
             this.isIndexed = "website_indexed" in this.data ? this.data.website_indexed : true;
+            this.isPublished = this.website.currentWebsite.metadata.isPublished;
+            this.visibility = (await this.orm.read("website.page", [mainObject.id], ["visibility"]))[0].visibility
             this.seoNameHelp = _t(
                 "This value will be escaped to be compliant with all major browsers and used in url. Keep it empty to use the default name of the record."
             );
@@ -1056,6 +1063,25 @@ export class OptimizeSEODialog extends Component {
         });
     }
 
+    openPagePropertiesDialog() {
+        const saveAndOpen = async () => {
+            this.dialogs.add(PagePropertiesDialog, {
+            ...(await this._getProps({ orm: this.orm, website: this.website })),
+            });
+            await this.save(false);
+        }
+        this.dialogs.add(ConfirmationDialog, {
+            title: _t("Unsaved changes"),
+            body: _t(
+                "You made changes to your page's SEO settings, do you want to save them?"
+            ),
+            confirmLabel: _t("Save and go to Page Properties"),
+            cancelLabel: _t("Go back"),
+            confirm: saveAndOpen,
+            cancel: () => {},
+        });
+    }
+
     async waitForIframe() {
         await new Promise((resolve) => {
             const iframeEl = document.querySelector(
@@ -1070,6 +1096,50 @@ export class OptimizeSEODialog extends Component {
 
     get pageDocumentElement() {
         return this.website.pageDocument.documentElement;
+    }
+
+    async _getProps({ orm, website }) {
+        const mainObject = website.currentWebsite.metadata.mainObject;
+        const isPage = mainObject.model === "website.page";
+        const model = isPage ? "website.page.properties" : "website.page.properties.base";
+        const websiteId = website.currentWebsite.id;
+        const getNormalizedPath = () => {
+            let path = website.currentLocation;
+            if (!path) {
+                try {
+                    path = new URL(website.currentWebsite.metadata.path).pathname;
+                } catch {
+                    path = website.currentWebsite.metadata.path || "/";
+                }
+            }
+            if (path && !path.startsWith("/")) {
+                path = `/${path}`;
+            }
+            return path || "/";
+        };
+        const recordValues = isPage
+            ? {
+                  target_model_id: mainObject.id,
+                  website_id: websiteId,
+              }
+            : {
+                  target_model_id: `${mainObject.model},${mainObject.id}`,
+                  url: getNormalizedPath(),
+                  website_id: websiteId,
+              };
+        return {
+            resId: await orm.call(model, "create", [recordValues]),
+            resModel: model,
+            onRecordSaved: async (record) => {
+                const page = isPage
+                    ? (await orm.read("website.page", [mainObject.id], ["website_id", "url"]))[0]
+                    : undefined;
+                return website.goToWebsite({
+                    websiteId: page?.website_id?.[0] ?? website.currentWebsite.id,
+                    path: page?.url ?? website.currentWebsite.metadata.path,
+                });
+            },
+        }
     }
 
     async getImages() {
@@ -1102,7 +1172,7 @@ export class OptimizeSEODialog extends Component {
         return el && el.content;
     }
 
-    async save() {
+    async save(refresh = true) {
         const data = {};
         if (this.canEditTitle) {
             data.website_meta_title = seoContext.title;
@@ -1172,11 +1242,13 @@ export class OptimizeSEODialog extends Component {
 
         await Promise.all(rpcCalls);
 
-        this.website.goToWebsite({
-            path: this.url.replace(
-                this.previousSeoName || this.seoNameDefault,
-                seoContext.seoName || this.seoNameDefault
-            ),
-        });
+        if (refresh) {
+            this.website.goToWebsite({
+                path: this.url.replace(
+                    this.previousSeoName || this.seoNameDefault,
+                    seoContext.seoName || this.seoNameDefault
+                ),
+            });
+        }
     }
 }
