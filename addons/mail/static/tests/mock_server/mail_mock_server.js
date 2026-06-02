@@ -992,6 +992,7 @@ function _process_request_for_all(store, name, params, context = {}) {
         );
     }
     if (name === "discuss.channel") {
+        console.log("fetching channels with id", params);
         const channels = DiscussChannel.search([["id", "=", params]]);
         store.add(DiscussChannel.browse(channels));
         for (const channelId of params.filter((id) => !channels.includes(id))) {
