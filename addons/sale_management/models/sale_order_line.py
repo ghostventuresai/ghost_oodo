@@ -118,23 +118,18 @@ class SaleOrderLine(models.Model):
     def _prepare_template_line_values(self):
         """Prepare create values for a sale order template line from a sale order line.
 
-        Designed to be overridden by other modules to add extra fields.
-
         :return: `sale.order.template.line` create values
         :rtype: dict
         """
         self.ensure_one()
-        line_fields = (
-            "sequence",
-            "name",
-            "product_uom_qty",
-            "display_type",
-            "is_optional",
-            "collapse_composition",
-            "collapse_prices",
-        )
         return {
-            **self.read(line_fields)[0],
+            "sequence": self.sequence,
+            "name": self.name,
             "product_id": self.product_id.id,
             "product_uom_id": self.product_uom_id.id,
+            "product_uom_qty": self.product_uom_qty,
+            "display_type": self.display_type,
+            "collapse_composition": self.collapse_composition,
+            "is_optional": self.is_optional,
+            "collapse_prices": self.collapse_prices,
         }
