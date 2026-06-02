@@ -420,28 +420,38 @@ export class DomPlugin extends Plugin {
             nodesToInsert.map((n) => n.outerHTML)
         );
         let reference;
+        let didUnwrapPrevious = false;
         for (let index = 0; index < numberToInsert; index++) {
             const currentNode = nodesToInsert.shift();
-            console.log("processing", currentNode.outerHTML);
+            console.log(
+                `%c${index}. %cprocessing%c ${currentNode.outerHTML}`,
+                "font-size: 1.5em",
+                "color: green; font-weight: bold",
+                "color: blue"
+            );
             let nodes = [currentNode];
             reference = this.getInsertionReference(reference);
             let didUnwrap = false;
             if (
-                index === numberToInsert - 1 ||
-                (index === 0 && (numberToInsert === 1 || !this.isAtStartOfBlock(reference)))
+                (index === numberToInsert - 1 ||
+                    (index === 0 && (numberToInsert === 1 || !this.isAtStartOfBlock(reference)))) &&
+                isBlock(currentNode)
             ) {
                 // We used to have the `shouldUnwrap` condition as well.
                 this.processThrough("element_to_isolate_processors", currentNode, index === 0);
-                console.log("unwrapping");
-                if (isBlock(currentNode)) {
-                    nodes = this.unwrapPreparedContent(currentNode, reference, index);
-                    didUnwrap = index === 0;
-                }
+                console.log("%cunwrapping currentNode", "color: red");
+                nodes = [...currentNode.childNodes]; // unwrap
+                didUnwrap = true;
             }
             while (nodes.length) {
                 console.log(
-                    "nodes:",
-                    nodes.map((n) => n.outerHTML || `"${n.textContent}"`).join("")
+                    `%cnodes:\n${nodes
+                        .map((n) => "- %c" + (n.outerHTML || `"${n.textContent}"`))
+                        .join("%c,\n")}`,
+                    "color: green",
+                    ...Array(nodes.length * 2 - 1)
+                        .fill()
+                        .map((v, i) => (i % 2 ? "color: green" : "color: blue"))
                 );
                 // See if we can insert it there.
                 let node = nodes.shift();
@@ -451,9 +461,12 @@ export class DomPlugin extends Plugin {
                     !allowsParagraphRelatedElements(reference.parentElement)
                 ) {
                     console.log(
-                        reference.parentElement.outerHTML,
-                        "can't accomodate",
-                        node.outerHTML || node.textContent
+                        `%c${reference.parentElement.outerHTML}%c can't accomodate%c ${
+                            node.outerHTML || node.textContent
+                        }`,
+                        "color: blue",
+                        "color: red",
+                        "color: green; font-weight: bold"
                     );
                     const isAtStartOfParent = childNodeIndex(reference) === 0;
                     if (
@@ -461,10 +474,14 @@ export class DomPlugin extends Plugin {
                         !isEditionBoundary(reference.parentElement, this.editable)
                     ) {
                         // TODO: handle if we can't go up.
-                        console.log("moving up");
                         reference = reference.parentElement;
+                        console.log(
+                            `%cmoving up -> new reference parent: %c${reference.parentElement.outerHTML}`,
+                            "color: red",
+                            "color: blue"
+                        );
                     } else if (this.dependencies.split.isSplittable(reference.parentElement)) {
-                        console.log("splitting");
+                        console.log("%csplitting the reference parent", "color: red");
                         // Will this work or do I have to look for the
                         // nearest block?
                         this.dependencies.split.splitElement(
@@ -475,44 +492,59 @@ export class DomPlugin extends Plugin {
                         // into a new parent.
                         // What to do with the potential empty block at the end?
                     } else {
-                        console.log("making node inline");
+                        console.log("%cmaking node inline", "color: red");
                         // Inline the content to insert.
                         // There will be more nodes to insert after this.
                         makeContentsInline(node);
                         if (isBlock(node)) {
-                            nodes.unshift(...this.unwrapPreparedContent(node, reference, index));
+                            console.log("%cunwrapping node", "color: red");
+                            nodes.unshift(...node.childNodes);
+                            didUnwrap = true;
                         }
                         node = nodes.shift();
                     }
                 }
+                if (didUnwrap && didUnwrapPrevious) {
+                    console.log("%cunwrapped this and previous", "color: yellow");
+                    // We're inserting two elements that we need to unwrap, but
+                    // we want to preserve the newline between them, so we split.
+                    // We need to keep the empty text node as it holds our reference.
+                    const params = {
+                        targetNode: reference,
+                        targetOffset: 0,
+                        preserveEmptyText: true,
+                    };
+                    if (this.dependencies.split.isSplittable(closestBlock(reference))) {
+                        console.log("%csplit reference block", "color: red");
+                        this.dependencies.split.splitBlockNode(params);
+                        // The reference shouldn't have changed, it just moved
+                        // into a new parent.
+                        // What to do with the potential empty block at the end?
+                    } else {
+                        console.log("%cinsert line break", "color: red");
+                        nodes.unshift(node);
+                        node = this.document.createElement("br");
+                        // this.dependencies.lineBreak.insertLineBreakNode(params);
+                    }
+                }
                 console.log(
-                    "will insert",
-                    node.outerHTML || `"${node.textContent}"`,
-                    "before",
-                    reference.outerHTML || `"${reference.textContent}"`,
-                    "in",
-                    reference.parentElement.outerHTML
+                    `%cwill insert %c${node.outerHTML || `"${node.textContent}"`}%c before%c ${
+                        reference.outerHTML || `"${reference.textContent}"`
+                    }%c in%c ${reference.parentElement.outerHTML}`,
+                    "color: yellow",
+                    "color: green; font-weight: bold",
+                    "color: yellow",
+                    "color: blue",
+                    "color: yellow",
+                    "color: blue"
                 );
                 node = this.processThrough("node_to_insert_processors", node, reference);
                 this.trigger("on_will_insert_node_handlers", node, reference);
                 reference.before(node);
                 insertedContent.push(node);
-                // console.log("result:", this.editable.innerHTML);
+                didUnwrapPrevious = false;
             }
-            if (didUnwrap && numberToInsert === 2) {
-                // We're inserting two elements that we need to unwrap, but
-                // we want to preserve the newline between them, so we split.
-                // We need to keep the empty text node as it holds our reference.
-                const params = { targetNode: reference, targetOffset: 0, preserveEmptyText: true };
-                if (this.dependencies.split.isSplittable(closestBlock(reference))) {
-                    this.dependencies.split.splitBlockNode(params);
-                    // The reference shouldn't have changed, it just moved
-                    // into a new parent.
-                    // What to do with the potential empty block at the end?
-                } else {
-                    this.dependencies.lineBreak.insertLineBreakNode(params);
-                }
-            }
+            didUnwrapPrevious = didUnwrap;
         }
         // We created an empty text node as reference -> remove it.
         if (reference.nodeType === Node.TEXT_NODE && reference.textContent === "") {
@@ -535,17 +567,6 @@ export class DomPlugin extends Plugin {
     isAtEndOfBlock(node) {
         const block = closestBlock(node);
         return lastLeaf(block) === node;
-    }
-    unwrapPreparedContent(node, reference, index) {
-        const nodes = [...node.childNodes]; // unwrap
-        // Keep the visual line breaks where we want them.
-        if (index && !this.isAtStartOfBlock(reference)) {
-            nodes.unshift(this.document.createElement("br"));
-        }
-        if (!index && !this.isAtEndOfBlock(reference)) {
-            nodes.push(this.document.createElement("br"));
-        }
-        return nodes;
     }
 
     oldInsertPreparedContent(nodesToInsert, currentNode, context, insertedContent) {
