@@ -447,7 +447,13 @@ export class DomPlugin extends Plugin {
         const insertedContent = [];
         const numberToInsert = nodesToInsert.length;
         console.log(`nodes to insert:\n${printNodes(nodesToInsert, true)}`);
-        console.log("dom:", getContent(this.editable));
+        console.log(
+            "dom:",
+            getContent(this.editable)
+                .replaceAll("\u200B", "\\u200B")
+                .replaceAll("\u00A0", "\\u00A0")
+                .replaceAll("\uFEFF", "\\uFEFF")
+        );
         let reference;
         let didUnwrapPrevious = false;
         for (let index = 0; index < numberToInsert; index++) {
