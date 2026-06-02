@@ -158,11 +158,14 @@ class SaleOrderTemplateLine(models.Model):
         """Return the domain of the products that can be added to the template."""
         return [("sale_ok", "=", True), ("type", "!=", "combo")]
 
-    def _prepare_order_line_values(self):
+    def _prepare_order_line_values(self, fiscal_position_id, company_id):
         """Prepare values to create a sale order line from a template line.
 
         Line without products take price, discount, taxes from itself otherwise compute it based on
         product and related values.
+
+        :param account.fiscal.position fiscal_position_id: fiscal position to use
+        :param res.company company_id: company to use
 
         :return: `sale.order.line` create values
         :rtype: dict
@@ -182,8 +185,13 @@ class SaleOrderTemplateLine(models.Model):
             vals["name"] = self.name
 
         if not self.product_id:
+            taxes = self.tax_ids._filter_taxes_by_company(company_id)
+
+            if fiscal_position_id:
+                taxes = fiscal_position_id.map_tax(taxes)
+
             vals.update({
-                "tax_ids": [Command.set(self.tax_ids.ids)],
+                "tax_ids": [Command.set(taxes.ids)],
                 "discount": self.discount,
                 "price_unit": self.price_unit,
             })

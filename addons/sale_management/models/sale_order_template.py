@@ -310,7 +310,9 @@ class SaleOrderTemplate(models.Model):
         )
         return self.search_read(domain, fields=["id", "name", "create_uid"], load="")
 
-    def prepare_section_template_order_lines(self, order_changes, fields_spec):
+    def prepare_section_template_order_lines(
+        self, order_changes, fiscal_position_id, company_id, fields_spec
+    ):
         """Prepare `sale.order.line` value dicts from a section template.
 
         Builds order line values from the given section template, applies
@@ -318,15 +320,22 @@ class SaleOrderTemplate(models.Model):
         returns the resulting values ready for insertion.
 
         :param dict order_changes: Order values to consider for onchange
+        :param int fiscal_position_id: fiscal position of order
+        :param int company_id: company of order
         :param dict fields_spec: Fields specification for onchange
         :return: Prepared sale order line values
         :rtype: list[dict]
         """
         self.ensure_one()
         result = []
+        fiscal_position = self.env["account.fiscal.position"].browse(fiscal_position_id)
+        company = self.env["res.company"].browse(company_id)
 
         for line in self.sale_order_template_line_ids:
-            onchange_values = {**line._prepare_order_line_values(), **order_changes}
+            onchange_values = {
+                **line._prepare_order_line_values(fiscal_position, company),
+                **order_changes,
+            }
             onchange_result = self.env["sale.order.line"].onchange(onchange_values, [], fields_spec)
             result.append(onchange_result.get("value", {}))
 

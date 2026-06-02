@@ -7,7 +7,6 @@ import {
     sectionAndNoteText,
     SectionAndNoteText,
 } from "@account/components/section_and_note_fields_backend/section_and_note_fields_backend";
-import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { omit } from "@web/core/utils/objects";
 import { patch } from "@web/core/utils/patch";
@@ -23,10 +22,6 @@ export class SaleLabelTextField extends AccountLabelTextField {
 
     get productDomain() {
         return [["sale_ok", "=", true]];
-    }
-
-    get configurationButtonHelp() {
-        return _t("Edit Configuration");
     }
 
     get canEditProduct() {
@@ -63,7 +58,9 @@ export class SaleLabelTextField extends AccountLabelTextField {
     get hasConfigurationButton() {
         return false;
     }
-
+    get configurationButtonHelp() {
+        return "";
+    }
     get isConfigurableTemplate() {
         return false;
     }

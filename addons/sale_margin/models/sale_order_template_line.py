@@ -10,8 +10,8 @@ class SaleOrderTemplateLine(models.Model):
         string="Unit Cost", min_display_digits="Product Price", copy=False
     )
 
-    def _prepare_order_line_values(self):
-        vals = super()._prepare_order_line_values()
+    def _prepare_order_line_values(self, fiscal_position_id, company_id):
+        vals = super()._prepare_order_line_values(fiscal_position_id, company_id)
         if not self.product_id:
             vals["purchase_price"] = self.purchase_price
 
