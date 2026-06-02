@@ -71,6 +71,23 @@ class MailingFilter(models.Model):
             """),
         }
 
+    def action_save_as_dynamic_list(self):
+        """This action should be executed from the context of the mailing creation.
+        When the user crafts a new domain, while creating a mailing, using the
+        domain widget, and saves it, that domain should be set as a dynamic list
+        in that same mailing.
+        The `mailing_id` of the mailing to which the newly created list will be set
+        should be passed in the context."""
+
+        mailing_id = self.env.context.get('mailing_id')
+        if mailing_id:
+            self.env['mailing.mailing'].browse(mailing_id).write({'mailing_filter_ids': [(4, filter.id) for filter in self]})
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'soft_reload',
+            }
+        return {'type': 'ir.actions.act_window_close'}
+
     def action_view_mailings(self):
         action = self.env["ir.actions.actions"]._for_xml_id('mass_mailing.mailing_mailing_action_mail')
         action['domain'] = [('mailing_filter_ids', 'in', self.ids)]
@@ -135,6 +152,38 @@ class MailingFilter(models.Model):
             'type': 'ir.actions.act_window',
             'res_model': 'mailing.filter',
             'views': [(self.env.ref("mass_mailing.mailing_filter_view_form_simplified").id, 'form')],
+            'target': 'new',
+            'context': ctx
+        }
+
+    def get_save_as_dynamic_list_form_view(self, model: str, mailing_id, domain: str | None = None):
+        """Used to save a domain created by the user when creating a mailing.
+
+        :param model: the target mailing model
+        :param mailing_id: the id of the mailing from which the domain is being saved
+        :param domain: the domain being"""
+        if not mailing_id:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'message': self.env._('Please save the mailing before creating a new list'),
+                    'type': 'warning',
+                    'sticky': False,
+                }
+            }
+        model_id = self.env['ir.model']._get(model).id
+        ctx = {
+            **self.env.context,
+            'default_mailing_model_id': model_id,
+            'default_mailing_domain': literal_eval(domain),
+            'mailing_id': mailing_id
+        }
+        return {
+            'name': _('Save As Dynamic List'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'mailing.filter',
+            'views': [(self.env.ref('mass_mailing.mailing_filter_view_form_save_new').id, 'form')],
             'target': 'new',
             'context': ctx
         }
