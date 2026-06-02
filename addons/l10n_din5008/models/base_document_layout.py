@@ -33,13 +33,8 @@ class BaseDocumentLayout(models.TransientModel):
     street2 = fields.Char(related='company_id.street2', readonly=True)
     zip = fields.Char(related='company_id.zip', readonly=True)
     city = fields.Char(related='company_id.city', readonly=True)
-    company_hrb = fields.Char(string="HRB Nr", compute='_compute_company_hrb', readonly=True)
     bank_ids = fields.One2many(related='company_id.partner_id.bank_ids', readonly=True)
 
-    @api.depends('company_id.partner_id.additional_identifiers')
-    def _compute_company_hrb(self):
-        for record in self:
-            record.company_hrb = record.company_id.partner_id._get_additional_identifier('DE_HRB') or False
     account_fiscal_country_id = fields.Many2one(related='company_id.account_fiscal_country_id', readonly=True)
     l10n_din5008_invoice_date = fields.Date(default=fields.Date.today, store=False)
     l10n_din5008_due_date = fields.Date(default=fields.Date.today() + relativedelta(day=7), store=False)

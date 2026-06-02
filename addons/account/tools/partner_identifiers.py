@@ -13,10 +13,12 @@ from stdnum.ee import registrikood as ee_en
 from stdnum.eu import vat as eu_vat
 from stdnum.fi import ytunnus as fi_en
 from stdnum.fr import nir as fr_cn, siret as fr_siret, siren as fr_siren
+from stdnum.ie import pps as ie_ppsn
 from stdnum.jp import cn as jp_en
 from stdnum.lv import pvn as lv_en
 from stdnum.ma import ice as ma_ice
 from stdnum.no import orgnr as no_en
+from stdnum.ro import cui as ro_cui
 from stdnum.se import orgnr as se_en
 from stdnum.sg import uen as sg_en
 
@@ -105,7 +107,7 @@ IDENTIFIERS_METADATA = {
         'countries': ['BA'],
     },
     'BE_CN': {
-        'sequence': 200,
+        'sequence': 100,
         'scheme': '0008',
         'label': _lt('Citizen Identification'),
         'help': _lt('Belgian national identification number.'),
@@ -212,7 +214,7 @@ IDENTIFIERS_METADATA = {
         'sequence': 20,
         'label': _lt('HRB Nr'),
         'help': _lt('German Commercial Register (Handelsregister) number.'),
-        'placeholder': 'HRB 12345',
+        'placeholder': '0123456789',
         'category': 'EN',
         'countries': ['DE'],
     },
@@ -292,6 +294,11 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['ES'],
     },
+    'ES_EN': {
+        'label': _lt('Company Registry'),
+        'category': 'EN',
+        'countries': ['ES'],
+    },
     'FI_EN': {
         'sequence': 10,
         'scheme': '0216',
@@ -368,6 +375,13 @@ IDENTIFIERS_METADATA = {
         'category': 'TIN',
         'countries': ['GT'],
     },
+    'HK_BRN': {
+        'label': _lt('BRN'),
+        'help': _lt('Business Registration Number.'),
+        'placeholder': _lt('12345678'),
+        'category': 'EN',
+        'countries': ['HK'],
+    },
     'HR_EN': {
         **GLN_SHARED_VALS,
         'sequence': 10,
@@ -401,6 +415,14 @@ IDENTIFIERS_METADATA = {
         'placeholder': '1234567890123456',
         'category': 'TIN',
         'countries': ['ID'],
+    },
+    'IE_PPSN': {
+        'label': _lt('PPSN'),
+        'help': _lt('Ireland Personal Public Service Number.'),
+        'placeholder': '6433435OA',
+        'category': 'CN',
+        'validation_function': ie_ppsn.validate,
+        'countries': ['IE'],
     },
     'IE_VAT': {
         'scheme': '9935',
@@ -448,6 +470,11 @@ IDENTIFIERS_METADATA = {
         'placeholder': 'T7000012050002',
         'category': 'TIN',
         'countries': ['JP'],
+    },
+    'KE_EN': {
+        'label': _lt('Company ID'),
+        'category': 'EN',
+        'countries': ['KE'],
     },
     'KR_TIN': {
         'placeholder': _lt('123-45-67890 or 1234567890'),
@@ -574,6 +601,12 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['NG'],
     },
+    'NG_EN': {
+        'label': _lt('Company registry'),
+        'placeholder': _lt('RC123456'),
+        'category': 'EN',
+        'countries': ['NG'],
+    },
     'NL_KVK': {
         'sequence': 10,
         'scheme': '0106',
@@ -658,16 +691,35 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['PT'],
     },
+    'PT_EN': {
+        'label': _lt('Company registry'),
+        'placeholder': _lt('123456'),
+        'category': 'EN',
+        'countries': ['PT'],
+    },
     'RO_VAT': {
         'scheme': '9947',
         'placeholder': _lt('RO1234567897 or 8001011234567 or 9000123456789'),
         'category': 'VAT',
         'countries': ['RO'],
     },
+    'RO_EN': {  # Same as VAT without country prefix. Also called CUI or CIF.
+        'label': _lt('Company registry'),
+        'placeholder': _lt('1234567897'),
+        'category': 'EN',
+        'validation_function': ro_cui.validate,
+        'countries': ['RO'],
+
+    },
     'RS_VAT': {
         'scheme': '9948',
         'placeholder': 'RS101134702',
         'category': 'VAT',
+        'countries': ['RS'],
+    },
+    'RS_EN': {
+        'label': _lt('Company registry'),
+        'category': 'EN',
         'countries': ['RS'],
     },
     'RU_TIN': {
@@ -683,11 +735,12 @@ IDENTIFIERS_METADATA = {
     'SE_EN': {
         'sequence': 10,
         'scheme': '0007',
-        'label': _lt('Company registry'),
+        'label': _lt('Company ID'),
         'help': _lt('Swedish organization number (Organisationsnummer).'),
         'placeholder': '1234567897',
         'category': 'EN',
         'validation_function': se_en.validate,
+        'format': se_en.format,
         'countries': ['SE'],
     },
     'SE_VAT': {
@@ -753,6 +806,11 @@ IDENTIFIERS_METADATA = {
         'validation_function': th_branch_code_validate,
         'countries': ['TH'],
     },
+    'TR_EN': {
+        'label': _lt('Company registry'),
+        'category': 'EN',
+        'countries': ['TR'],
+    },
     'TR_VAT': {
         'scheme': '9952',
         'placeholder': _lt('11111111111 (NIN) or 2222222222 (VKN)'),
@@ -774,6 +832,13 @@ IDENTIFIERS_METADATA = {
         'placeholder': _lt("211003420017"),
         'category': 'TIN',
         'countries': ['UY'],
+    },
+    'UZ_EN': {
+        'sequence': 20,
+        'label': _lt('VAT Registry (VAT ID)'),
+        'placeholder': _lt("402118559023"),
+        'category': 'EN',
+        'countries': ['UZ'],
     },
     'VA_VAT': {
         'scheme': '9953',
@@ -864,7 +929,7 @@ def pick_preferred_identifier(identifiers, filter_func=None, sort_key=None):
     :param identifiers: dict {identifier_type: value} as from `_get_all_identifiers()`
     :param filter_func: optional (key, value, metadata) -> bool
     :param sort_key: optional (key, value, metadata) -> comparable
-    :return: flat dict ``{'key': ..., 'value': ..., **metadata}`` of the winner, or ``{}`` if no candidate.
+    :return: dict `{'key': ..., 'value': ..., **metadata}` of the winner, or empty dict if no candidate.
     """
     candidates = []
     for key, value in identifiers.items():
@@ -934,8 +999,8 @@ def get_deduced_identifiers(key, value):
         deduced['FR_SIREN'] = fr_siret.to_siren(value)
     if key == 'SG_GST':
         deduced['SG_UEN'] = value
-    # NB: do NOT deduce LU_EN from LU_VAT — they are unrelated numbers
-    # (VAT = 8-digit Luxembourg VAT; matricule = 11/13-digit national registry id).
+    if key == 'RO_VAT':
+        deduced['RO_EN'] = get_non_prefixed_identifier('RO', value)
     return deduced
 
 
@@ -962,6 +1027,11 @@ def is_identifier_void(identifier):
     if not identifier:
         return True
     return identifier in ('/', 'na', 'NA', 'N/A', 'not applicable')
+
+def format_identifier(identifier_type, value):
+    if format_function := get_identifier_metadata(identifier_type).get('format'):
+        return format_function(value)
+    return value
 
 
 def normalize_identifier(identifier_type, value):

@@ -102,10 +102,9 @@
             <field name="priority" eval="1"/>
             <field name="arch" type="xml">
                 <form string="Partners">
-                <div class="alert alert-warning oe_edit_only" role="alert" name="warning_tax" invisible="not same_vat_partner_id">
-                    Potential duplicate:
-                    <field name="same_vat_partner_id" context="{'show_address': False, 'show_vat': False}"/>
-                    (Same <field name="vat_label"/>)
+                <!-- General alerts (warnings/error/info,...) -->
+                <div class="m-0" id="alerts" invisible="not alerts">
+                    <field name="alerts" class="o_field_html" widget="actionable_errors"/>
                 </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box"/>

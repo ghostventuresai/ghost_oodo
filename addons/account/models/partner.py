@@ -19,6 +19,7 @@ from odoo.addons.account.tools.partner_identifiers import (
     get_identifier_metadata,
     get_tin_metadata_of_country,
     is_identifier_void,
+    pick_preferred_identifier,
     validate_identifier,
     validation_error_message,
 )
@@ -589,6 +590,11 @@ class ResPartner(models.Model):
         compute='_compute_global_location_number',
         inverse='_inverse_global_location_number',
     )
+    preferred_identifier = fields.Char(
+        string="Preferred Identifier",
+        help="The most likely preferred identifier for general purposes.",
+        compute='_compute_preferred_identifier',
+    )
     invoice_sending_method = fields.Selection(
         string="Invoice sending",
         selection=[
@@ -712,6 +718,17 @@ class ResPartner(models.Model):
     def _inverse_global_location_number(self):
         for partner in self:
             partner._set_additional_identifier('EAN_GLN', partner.global_location_number)
+
+    @api.depends('additional_identifiers')
+    def _compute_preferred_identifier(self):
+        for partner in self:
+            CATEGORY_PRIORITY = {'EN': 0, 'VAT': 1, 'TIN': 1, 'GST': 1, 'CN': 2}
+            identifier_vals = pick_preferred_identifier(
+                partner._get_all_identifiers(),
+                filter_func=lambda k, v, m: m.get('category') in CATEGORY_PRIORITY,
+                sort_key=lambda k, v, m: (CATEGORY_PRIORITY.get(m.get('category'), 100), m.get('sequence', 100)),
+            )
+            partner.preferred_identifier = identifier_vals.value if identifier_vals else False
 
     @api.depends_context('company')
     @api.depends('country_code')
@@ -968,28 +985,37 @@ class ResPartner(models.Model):
         self.additional_identifiers = {**identifiers, **deduced_identifiers}  # json needs to be fully reassigned each time
 
     def _get_all_identifiers(self, enrich=False):
-        """Combined VAT + additional identifiers of the commercial partner, ready to feed
-        EDI/Peppol senders that don't care about how the values are stored. With `enrich`,
-        also include identifiers derivable from the stored ones (e.g. FR_SIRET → FR_SIREN)
-        so downstream pickers see every form a recipient might match against."""
+        """Combined VAT + additional identifiers of the commercial partner.
+        With `enrich`, also include identifiers derivable from the stored ones (e.g. FR_SIRET => FR_SIREN).
+        """
         self.ensure_one()
         partner = self.commercial_partner_id
         identifiers = partner.additional_identifiers or {}
         if partner.vat:
             # Prefer the VAT's country prefix when it points to a known TIN country
             # (e.g. a US-located partner with a Belgian VAT must yield BE_VAT, not US_TIN).
-            vat_country = partner.vat[:2].upper() if partner.vat[:2].isalpha() else None
-            country_code = vat_country if get_tin_metadata_of_country(vat_country) else partner.country_code
-            if country_code:
-                key = get_tin_metadata_of_country(country_code).get('key', 'TIN')
-                identifiers = {key: partner.vat, **identifiers}
+            country_code = partner._deduce_country_code()
+            key = get_tin_metadata_of_country(country_code).get('key', 'TIN')
+            identifiers = {key: partner.vat, **identifiers}
         enriched_identifiers = {}
         if enrich:
             for identifier_type, value in identifiers.items():
                 enriched_identifiers.update(get_deduced_identifiers(identifier_type, value))
-        # Stored/VAT identifiers win over deduced ones: an explicitly entered value (e.g. a
-        # Singapore UEN) must not be overridden by one derived from another identifier.
         return {**enriched_identifiers, **identifiers}
+
+    def _get_preferred_identifier(self, additional_identifiers_only=False):
+        """
+        Get the preferred identifier for the partner, given the following heuristic:
+        1. Tax ID (TIN/VAT/GST)
+        2. Local Company ID (category == 'EN')
+        3. Other IDs
+        If two type of the most prioritized identifier exist, return the one with the smallest sequence.
+        If no identifier exist, return None.
+        """
+        self.ensure_one()
+        identifiers = self._get_all_identifiers()
+        prefered_identifier = None
+        return prefered_identifier
 
     def _deduce_additional_identifiers_from_vat(self):
         """Populate companion identifiers freely derivable from the VAT (e.g. BE_VAT → BE_EN,

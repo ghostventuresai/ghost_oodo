@@ -129,8 +129,8 @@
                                             <span t-if="forced_vat" t-out="forced_vat"/>
                                             <span t-else="" t-field="company.vat"/>
                                         </li>
-                                        <t t-set="company_hrb" t-value="company.partner_id._get_additional_identifier('DE_HRB')"/>
-                                        <li t-if="company_hrb">HRB Nr: <span t-out="company_hrb"/></li>
+                                        <t t-set="l10n_de_hrb" t-value="company.partner_id._get_additional_identifier('DE_HRB')"/>
+                                        <li t-if="l10n_de_hrb">HRB Nr: <span t-out="l10n_de_hrb"/></li>
                                     </ul>
                                 </td>
                                 <td colspan="3" t-if="company.partner_id.bank_ids">

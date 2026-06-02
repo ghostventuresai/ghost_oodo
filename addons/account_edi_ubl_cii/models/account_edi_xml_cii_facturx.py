@@ -178,18 +178,10 @@ class AccountEdiXmlCii(models.AbstractModel):
             'scheduled_delivery_time': self._get_scheduled_delivery_time(invoice),
             'intracom_delivery': False,
             'ExchangedDocument_vals': self._get_exchanged_document_vals(invoice),
-            # cii_22_templates hard-codes SpecifiedLegalOrganization/ID with schemeID="0002"
+            # FIXME cii_22_templates hard-codes SpecifiedLegalOrganization/ID with schemeID="0002"
             # (FR SIRENE), so only emit it when the party is French and has a SIREN/SIRET.
-            'seller_specified_legal_organization': (
-                invoice.company_id.partner_id.commercial_partner_id._get_additional_identifier('FR_SIREN')
-                or invoice.company_id.partner_id.commercial_partner_id._get_additional_identifier('FR_SIRET')
-                if invoice.company_id.partner_id.commercial_partner_id.country_code == 'FR' else False
-            ),
-            'buyer_specified_legal_organization': (
-                invoice.commercial_partner_id._get_additional_identifier('FR_SIREN')
-                or invoice.commercial_partner_id._get_additional_identifier('FR_SIRET')
-                if invoice.commercial_partner_id.country_code == 'FR' else False
-            ),
+            'seller_specified_legal_organization': invoice.company_id.partner_id.l10n_fr_siren,
+            'buyer_specified_legal_organization': invoice.commercial_partner_id.l10n_fr_siren,
             'ship_to_trade_party': invoice.partner_shipping_id if 'partner_shipping_id' in invoice._fields and invoice.partner_shipping_id
                 else invoice.commercial_partner_id,
             # Chorus Pro fields

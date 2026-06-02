@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <!-- SK company registry (IČO) now lives in additional_identifiers (SK_EN). -->
-</odoo>

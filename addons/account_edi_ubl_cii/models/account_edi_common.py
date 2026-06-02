@@ -228,11 +228,11 @@ class AccountEdiCommon(models.AbstractModel):
     def _get_party_identifier(self, partner):
         """Resolve the routing identifier for the given partner as ``(eas, value, metadata)``.
 
-        - When ``partner.ubl_endpoint`` is set, splits ``<EAS>:<value>`` and returns
+        - When `partner.ubl_endpoint` is set, splits ``<EAS>:<value>` and returns
           the matching metadata (or an empty dict for EAS codes outside our typed registry).
-        - Otherwise picks the lowest-``sequence`` identifier carrying a Peppol EAS
-          scheme from ``_get_all_identifiers()``.
-        - Returns ``(None, None, {})`` when nothing routable is available.
+        - Otherwise picks the lowest-`sequence`` identifier carrying a Peppol EAS
+          scheme from `_get_all_identifiers()`.
+        - Returns `(None, None, {})` when nothing routable is available.
         """
         partner = partner.commercial_partner_id
         if partner.ubl_endpoint and ':' in partner.ubl_endpoint:

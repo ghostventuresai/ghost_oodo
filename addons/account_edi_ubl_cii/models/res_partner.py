@@ -36,6 +36,14 @@ class ResPartner(models.Model):
              "and used as the routing key when sending via Peppol/Nemhandel. "
              "Format: <EAS>:<value> (e.g. 0208:0477472701).",
     )
+    display_ubl_endpoint = fields.Boolean(compute='_compute_display_ubl_endpoint')
+
+    @api.depends_context('company')
+    @api.depends('ubl_endpoint')
+    def _compute_display_ubl_endpoint(self):
+        # TO OVERRIDE
+        for partner in self:
+            partner.display_ubl_endpoint = False
 
     @api.model
     def _get_ubl_cii_formats(self):

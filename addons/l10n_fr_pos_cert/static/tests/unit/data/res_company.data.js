@@ -8,6 +8,7 @@ ResCompany._records = [
         email: false,
         website: false,
         vat: false,
+        additional_identifiers: false,
         name: "My FR Company",
         phone: "",
         partner_id: 1,

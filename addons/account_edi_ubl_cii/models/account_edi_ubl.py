@@ -10,7 +10,10 @@ from odoo import _, fields, models, Command
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 from odoo.tools import formatLang, frozendict, html2plaintext, html_escape, pdf, unique
-from odoo.addons.account.tools.partner_identifiers import ISO_IDENTIFIERS_METADATA
+from odoo.addons.account.tools.partner_identifiers import (
+    ISO_IDENTIFIERS_METADATA,
+    normalize_identifier
+)
 from odoo.addons.account_edi_ubl_cii.models.account_edi_common import (
     FloatFmt,
     GST_COUNTRY_CODES,
@@ -1715,14 +1718,17 @@ class AccountEdiUBL(models.AbstractModel):
                     customer_values[key] = node.text
                     break
 
-        # Routing endpoint (cbc:EndpointID schemeID="..."): seed both ubl_endpoint
-        # and a typed additional_identifiers entry when the EAS is one we model.
+        # Routing endpoint (cbc:EndpointID schemeID="..."): feeds both ubl_endpoint
+        # and additional_identifiers entry when the EAS is one we model.
         if (node := party_node.find(".//{*}EndpointID")) is not None and node.text:
-            value = node.text.strip()
-            if eas := node.attrib.get('schemeID'):
-                customer_values['ubl_endpoint'] = f"{eas}:{value}"
-                if (meta := ISO_IDENTIFIERS_METADATA.get(eas)):
-                    customer_values.setdefault('additional_identifiers', {})[meta['key']] = value
+            scheme = node.attrib.get('schemeID')
+            value = normalize_identifier(None, node.text.strip())  # TODO add normalize
+            if not scheme or not value:
+                _logger.warning("Could not parse endpoint ID: %s:%s for invoide id=%s", scheme, value, collected_values['invoice'].id)
+                return
+            customer_values['ubl_endpoint'] = f"{scheme}:{value}"
+            if (meta := ISO_IDENTIFIERS_METADATA.get(scheme)):
+                customer_values.setdefault('additional_identifiers', {})[meta['key']] = value
 
     def _import_ubl_retrieve_customer_search_plan(self, collected_values):
         ResPartner = self.env['res.partner']

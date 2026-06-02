@@ -14,7 +14,7 @@ class AccountEdiXmlUbl_Bis3(models.AbstractModel):
     def _ubl_add_party_endpoint_id_node(self, vals):
         # EXTENDS account.edi.xml.ubl_bis3
         # When the customer is routed via Chorus Pro, override the EndpointID with the AIFE
-        # routing identifier — the partner's own SIRET stays in PartyIdentification/LegalEntity.
+        # routing identifier (the partner's own SIRET stays in PartyIdentification/LegalEntity)
         super()._ubl_add_party_endpoint_id_node(vals)
         partner = vals['party_vals']['partner']
         if partner.commercial_partner_id == vals['customer'].commercial_partner_id \

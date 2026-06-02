@@ -5,7 +5,7 @@
         <field name="inherit_id" ref="account.view_partner_property_form"/>
         <field name="arch" type="xml">
             <xpath expr="//group[@id='invoice_send_settings']" position="inside">
-                <field name="ubl_endpoint" placeholder="0208:0477472701"/>
+                <field name="ubl_endpoint" placeholder="0208:0477472701" readonly="1"/>
             </xpath>
         </field>
     </record>

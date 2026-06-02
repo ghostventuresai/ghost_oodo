@@ -295,6 +295,7 @@ class ResCompany(models.Model):
         help="Default on whether the sales price used on the product and invoices with this Company includes its taxes."
     )
     company_vat_placeholder = fields.Char(compute='_compute_company_vat_placeholder')
+    additional_identifiers = fields.Json(related='partner_id.additional_identifiers', readonly=False)
 
     income_account_id = fields.Many2one(
         comodel_name='account.account',

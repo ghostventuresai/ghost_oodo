@@ -159,7 +159,7 @@ class TestUBLDKOIOUBL21(TestUBLCommon, TestAccountMoveSendCommon):
 
     @freeze_time('2017-01-01')
     def test_export_invoice_foreign_partner_be(self):
-        # Set ubl_endpoint to a GLN-flavoured value.
+        # Set ubl_endpoint to a GLN value.
         self.company_data['company'].partner_id.ubl_endpoint = '0088:0239843188'
         invoice = self.create_post_and_send_invoice(partner=self.partner_b)
         self.assertTrue(invoice.ubl_cii_xml_id)

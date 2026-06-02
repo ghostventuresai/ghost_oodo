@@ -11,7 +11,6 @@
   </cac:QuotationDocumentReference>
   <cac:BuyerCustomerParty>
     <cac:Party>
-      <cbc:EndpointID schemeID="0208">0477472701</cbc:EndpointID>
       <cac:PartyName>
         <cbc:Name>company_1_data</cbc:Name>
       </cac:PartyName>
@@ -37,7 +36,6 @@
   </cac:BuyerCustomerParty>
   <cac:SellerSupplierParty>
     <cac:Party>
-      <cbc:EndpointID schemeID="9944">NL123456782B90</cbc:EndpointID>
       <cac:PartyName>
         <cbc:Name>partner_a</cbc:Name>
       </cac:PartyName>
@@ -58,7 +56,6 @@
   </cac:SellerSupplierParty>
   <cac:Delivery>
     <cac:DeliveryParty>
-      <cbc:EndpointID schemeID="0208">0477472701</cbc:EndpointID>
       <cac:PartyName>
         <cbc:Name>company_1_data</cbc:Name>
       </cac:PartyName>
