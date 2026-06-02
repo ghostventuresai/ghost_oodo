@@ -1,21 +1,23 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from collections import defaultdict
+from datetime import timedelta
 from hashlib import sha512
 from secrets import choice
-from markupsafe import Markup
-from datetime import timedelta
 
-from odoo import _, api, fields, models, tools, Command
+from markupsafe import Markup
+
+from odoo import Command, _, api, fields, models, tools
+from odoo.exceptions import AccessError, MissingError, UserError, ValidationError
+from odoo.fields import Domain
+from odoo.tools import BinaryBytes, email_normalize, format_list, html_escape
+from odoo.tools.misc import OrderedSet, hash_sign
+from odoo.tools.sql import SQL
+
 from odoo.addons.base.models.avatar_mixin import get_random_ui_color_from_seed
 from odoo.addons.base.models.ir_mail_server import MailDeliveryException
 from odoo.addons.mail.tools.discuss import Store
 from odoo.addons.mail.tools.web_push import PUSH_NOTIFICATION_TYPE
-from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.fields import Domain
-from odoo.tools import BinaryBytes, format_list, email_normalize, html_escape
-from odoo.tools.misc import hash_sign, OrderedSet
-from odoo.tools.sql import SQL
 
 channel_avatar = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530.06 530.06">
 <rect width="530.06" height="530.06" fill="#875a7b"/>
@@ -564,6 +566,32 @@ class DiscussChannel(models.Model):
         res[None].attr("is_readonly", predicate=is_channel)
         res[None].extend(["last_interest_dt", "member_count", "name", "uuid"])
 
+    def _update_last_interest_dt(self, date=None):
+        """Update last_interest_dt but ignore concurrency errors.
+
+        This is necessary to allow many users to execute actions changing this
+        field in parallel, such as posting messages. This is acceptable because
+        if multiple updates occur concurrently, the last_interest_dt will still
+        be updated to a recent value."""
+        date = date or fields.Datetime.now()
+        for channel in self:
+            with self.env.registry.cursor() as cr:
+                cr.execute(
+                    SQL(
+                        "SELECT pg_try_advisory_xact_lock(hashtext('discuss_channel.last_interest_dt'), %(channel_id)s)",
+                        channel_id=channel.id,
+                    ),
+                )
+                if not cr.fetchone()[0]:
+                    continue
+                # sudo: discuss.channel - can update last interest in controlled flows
+                try:
+                    channel.with_env(self.env(cr=cr)).sudo().last_interest_dt = date
+                except MissingError:
+                    # when the channel is created in the outer transaction it is not yet visible
+                    # by the inner transaction and there can be no concurrency issue
+                    channel.sudo().last_interest_dt = date
+
     # ------------------------------------------------------------
     # MEMBERS MANAGEMENT
     # ------------------------------------------------------------
@@ -1046,8 +1074,7 @@ class DiscussChannel(models.Model):
 
     def message_post(self, *, message_type="notification", partner_ids=None, **kwargs):
         if message_type not in ["notification", "user_notification"]:
-            # sudo: discuss.channel - write to discuss.channel is not accessible for most users
-            self.sudo().last_interest_dt = fields.Datetime.now()
+            self._update_last_interest_dt()
         if "everyone" in kwargs.pop("special_mentions", []):
             partner_ids = list(OrderedSet((partner_ids or []) + self.channel_member_ids.partner_id.ids))
         if partner_ids:
