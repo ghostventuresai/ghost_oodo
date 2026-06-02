@@ -42,6 +42,7 @@ export class MassMailingHtmlField extends HtmlField {
         super.setup();
         this.converter = useEmailHtmlConverter({
             bundles: ["mass_mailing.assets_iframe_style"],
+            isComponentDestroyed: () => status(this) === "destroyed",
         });
         this.themeService = useService("mass_mailing.themes");
         this.ui = useService("ui");
