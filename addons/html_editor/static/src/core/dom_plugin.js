@@ -601,7 +601,7 @@ export class DomPlugin extends Plugin {
         return lastLeaf(block) === node;
     }
     isBoundaryInsertionNodeMergeable(reference, node) {
-        if (!isBlock(node) || this.dependencies.split.isUnsplittable(node)) {
+        if (!isBlock(node) || isEmptyBlock(node) || this.dependencies.split.isUnsplittable(node)) {
             return false;
         }
         const referenceBlock = closestBlock(reference);
