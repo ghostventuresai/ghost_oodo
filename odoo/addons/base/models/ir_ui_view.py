@@ -3138,7 +3138,6 @@ class Base(models.AbstractModel):
         # evaluation land inside <card> rather than at the parent view root.
         if card_id := arch.get('card'):
             card_arch, _card_view = self._get_view(view_id=int(card_id), view_type='card')
-            arch.attrib.pop('card')
             arch.append(card_arch)
 
         # Apply post processing, groups and modifiers etc...
