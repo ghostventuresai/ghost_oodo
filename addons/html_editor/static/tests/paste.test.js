@@ -778,6 +778,143 @@ describe("Simple html p", () => {
 });
 
 describe("Simple html elements containing <br>", () => {
+    describe("breaking <br> elements", () => {
+        test("should split h1 with <br> into seperate h1 elements", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<h1>abc<br>def<br>ghi<br>jkl</h1>");
+                },
+                contentAfter: "<h1>abc</h1><h1>def</h1><h1>ghi</h1><h1>jkl[]</h1>",
+            });
+        });
+
+        test("should split h2 with <br> into seperate h2 elements", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<h2>abc<br>def<br>ghi<br>jkl</h2>");
+                },
+                contentAfter: "<h2>abc</h2><h2>def</h2><h2>ghi</h2><h2>jkl[]</h2>",
+            });
+        });
+
+        test("should split h3 with <br> into seperate h3 elements", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<h3>abc<br>def<br>ghi<br>jkl</h3>");
+                },
+                contentAfter: "<h3>abc</h3><h3>def</h3><h3>ghi</h3><h3>jkl[]</h3>",
+            });
+        });
+
+        test("should split h4 with <br> into seperate h4 elements", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<h4>abc<br>def<br>ghi<br>jkl</h4>");
+                },
+                contentAfter: "<h4>abc</h4><h4>def</h4><h4>ghi</h4><h4>jkl[]</h4>",
+            });
+        });
+
+        test("should split h5 with <br> into seperate h5 elements", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<h5>abc<br>def<br>ghi<br>jkl</h5>");
+                },
+                contentAfter: "<h5>abc</h5><h5>def</h5><h5>ghi</h5><h5>jkl[]</h5>",
+            });
+        });
+
+        test("should split h6 with <br> into seperate h6 elements", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<h6>abc<br>def<br>ghi<br>jkl</h6>");
+                },
+                contentAfter: "<h6>abc</h6><h6>def</h6><h6>ghi</h6><h6>jkl[]</h6>",
+            });
+        });
+
+        test("should split p with <br> into seperate p elements (1)", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<p>abc<br>def<br>ghi<br>jkl</p>");
+                },
+                contentAfter: "<p>abc</p><p>def</p><p>ghi</p><p>jkl[]</p>",
+            });
+        });
+
+        test("should split p with <br> into seperate p elements (2)", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<p>abc<br>def<br>ghi<br>jkl</p><p>mno</p>");
+                },
+                contentAfter: "<p>abc</p><p>def</p><p>ghi</p><p>jkl</p><p>mno[]</p>",
+            });
+        });
+
+        test("should split p with <br> into seperate p elements (3)", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<p>abc<br>def<br>ghi<br>jkl</p><p><br></p><p>mno</p>");
+                },
+                contentAfter: "<p>abc</p><p>def</p><p>ghi</p><p>jkl</p><p><br></p><p>mno[]</p>",
+            });
+        });
+
+        test("should split p with <br> into seperate p elements (4)", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<p>abc<br>def<br><br><br>ghi</p>");
+                },
+                contentAfter: "<p>abc</p><p>def</p><p><br></p><p><br></p><p>ghi[]</p>",
+            });
+        });
+
+        test("should split multiple elements with <br>", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(
+                        editor,
+                        "<p>abc<br>def</p><h1>ghi<br>jkl</h1><h2><br></h2><h3>mno<br>pqr</h3>"
+                    );
+                },
+                contentAfter:
+                    "<p>abc</p><p>def</p><h1>ghi</h1><h1>jkl</h1><h2><br></h2><h3>mno</h3><h3>pqr[]</h3>",
+            });
+        });
+
+        test("should split div with <br>", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<div>abc<br>def</div>");
+                },
+                contentAfter: `<div>abc</div><div>def[]</div>`,
+                config: { baseContainers: ["DIV", "P"] },
+            });
+        });
+
+        test("should split div with <br> (2)", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, "<div>abc<br>def</div>");
+                },
+                contentAfter: `<p>abc</p><p>def[]</p>`,
+            });
+        });
+    });
+
     describe("not breaking <br> elements", () => {
         test("should not split li with <br>", async () => {
             await testEditor({
@@ -2978,7 +3115,7 @@ describe("link", () => {
                     );
                 },
                 contentAfter:
-                    '<p><a href="www.odoo.com">odoo.com</a><br><a href="https://google.com">google.com[]</a></p>',
+                    '<p><a href="www.odoo.com">odoo.com</a></p><p><a href="https://google.com">google.com[]</a></p>',
             });
         });
         test("should paste html content over an empty link (collapsed) (2)", async () => {
@@ -2991,7 +3128,7 @@ describe("link", () => {
                     );
                 },
                 contentAfter:
-                    '<p><a href="www.odoo.com">odoo.com</a><br><a href="www.google.com">google.com[]</a></p>',
+                    '<p><a href="www.odoo.com">odoo.com</a></p><p><a href="www.google.com">google.com[]</a></p>',
             });
         });
 
@@ -3333,7 +3470,7 @@ describe("link", () => {
                     );
                 },
                 contentAfter:
-                    '<p><a href="www.odoo.com">odoo.com</a><br><a href="https://google.com">google.com[]</a></p>',
+                    '<p><a href="www.odoo.com">odoo.com</a></p><p><a href="https://google.com">google.com[]</a></p>',
             });
         });
         test("should paste html content over a link if all of its contents is selected (not collapsed) (2)", async () => {
@@ -3346,7 +3483,7 @@ describe("link", () => {
                     );
                 },
                 contentAfter:
-                    '<p><a href="www.odoo.com">odoo.com</a><br><a href="www.google.com">google.com[]</a></p>',
+                    '<p><a href="www.odoo.com">odoo.com</a></p><p><a href="www.google.com">google.com[]</a></p>',
             });
         });
     });
