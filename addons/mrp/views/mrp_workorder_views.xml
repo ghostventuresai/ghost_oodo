@@ -75,6 +75,7 @@
                 <field name="product_id" optional="show"/>
                 <field name="qty_remaining" optional="show" string="Quantity"/>
                 <field name="qty_ready" optional="hide" groups="base.group_no_one"/>
+                <field name="qty_produced" optional="show" string="Produced Quantity"/>
                 <field name="date_start" string="Start date" optional="hide" readonly="state in ['progress', 'done', 'cancel']" decoration-danger="decoration_dates == 'danger'" decoration-warning="decoration_dates == 'warning'"/>
                 <field name="date_finished" optional="hide" readonly="state in ['progress', 'done', 'cancel']"  decoration-danger="decoration_dates == 'danger'" decoration-warning="decoration_dates == 'warning'"/>
                 <field name="duration_expected" widget="float_time" options="{'unit': 'minutes', 'show_seconds': True}" sum="expected duration" readonly="state in ['cancel', 'done']"/>
@@ -361,13 +362,34 @@
                         <field name="state" widget="mo_view_list_dropdown" invisible="production_state == 'draft'" options="{'display': 'badge'}"/>
                     </div>
                 </div>
+                <div class="oe_button_box" name="button_box">
+                    <button class="oe_stat_button" name="action_view_backorders" type="object" icon="fa-wrench" invisible="backorder_count &lt; 2">
+                        <div class="o_field_widget o_stat_info">
+                            <span class="o_stat_value"><field name="backorder_count"/></span>
+                            <span class="o_stat_text">Backorders</span>
+                        </div>
+                    </button>
+                </div>
+
                 <group>
                     <group>
                         <field name="product_id" readonly="1"/>
-                        <field name="qty_remaining" string="Quantity" readonly="1" invisible="state == 'done'"/>
-                        <field name="qty_produced" string="Produced Quantity" groups="base.group_no_one" readonly="state == 'done' or product_tracking == 'serial'"/>
                         <field name="workcenter_id" readonly="state in ['cancel', 'done', 'progress']"/>
                         <field name="production_id" force_save="1"/>
+                        <label for="qty_produced"  class="d-touch-none"/>
+                        <div class="o_row g-0 d-flex" name="qty">
+                            <div class="o_row flex-grow-1">
+                                <field name="qty_produced" string="Produced Quantity"
+                                    class="text-start text-truncate"
+                                    readonly="state in ('cancel', 'done') or product_tracking=='serial'"
+                                    force_save="1"
+                                />
+                                <!-- pending placeholder -->
+                                /
+                            </div>
+                            <field name="qty_to_produce" class="oe_inline text-start text-truncate" readonly="1" style="width:auto!important"/>
+                            <field name="uom_id" options="{'no_open': True, 'no_create': True, 'quantity_field': 'qty_remaining'}" groups="uom.group_uom" widget="many2one_uom" readonly="state != 'draft'" class="flex-grow-0" style="width:auto!important"/>
+                        </div>
                     </group>
                     <group>
                         <field
