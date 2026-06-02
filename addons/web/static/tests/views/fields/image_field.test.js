@@ -95,6 +95,9 @@ test("ImageField is correctly rendered", async () => {
                 <field name="document" widget="image" options="{'size': [90, 90]}"/>
             </form>
         `,
+        context: {
+            include_binary_content: true,
+        },
     });
 
     expect(".o_field_widget[name='document']").toHaveClass("o_field_image", {
@@ -103,6 +106,7 @@ test("ImageField is correctly rendered", async () => {
     expect(".o_field_widget[name='document'] img").toHaveCount(1, {
         message: "the widget should contain an image",
     });
+    // XXX test without include_binary_value
     expect('div[name="document"] img').toHaveAttribute(
         "data-src",
         `data:image/png;base64,${MY_IMAGE}`,
@@ -275,6 +279,9 @@ test("ImageField is correctly replaced when given an incorrect value", async () 
                 <field name="document" widget="image" options="{'size': [90, 90]}"/>
             </form>
         `,
+        context: {
+            include_binary_content: true,
+        },
     });
 
     expect(`div[name="document"] img`).toHaveAttribute(
@@ -339,7 +346,7 @@ test("ImageField preview is updated when an image is uploaded", async () => {
 
     expect('div[name="document"] img').toHaveAttribute(
         "data-src",
-        "data:image/png;base64,coucou==",
+        "https://www.hoot.test/web/image/partner/1/document?unique=1552296600000", // XXX ignore time or set it?
         { message: "the image should have the initial src" }
     );
     // Whitebox: replace the event target before the event is handled by the field so that we can modify
@@ -537,6 +544,9 @@ test("ImageField: zoom and zoom_delay options (readonly)", async () => {
                 <field name="document" widget="image" options="{'zoom': true, 'zoom_delay': 600}" readonly="1" />
             </form>
         `,
+        context: {
+            include_binary_content: true,
+        },
     });
     // data-tooltip attribute is used by the tooltip service
     expect(".o_field_image img").toHaveAttribute(
@@ -550,7 +560,7 @@ test("ImageField: zoom and zoom_delay options (readonly)", async () => {
 });
 
 test("ImageField: zoom and zoom_delay options (edit)", async () => {
-    Partner._records[0].document = "3 kb";
+    //Partner._records[0].document = "3 kb";  XXX
     Partner._records[0].write_date = "2022-08-05 08:37:00";
 
     await mountView({
@@ -626,6 +636,9 @@ test("ImageField in subviews is loaded correctly", async () => {
                 </field>
             </form>
         `,
+        context: {
+            include_binary_content: true,
+        },
     });
 
     expect(`img[data-src="data:image/png;base64,${MY_IMAGE}"]`).toHaveCount(1);
@@ -657,6 +670,9 @@ test("ImageField in x2many list is loaded correctly", async () => {
                 </field>
             </form>
         `,
+        context: {
+            include_binary_content: true,
+        },
     });
 
     expect("tr.o_data_row").toHaveCount(1, {

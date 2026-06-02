@@ -529,7 +529,6 @@ function isValidFieldValue(record, fieldDef) {
         return true;
     }
     switch (fieldDef.type) {
-        case "binary":
         case "char":
         case "html":
         case "text": {
@@ -568,6 +567,10 @@ function isValidFieldValue(record, fieldDef) {
         case "many2one_reference": {
             return isValidId(value, fieldDef, record);
         }
+        case "binary":
+            return typeof value === "string" || (
+                typeof value === "object" && value.content !== undefined
+            );
         case "properties": {
             return isObject(value);
         }
@@ -2212,7 +2215,7 @@ export class Model extends Array {
         ({ ids: idOrIds, fields, load } = kwargs);
 
         const fieldNames = fields?.length ? fields : Object.keys(this._fields);
-        return this._read_format(idOrIds, fieldNames, load);
+        return this._read_format(idOrIds, fieldNames, load, kwargs);
     }
 
     /**
@@ -3341,7 +3344,8 @@ export class Model extends Array {
      * @param {Iterable<string>} [fnames=[]]
      * @param {string | false} [load="_classic_read"]
      */
-    _read_format(idOrIds, fnames = [], load = "_classic_read") {
+    _read_format(idOrIds, fnames = [], load = "_classic_read", kwargs) {
+        const context = kwargs?.context;
         const ids = ensureArray(idOrIds);
         const fieldNames = unique(["id", ...fnames]);
 
@@ -3414,6 +3418,21 @@ export class Model extends Array {
                     }
                 } else if (isX2MField(field)) {
                     result[field.name] = record[field.name] || [];
+                } else if (field.type === "binary" && record[field.name]) {
+                    let content;
+                    if (typeof record[field.name] === "string") {
+                        content = record[field.name];
+                        result[field.name] = {file_name: "", size: content.length};
+                    } else {
+                        content = record[field.name].content || null;
+                        result[field.name] = {
+                            file_name: record[field.name].file_name || "",
+                            size: record[field.name].size || content?.length || 0,
+                        };
+                    }
+                    if (context?.include_binary_content) {
+                        result[field.name].content = content;
+                    }
                 } else if (field.type === "properties") {
                     const container = this._getPropertyContainer(field, record);
                     if (container) {
@@ -3541,7 +3560,7 @@ export class Model extends Array {
                                 record[fieldName] = record[fieldName][0];
                             } else {
                                 record[fieldName] = getRelation(field).web_read(
-                                    [record[fieldName][0]],
+                                    [record[fieldName]][0],
                                     relatedFields,
                                     makeKwArgs({ context: spec[fieldName].context })
                                 )[0];
