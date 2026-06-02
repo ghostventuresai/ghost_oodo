@@ -44,9 +44,9 @@ export class Card extends Component {
         this.activeFields = activeFields;
         this.fields = fields;
 
-        this.rootRef = useRef("root");
+        const rootRef = useRef("root");
         this.key = signal(1);
-        useViewButtons(this.rootRef, {
+        useViewButtons(rootRef, {
             reload: () => {
                 this.key.set(this.key + 1);
             },
