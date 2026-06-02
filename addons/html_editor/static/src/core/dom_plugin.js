@@ -492,13 +492,25 @@ export class DomPlugin extends Plugin {
                         "color: lightred"
                     );
                     const isAtStartOfParent = childNodeIndex(reference) === 0;
+                    const isAtEndOfParent =
+                        childNodeIndex(reference) === nodeSize(reference.parentElement) - 1;
                     if (
                         isAtStartOfParent &&
                         !isEditionBoundary(reference.parentElement, this.editable)
                     ) {
-                        // TODO: handle if we can't go up.
                         reference = reference.parentElement;
                         console.log(`=> ref = ${printNode(reference)}`);
+                    } else if (
+                        isAtEndOfParent &&
+                        !isEditionBoundary(reference.parentElement, this.editable)
+                    ) {
+                        if (!reference.parentElement.nextSibling) {
+                            // Will have to be removed later.
+                            reference.parentElement.after(this.document.createTextNode(""));
+                            console.log("no next => create empty text node");
+                        }
+                        reference = reference.parentElement.nextSibling;
+                        console.log(`=> ref to next = ${printNode(reference)}`);
                     } else if (this.dependencies.split.isSplittable(reference.parentElement)) {
                         // Will this work or do I have to look for the
                         // nearest block?
@@ -566,21 +578,21 @@ export class DomPlugin extends Plugin {
                     );
                     for (const fakeLineBreak of fakeLineBreaks) {
                         if (!isFakeLineBreak(fakeLineBreak)) {
-                        const wasReference = reference === fakeLineBreak;
-                        fakeLineBreak.remove();
+                            const wasReference = reference === fakeLineBreak;
+                            fakeLineBreak.remove();
                             console.log(
                                 `fake linebreak removed => dom: ${printNode(this.editable)}`
                             );
-                        if (wasReference) {
-                            if (!node.nextSibling) {
-                                // Will have to be removed later.
-                                node.after(this.document.createTextNode(""));
-                            }
-                            reference = node.nextSibling;
-                            console.log(
-                                `${actionIndex++}) reference was fake linebreak made visible`
-                            );
-                            console.log(`=> ref = ${printNode(reference)}`);
+                            if (wasReference) {
+                                if (!node.nextSibling) {
+                                    // Will have to be removed later.
+                                    node.after(this.document.createTextNode(""));
+                                }
+                                reference = node.nextSibling;
+                                console.log(
+                                    `${actionIndex++}) reference was fake linebreak made visible`
+                                );
+                                console.log(`=> ref = ${printNode(reference)}`);
                             }
                         }
                     }
