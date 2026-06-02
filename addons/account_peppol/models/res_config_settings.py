@@ -149,6 +149,12 @@ class ResConfigSettings(models.TransientModel):
             self.account_peppol_edi_user._peppol_deregister_participant_to_sender()
         return True
 
+    def button_peppol_reregister(self):
+        self.ensure_one()
+        self.button_deregister_peppol_participant()
+        self.company_id._reset_peppol_configuration()
+        return self.action_open_peppol_form()
+
     # Note: Deprecated; the button is permanently invisible.
     # Disabling services can lead to complicance issues and is not necessary
     # since all existing services should just work.
