@@ -60,13 +60,7 @@ class ResConfigSettings(models.TransientModel):
     )
     sale_invoice_policy = fields.Selection(related="company_id.sale_invoice_policy", readonly=False)
     sale_automatic_invoice = fields.Boolean(
-        related="company_id.sale_automatic_invoice",
-        help="The invoice is generated automatically and available in the customer portal when the "
-        "transaction is confirmed by the payment provider.\nThe invoice is marked as paid and "
-        "the payment is registered in the payment journal defined in the configuration of the "
-        "payment provider.\nThis mode is advised if you issue the final invoice at the order "
-        "and not after the delivery.",
-        readonly=False,
+        related="company_id.sale_automatic_invoice", readonly=False
     )
 
     # Modules

@@ -428,7 +428,7 @@ class SaleOrder(models.Model):
                 or line.combo_item_id
                 or not line.product_uom_qty
                 or not line_price_unit
-                or not (line.product_id.filtered_domain(domain) or domain.is_true())
+                or not (domain.is_true() or line.product_id.filtered_domain(domain))
             ):
                 continue
             if not cheapest_line or cheapest_line_price_unit > line_price_unit:
@@ -1756,7 +1756,7 @@ class SaleOrder(models.Model):
         super()._validate_order()
         if self.amount_total or not self.reward_amount:
             return
-        if self.env.company.sale_automatic_invoice:
+        if self.company_id.sale_automatic_invoice:
             # create an invoice for order with zero total amount and automatic invoice enabled
             self._force_lines_to_invoice_policy_order()
             invoice = self._create_invoices(final=True)

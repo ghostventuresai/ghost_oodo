@@ -45,9 +45,11 @@ registry.category("web_tour.tours").add('sale_product_configurator_edition_tour'
             trigger: 'div[name="o_sale_product_configurator_name"]:contains("Customizable Desk (TEST) (Custom, Black)")',
         },
         ...configuratorTourUtils.saveConfigurator(),
+        ...tourUtils.clickSomewhereElse(),
         tourUtils.editConfiguration("Customizable Desk (TEST) (Custom, Black)"),
         configuratorTourUtils.setCustomAttribute("Customizable Desk", "Legs", "another nice custom value"),
         ...configuratorTourUtils.saveConfigurator(),
+        ...tourUtils.clickSomewhereElse(),
         tourUtils.editConfiguration("Customizable Desk (TEST) (Custom, Black)"),
         {
             trigger: 'table.o_sale_product_configurator_table tr:has(td>div[name="o_sale_product_configurator_name"] span:contains("Customizable Desk")) td>div[name="ptal"]:has(div>label:contains("Legs")) label:has(span:contains("Steel")) ~ input',

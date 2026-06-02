@@ -99,7 +99,7 @@ class PaymentTransaction(models.Model):
                 confirmed_orders = done_tx._check_amount_and_confirm_order()
                 (done_tx.sale_order_ids - confirmed_orders)._send_payment_succeeded_for_order_mail()
 
-            auto_invoice = self.env.company.sale_automatic_invoice
+            auto_invoice = done_tx.company_id.sale_automatic_invoice
             if auto_invoice:
                 # Invoice the sales orders of confirmed transactions instead of only confirmed
                 # orders to create the invoice even if only a partial payment was made.
