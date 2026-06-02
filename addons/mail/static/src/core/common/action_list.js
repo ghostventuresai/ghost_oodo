@@ -1,6 +1,6 @@
 import { CallDropdown } from "@mail/discuss/call/common/call_dropdown";
 import { attClassObjectToString } from "@mail/utils/common/format";
-import { Component, onWillUnmount } from "@odoo/owl";
+import { Component, onWillUnmount, Resource } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 
@@ -12,6 +12,7 @@ const actionListProps = [
     "fw?",
     "hasBtnBg?",
     "odooControlPanelSwitchStyle?",
+    "buttonElements?",
 ];
 
 class Action extends Component {
@@ -85,6 +86,7 @@ class Action extends Component {
 export class ActionList extends Component {
     static components = { Action };
     static props = ["actions", "groupClass?", ...actionListProps];
+    static defaultProps = { buttonElements: new Resource({ name: "button-elements" }) };
     static template = "mail.ActionList";
 
     getActionProps(action, group, { index, isFirstInGroup, isLastInGroup } = {}) {

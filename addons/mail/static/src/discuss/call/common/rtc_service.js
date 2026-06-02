@@ -105,6 +105,7 @@ export const CROSS_TAB_CLIENT_MESSAGE = {
     UPDATE_VOLUME: "UPDATE_VOLUME", // sent by a tab to signal a volume change
 };
 const PING_INTERVAL = 30_000;
+const MICROPHONE_SILENCE_WARNING_DELAY = 500;
 const UNAVAILABLE_AS_REMOTE = _t("This action can only be done in the call tab.");
 const CALL_FULLSCREEN_ID = Symbol("CALL_FULLSCREEN");
 
@@ -296,6 +297,7 @@ export class Rtc extends Record {
     /** @type {MediaStream} */
     sourceScreenStream;
     hasPendingRequest = false;
+    isMicrophoneSilent = false;
     /**
      * callback to properly end the audio monitoring.
      * If set it indicates that we are currently monitoring the local
@@ -304,6 +306,14 @@ export class Rtc extends Record {
      * @type {import("@mail/utils/common/media_monitoring").MonitorAudioReturnType}
      */
     disconnectAudioMonitor;
+    /**
+     * callback to properly end the microphone silence monitoring.
+     *
+     * @type {import("@mail/utils/common/media_monitoring").MonitorAudioReturnType}
+     */
+    disconnectMicrophoneSilenceMonitor;
+    /** @type {ReturnType<setTimeout>} */
+    setMicrophoneSilentTimeout;
     /** @type {ReturnType<setTimeout>} */
     pttReleaseTimeout;
     /**
@@ -422,6 +432,10 @@ export class Rtc extends Record {
      */
     get isHost() {
         return Boolean(this.localSession);
+    }
+
+    get showMicrophoneSilentWarning() {
+        return !this.selfSession?.isMute && this.isMicrophoneSilent;
     }
 
     /** @type {CallAction[]} */
@@ -1753,6 +1767,8 @@ export class Rtc extends Record {
         this.closeCallPermissionDialog?.();
         this.updateAndBroadcastDebounce?.cancel();
         this.disconnectAudioMonitor?.();
+        this.disconnectMicrophoneSilenceMonitor?.();
+        this.resetMicrophoneSilenceDetection();
         this.micAudioTrack?.stop();
         this.screenAudioTrack?.stop();
         this.audioTrack?.stop();
@@ -1773,7 +1789,9 @@ export class Rtc extends Record {
             cameraTrack: undefined,
             connectionType: undefined,
             disconnectAudioMonitor: undefined,
+            disconnectMicrophoneSilenceMonitor: undefined,
             fallbackMode: false,
+            isMicrophoneSilent: false,
             isSendingCamera: false,
             isSendingScreen: false,
             localChannel: undefined,
@@ -2158,6 +2176,8 @@ export class Rtc extends Record {
     }
 
     async resetMicAudioTrack({ force = false }) {
+        this.disconnectMicrophoneSilenceMonitor?.();
+        this.resetMicrophoneSilenceDetection();
         this.micAudioTrack?.stop();
         this.micAudioTrack = undefined;
         this.audioTrack?.stop();
@@ -2196,6 +2216,7 @@ export class Rtc extends Record {
             micAudioTrack.enabled = !this.localSession.isMute && this.localSession.isTalking;
             this.micAudioTrack = micAudioTrack;
             this.linkVoiceActivationDebounce();
+            this.linkMicrophoneSilenceDetection();
             this.updateAudioTrack();
         }
     }
@@ -2233,6 +2254,40 @@ export class Rtc extends Record {
             this.localSession.isTalking = true;
         }
         await this.refreshMicAudioStatus();
+    }
+
+    async linkMicrophoneSilenceDetection() {
+        this.disconnectMicrophoneSilenceMonitor?.();
+        this.disconnectMicrophoneSilenceMonitor = undefined;
+        this.resetMicrophoneSilenceDetection();
+        if (!this.localSession || !this.localChannel || !this.micAudioTrack) {
+            return;
+        }
+        try {
+            this.disconnectMicrophoneSilenceMonitor = await monitorAudio(this.micAudioTrack, {
+                onTic: (volume) => {
+                    if (volume > 0) {
+                        this.resetMicrophoneSilenceDetection();
+                        return;
+                    }
+                    if (this.isMicrophoneSilent || this.setMicrophoneSilentTimeout) {
+                        return;
+                    }
+                    this.setMicrophoneSilentTimeout = browser.setTimeout(() => {
+                        this.setMicrophoneSilentTimeout = undefined;
+                        this.isMicrophoneSilent = true;
+                    }, MICROPHONE_SILENCE_WARNING_DELAY);
+                },
+            });
+        } catch {
+            this.resetMicrophoneSilenceDetection();
+        }
+    }
+
+    resetMicrophoneSilenceDetection() {
+        browser.clearTimeout(this.setMicrophoneSilentTimeout);
+        this.setMicrophoneSilentTimeout = undefined;
+        this.isMicrophoneSilent = false;
     }
 
     notifyServerDisconnect() {
