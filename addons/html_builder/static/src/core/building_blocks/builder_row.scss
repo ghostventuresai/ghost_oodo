@@ -46,6 +46,12 @@
         cursor: not-allowed;
     }
 
+    &[data-greyed-out] {
+        .hb-row-label {
+            opacity: 0.5;
+        }
+    }
+
     .hb-container-subtitle {
         padding: $o-hb-row-spacing 0 $o-hb-row-spacing $o-hb-row-padding-left;
     }

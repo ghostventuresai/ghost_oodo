@@ -91,6 +91,10 @@ export class TourInteractive {
         }
 
         this.currentAction = this.actions.at(this.currentActionIndex);
+        // this is here to just supress an unrealted error
+        if (!this.currentAction) {
+            return;
+        }
 
         if (!this.currentAction.step.active || this.currentAction.event === "warn") {
             if (this.currentAction.event === "warn") {

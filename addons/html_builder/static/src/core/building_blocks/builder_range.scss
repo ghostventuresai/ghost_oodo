@@ -148,4 +148,8 @@
     output {
         font-size: $o-we-font-size-xs;
     }
+
+    &[data-greyed-out] {
+        opacity: 0.4;
+    }
 }

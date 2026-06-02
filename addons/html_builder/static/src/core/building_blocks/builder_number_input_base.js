@@ -10,6 +10,7 @@ export class BuilderNumberInputBase extends BuilderInputBase {
         min: { type: Number, optional: true },
         max: { type: Number, optional: true },
         step: { type: Number, optional: true },
+        greyedOut: { type: Boolean, optional: true },
     };
     static defaultProps = {
         composable: false,

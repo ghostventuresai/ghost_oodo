@@ -22,4 +22,8 @@
         color: var(--o-hb-field-color, #{$o-we-sidebar-content-field-color});
         font-size: $o-we-font-size-xs;
     }
+
+    &[data-greyed-out] input {
+        opacity: 0.5;
+    }
 }

@@ -39,6 +39,7 @@ export class BuilderRange extends Component {
                 ratioStep: { type: Number, optional: true },
             },
         },
+        greyedOut: { type: Boolean, optional: true },
     };
     static defaultProps = {
         ...BuilderComponent.defaultProps,
