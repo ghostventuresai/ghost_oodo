@@ -4,27 +4,29 @@ from odoo import api, fields, models
 class AccountMove(models.Model):
     _inherit = "account.move"
 
+    is_withhold_entry = fields.Boolean(
+        string="Is Withhold Entry",
+        help="Technical field used to identify the journal entries created for withhold taxes.",
+        compute="_compute_is_withhold_entry",
+    )
     withholding_to_be_amount = fields.Monetary(
         string="Withhold To Be",
         compute="_compute_withholding_amounts",
         store=True,
         currency_field="currency_id",
     )
-
     withholding_deducted_amount = fields.Monetary(
         string="Withhold Deducted",
         compute="_compute_withholding_amounts",
         store=True,
         currency_field="currency_id",
     )
-
     withholding_residual_amount = fields.Monetary(
         string="Withhold Due",
         compute="_compute_withholding_amounts",
         store=True,
         currency_field="currency_id",
     )
-
     withholding_net_residual_amount = fields.Monetary(
         string="Net Due Amount",
         compute="_compute_withholding_net_residual_amount",
@@ -32,13 +34,22 @@ class AccountMove(models.Model):
         currency_field="currency_id",
     )
 
+    @api.depends('origin_payment_id.payment_category')
+    def _compute_is_withhold_entry(self):
+        for move in self:
+            move.is_withhold_entry = bool(
+                move.move_type == 'entry'
+                and move.origin_payment_id
+                and move.origin_payment_id.payment_category == 'withhold'
+            )
+
     @api.depends(
         "invoice_line_ids.tax_ids",
         "invoice_line_ids.price_unit",
         "invoice_line_ids.quantity",
         "invoice_line_ids.discount",
-        "amount_total",
-        "payment_state",
+        "line_ids.matched_debit_ids",
+        "line_ids.matched_credit_ids",
     )
     def _compute_withholding_amounts(self):
         AccountTax = self.env["account.tax"]
@@ -86,26 +97,37 @@ class AccountMove(models.Model):
                                 tax_data.get("tax_amount_currency", 0.0)
                             )
 
-                # ======================================
-                # Already deducted through payments
-                # ======================================
-
-                payments = move.matched_payment_ids.filtered(
-                    lambda p: p.state != 'draft'
+                payable_lines = move.line_ids.filtered(
+                    lambda l: l.account_type == "liability_payable"
                 )
-                if payments and hasattr(
-                    self.env["account.payment"],
-                    "withholding_line_ids",
-                ):
-                    withholding_deducted = sum(
-                        payments.mapped("withholding_line_ids.amount")
+                for payable_line in payable_lines:
+                    partials = (
+                        payable_line.matched_debit_ids
+                        | payable_line.matched_credit_ids
                     )
+
+                    for partial in partials:
+                        counterpart_line = (
+                            partial.credit_move_id
+                            if partial.debit_move_id == payable_line
+                            else partial.debit_move_id
+                        )
+                        counterpart_move = counterpart_line.move_id
+
+                        # payment move contains withholding journal items
+                        wth_lines = counterpart_move.line_ids.filtered(
+                            lambda l: l.is_withhold_line
+                        )
+
+                        if wth_lines:
+                            withholding_deducted += abs(
+                                sum(wth_lines.mapped("balance"))
+                            )
 
             move.withholding_to_be_amount = withholding_to_be
             move.withholding_deducted_amount = withholding_deducted
-            move.withholding_residual_amount = (
-                withholding_to_be - withholding_deducted
-            )
+
+            move.withholding_residual_amount = move.withholding_to_be_amount - move.withholding_deducted_amount
 
     @api.depends("amount_residual", "withholding_residual_amount")
     def _compute_withholding_net_residual_amount(self):
@@ -114,3 +136,21 @@ class AccountMove(models.Model):
                 move.withholding_net_residual_amount = move.amount_residual - move.withholding_residual_amount
             else:
                 move.withholding_net_residual_amount = 0.0
+
+    def _compute_payments_widget_reconciled_info(self):
+        super()._compute_payments_widget_reconciled_info()
+        for move in self:
+            if move.invoice_payments_widget:
+                payments_widget = move.invoice_payments_widget
+                if move.state == 'posted' and move.is_invoice(include_receipts=True):
+                    reconciled_partials = move._get_all_reconciled_invoice_partials()
+                    for i, reconciled_partial in enumerate(reconciled_partials):
+                        if reconciled_partial['aml'].move_id.is_withhold_entry:
+                            payments_widget['content'][i].update({
+                                'is_withhold': True,
+                            })
+                        else:
+                            payments_widget['content'][i].update({
+                                'is_withhold': False,
+                            })
+                move.invoice_payments_widget = payments_widget

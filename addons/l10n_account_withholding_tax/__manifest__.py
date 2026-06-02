@@ -6,7 +6,7 @@
     'depends': ['account'],
     'data': [
         'security/ir.model.access.csv',
-
+        'views/account_move_views.xml',
         'views/account_payment_views.xml',
         'views/account_tax_views.xml',
         'views/report_payment_receipt_templates.xml',
