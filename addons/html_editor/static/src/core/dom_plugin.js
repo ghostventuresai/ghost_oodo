@@ -552,15 +552,7 @@ export class DomPlugin extends Plugin {
                     )}`,
                     "color: lightgreen"
                 );
-                if (
-                    numberToInsert === 1 &&
-                    isBlock(node) &&
-                    isEmptyBlock(reference) &&
-                    !reference.contains(node)
-                ) {
-                    // We replace the block with the new one.
-                    reference.remove();
-                } else if (wasRefFakeLineBreak && !isEmptyBlock(closestBlock(reference))) {
+                if (wasRefFakeLineBreak && !isEmptyBlock(closestBlock(reference))) {
                     reference.remove();
                     if (!node.nextSibling) {
                         // Will have to be removed later.
@@ -582,6 +574,12 @@ export class DomPlugin extends Plugin {
         }
         // TODO: properly remove any created empty element by reference.
         if (
+            isShrunkBlock(reference) ||
+            (isEmptyBlock(reference) && !insertedContent.some((n) => reference.contains(n)))
+        ) {
+            // We replace the block with the new one.
+            reference.remove();
+        } else if (
             reference.nodeType === Node.ELEMENT_NODE &&
             !isSelfClosingElement(reference) &&
             !reference.childElementCount &&
@@ -605,7 +603,7 @@ export class DomPlugin extends Plugin {
             return false;
         }
         const referenceBlock = closestBlock(reference);
-        if (isEditionBoundary(referenceBlock, this.editable)) {
+        if (isEmptyBlock(referenceBlock) || isEditionBoundary(referenceBlock, this.editable)) {
             return false;
         }
         if (
