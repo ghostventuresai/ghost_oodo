@@ -76,7 +76,6 @@ export class FormatPlugin extends Plugin {
         "insertAndSelectZws",
         "mergeAdjacentInlines",
         "requestFormat",
-        "removeFormats",
     ];
     /** @type {import("plugins").EditorResources} */
     resources = {
@@ -274,22 +273,6 @@ export class FormatPlugin extends Plugin {
         return this.formatSpecs.find((spec) => spec.id === formatName);
     }
 
-    /**
-     * @param {object[]} specs
-     * @param {Node[]} targetedNodes
-     */
-    removeFormats(specs, targetedNodes) {
-        const editableTargetedNodes = targetedNodes.filter(
-            this.dependencies.selection.isNodeEditable
-        );
-        for (const spec of specs) {
-            if (!spec.removeStyle || !this.hasFormat(spec.id, editableTargetedNodes)) {
-                continue;
-            }
-            this.formatSelection(spec.id, { applyStyle: false, shouldAddStep: false });
-        }
-    }
-
     checkEmptyElementAndFormat() {
         const selection = this.dependencies.selection.getEditableSelection();
         const anchorNode = selection.anchorNode;
@@ -331,8 +314,15 @@ export class FormatPlugin extends Plugin {
     }
 
     removeAllFormats() {
-        const targetedNodes = this.dependencies.selection.getTargetedNodes();
-        this.removeFormats(this.formatSpecs, targetedNodes);
+        const editableTargetedNodes = this.dependencies.selection
+            .getTargetedNodes()
+            .filter(this.dependencies.selection.isNodeEditable);
+        for (const spec of this.formatSpecs) {
+            if (!spec.removeStyle || !this.hasFormat(spec.id, editableTargetedNodes)) {
+                continue;
+            }
+            this.formatSelection(spec.id, { applyStyle: false, shouldAddStep: false });
+        }
         this.trigger("on_all_formats_removed_handlers");
         this.dependencies.history.commit();
     }
