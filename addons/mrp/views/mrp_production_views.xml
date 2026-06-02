@@ -311,6 +311,16 @@
                                 <span class="o_stat_text">Product Moves</span>
                             </div>
                         </button>
+                        <button name="action_mrp_detailed_operations"
+                            class="oe_stat_button"
+                            icon="fa-bars"
+                            type="object"
+                            groups="stock.group_tracking_lot"
+                            help="List view of detailed operations">
+                            <div class="o_form_field o_stat_info">
+                                <span class="o_stat_text">Pack</span>
+                            </div>
+                        </button>
                         <button name="%(action_report_mo_overview)d" type="action" class="oe_stat_button" icon="fa-bars">
                             <div class="o_stat_info">
                                 <span class="o_stat_text">Overview</span>
