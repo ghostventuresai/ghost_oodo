@@ -48,6 +48,27 @@ test("many2many_avatar_user in kanban view", async () => {
     await contains(".o_popover > .o_field_tags > :nth-child(4 of .o_tag)", { text: "Mario" });
 });
 
+test("many2many_avatar_user adds a tooltip for formatted status text", async () => {
+    const pyEnv = await startServer();
+    const userId = pyEnv["res.users"].create({
+        partner_id: pyEnv["res.partner"].create({ name: "Marc Demo" }),
+    });
+    const avatarUserId = pyEnv["m2x.avatar.user"].create({ user_ids: [] });
+    onRpc("web_name_search", () => [
+        {
+            id: userId,
+            display_name: "Marc Demo",
+            __formatted_display_name: "Marc Demo \t ✈ --Back on Apr 9, 2026--",
+        },
+    ]);
+    await start();
+    await openFormView("m2x.avatar.user", avatarUserId, {
+        arch: "<form><field name='user_ids' widget='many2many_avatar_user'/></form>",
+    });
+    await click(".o_field_many2many_avatar_user .o-autocomplete--input");
+    await contains(".o_field_many2many_avatar_user .dropdown-item[title='Back on Apr 9, 2026']");
+});
+
 test('many2one_avatar_user widget edited by the smart action "Assign to..."', async () => {
     const pyEnv = await startServer();
     const [userId_1] = pyEnv["res.users"].create([
@@ -73,6 +94,27 @@ test('many2one_avatar_user widget edited by the smart action "Assign to..."', as
     await contains(":nth-child(6 of .o_command)", { text: "Yoshi" });
     await click(".o_command", { text: "Luigi" });
     await contains(".o_field_many2one_avatar_user input", { value: "Luigi" });
+});
+
+test("many2one_avatar_user adds a tooltip for formatted status text", async () => {
+    const pyEnv = await startServer();
+    const userId = pyEnv["res.users"].create({
+        partner_id: pyEnv["res.partner"].create({ name: "Marc Demo" }),
+    });
+    const avatarUserId = pyEnv["m2x.avatar.user"].create({ user_id: userId });
+    onRpc("web_name_search", () => [
+        {
+            id: userId,
+            display_name: "Marc Demo",
+            __formatted_display_name: "Marc Demo \t ✈ --Back on Apr 9, 2026--",
+        },
+    ]);
+    await start();
+    await openFormView("m2x.avatar.user", avatarUserId, {
+        arch: "<form><field name='user_id' widget='many2one_avatar_user'/></form>",
+    });
+    await click(".o_field_many2one_avatar_user input");
+    await contains(".o_field_many2one_avatar_user .dropdown-item[title='Back on Apr 9, 2026']");
 });
 
 test('many2many_avatar_user widget edited by the smart action "Assign to..."', async () => {

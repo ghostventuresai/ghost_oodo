@@ -1,5 +1,5 @@
 import { describe, expect, test } from "@odoo/hoot";
-import { press, queryAllTexts, queryOne } from "@odoo/hoot-dom";
+import { click, press, queryAllTexts, queryOne } from "@odoo/hoot-dom";
 import { animationFrame, runAllTimers } from "@odoo/hoot-mock";
 import { getOrigin } from "@web/core/utils/urls";
 
@@ -80,6 +80,31 @@ test("widget many2many_tags_avatar img src", async () => {
     expect(".o_field_many2many_tags_avatar.o_field_widget .o_avatar img").toHaveCount(2);
     expect(
         `.o_field_many2many_tags_avatar.o_field_widget .o_avatar:nth-child(1) img[data-src='${getOrigin()}/web/image/partner/2/avatar_128']`
+    ).toHaveCount(1);
+});
+
+test("widget many2many_tags_avatar adds a tooltip for formatted status text", async () => {
+    onRpc("web_name_search", ({ parent }) => {
+        const result = parent();
+        result[0].display_name = "Marc Demo";
+        result[0].__formatted_display_name = "Marc Demo \t ✈ --Back on Apr 9, 2026--";
+        return result;
+    });
+    await mountView({
+        type: "form",
+        resModel: "turtle",
+        arch: `
+            <form>
+                <sheet>
+                    <field name="partner_ids" widget="many2many_tags_avatar"/>
+                </sheet>
+            </form>`,
+        resId: 1,
+    });
+    await click("[name='partner_ids'] .o_input_dropdown input");
+    await runAllTimers();
+    expect(
+        ".o-autocomplete--dropdown-item .dropdown-item[title='Back on Apr 9, 2026']"
     ).toHaveCount(1);
 });
 

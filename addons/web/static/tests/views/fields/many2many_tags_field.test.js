@@ -219,6 +219,25 @@ test("Many2ManyTagsField with and without color on mobile", async () => {
 });
 
 test.tags("desktop");
+test("Many2ManyTagsField adds a tooltip for formatted status text", async () => {
+    onRpc("web_name_search", ({ parent }) => {
+        const result = parent();
+        result[0].display_name = "Marc Demo";
+        result[0].__formatted_display_name = "Marc Demo \t ✈ --Back on Apr 9, 2026--";
+        return result;
+    });
+    await mountView({
+        type: "form",
+        resModel: "partner",
+        arch: `<form><field name="timmy" widget="many2many_tags"/></form>`,
+    });
+    await clickFieldDropdown("timmy");
+    expect(
+        ".o-autocomplete--dropdown-item .dropdown-item[title='Back on Apr 9, 2026']"
+    ).toHaveCount(1);
+});
+
+test.tags("desktop");
 test("Many2ManyTagsField with color: rendering and edition on desktop", async () => {
     expect.assertions(26);
 

@@ -63,6 +63,7 @@
                                         t-att-role="!option.unselectable and 'option'"
                                         t-att-href="!option.unselectable and '#'"
                                         t-att-class="{ 'ui-state-active': isActiveSourceOption([source_index, option_index]) }"
+                                        t-att-title="option.title"
                                         t-att-aria-selected="isActiveSourceOption([source_index, option_index]) ? 'true' : 'false'"
                                     >
                                         <t t-slot="{{ source.optionSlot }}" option="Object.getPrototypeOf(option)">
