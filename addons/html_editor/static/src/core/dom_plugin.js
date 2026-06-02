@@ -565,9 +565,12 @@ export class DomPlugin extends Plugin {
                         "color: lightgreen"
                     );
                     for (const fakeLineBreak of fakeLineBreaks) {
+                        if (!isFakeLineBreak(fakeLineBreak)) {
                         const wasReference = reference === fakeLineBreak;
                         fakeLineBreak.remove();
-                        console.log(`fake linebreak removed => dom: ${printNode(this.editable)}`);
+                            console.log(
+                                `fake linebreak removed => dom: ${printNode(this.editable)}`
+                            );
                         if (wasReference) {
                             if (!node.nextSibling) {
                                 // Will have to be removed later.
@@ -578,6 +581,7 @@ export class DomPlugin extends Plugin {
                                 `${actionIndex++}) reference was fake linebreak made visible`
                             );
                             console.log(`=> ref = ${printNode(reference)}`);
+                            }
                         }
                     }
                     insertedContent.push(node);
