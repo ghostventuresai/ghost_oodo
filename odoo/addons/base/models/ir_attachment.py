@@ -446,8 +446,13 @@ class IrAttachment(models.Model):
         """
         # compute index_content only for text type
         if file_type and file_type.startswith('text/'):
-            words = re.findall(rb"[\x20-\x7E]{4,}", bin_data)
-            return b"\n".join(words).decode('ascii')
+            pattern = re.compile(rb"[\x20-\x7E]{4,}")
+            with bin_data.open() as file:
+                return "\n".join(
+                    match.group().decode("ascii")
+                    for line in file
+                    for match in pattern.finditer(line)
+                )
         return None
 
     @api.model
@@ -975,6 +980,7 @@ class IrAttachment(models.Model):
             #  know how to do that... :(
             os.chmod(dst_path, 0o444)  # r--r--r--
 
+        attach.index_content = attach._index(attach.raw, attach.mimetype, attach.checksum)
         return attach
 
     def _to_http_stream(self):
