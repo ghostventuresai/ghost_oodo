@@ -561,6 +561,14 @@ export class MockServer {
         this._onRoute(["/web/image/<string:model>/<int:id>/<string:field>"], this.loadImage);
         this._onRoute(["/web/webclient/load_menus"], this.loadMenus);
         this._onRoute(["/web/webclient/translations"], this.loadTranslations);
+        this._onRoute(
+            ["/web/translations/get_translation_for_field"],
+            this.getTranslationsForField
+        );
+        this._onRoute(
+            ["/web/translations/save_translation_for_field"],
+            this.saveTranslationForField
+        );
 
         // Register ambiant parameters
         await this.configure(getCurrentParams());
@@ -1221,6 +1229,55 @@ export class MockServer {
             }
         }
         return null;
+    }
+
+    async getTranslationsForField(request) {
+        const { params } = await request.json();
+        const { res_model, res_id, field_name } = params;
+        const Model = this.env[res_model];
+        const field = Model._fields[field_name];
+        if (!field.translate) {
+            throw new MockServerError(`field "${field_name}" on "${res_model}" not translatable`);
+        }
+        const _terms = {
+            ...Model._translations[`${res_id},${field_name}`],
+            en_US: Model.browse(res_id)[0][field_name],
+        };
+        const languages = Object.fromEntries(
+            this.env["res.lang"].search_read([]).map((l) => [l.code, l])
+        );
+        // API of py: model.get_field_translations
+        const terms = Object.keys(languages).map((lang) => ({
+            lang,
+            source: _terms["en_US"],
+            value: _terms[lang] || _terms["en_US"],
+        }));
+        const fieldToMode = {
+            char: "text",
+        };
+        return {
+            terms,
+            translation_mode: fieldToMode[field.type] ?? field.type,
+            languages,
+        };
+    }
+
+    async saveTranslationForField(request) {
+        const { params } = await request.json();
+        const { res_model, res_id, field_name, changes } = params;
+        const Model = this.env[res_model];
+        Model._translations[`${res_id},${field_name}`] ??= {};
+        const translations = Model._translations[`${res_id},${field_name}`];
+        for (const [lang, value] of Object.entries(changes)) {
+            if (value === null) {
+                delete translations[lang];
+            } else {
+                translations[lang] = value;
+            }
+        }
+        if ("en_US" in changes) {
+            Model.browse(res_id)[0][field_name] = changes["en_US"];
+        }
     }
 
     /**

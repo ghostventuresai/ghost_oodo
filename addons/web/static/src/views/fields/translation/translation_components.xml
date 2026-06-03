@@ -39,7 +39,7 @@
                     <button class="btn btn-light py-0" ><i class="oi oi-ellipsis-v" /></button>
                 </Dropdown>
             </div>
-            <div class="g-col-8">
+            <div class="g-col-8 translation">
                 <t t-call="web.translate.TranslateText.input" lang="this.model.userLang" />
             </div>
             <t t-foreach="Object.values(this.model.languages())" t-as="lang" t-key="lang.code" t-if="lang.code !== this.model.userLang">
@@ -53,7 +53,7 @@
                         <button class="btn btn-light py-0" ><i class="oi oi-ellipsis-v" /></button>
                     </Dropdown>
                 </div>
-                <div class="g-col-8">
+                <div class="g-col-8 translation">
                     <t t-call="web.translate.TranslateText.input" lang="lang.code" direction="lang.direction"/>
                 </div>
             </t>

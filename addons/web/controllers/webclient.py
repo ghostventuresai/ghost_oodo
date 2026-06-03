@@ -187,4 +187,3 @@ class Translations(http.Controller):
                 if "en_US" in changes and changes["en_US"] is None:
                     changes["en_US"] = next(v for v in changes.values() if v is not None)
                 record._update_field_translations(field_name, changes)
-        return self._get_translation_for_field(res_model=res_model, field_name=field_name, res_id=res_id, target_lang=target_lang)

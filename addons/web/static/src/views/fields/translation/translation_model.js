@@ -51,6 +51,13 @@ export class TranslateModel extends Plugin {
         )
     );
 
+    fallbackLang = computed(() => {
+        if ("en_US" in this.languages) {
+            return "en_US";
+        }
+        return Object.keys(this.valuesSet())[0];
+    });
+
     setup() {
         this.get_translation_key.use((attributes) => attributes["data-oe-translation-source-sha"]);
 
@@ -147,7 +154,9 @@ export class TranslateModel extends Plugin {
             changes = this._getChanges();
         }
         const data = await this._save({ changes, ...params });
-        this._selfUpdate(data);
+        if (data) {
+            this._selfUpdate(data);
+        }
         for (const fn of this.on_saved.items()) {
             fn();
         }
@@ -178,10 +187,13 @@ export class TranslateModel extends Plugin {
         if (change?.description && change.description !== lang) {
             return this.getValue(change.description);
         }
-        return change && !change.description ? change : this.valuesSet()[lang];
+        return change && !change.description
+            ? change
+            : this.valuesSet()[lang] || this.getValue(this.fallbackLang());
     }
 
     setValue(lang, value) {
+        value = value || Symbol.for("en_US");
         this._changes()[lang] = value;
     }
 
