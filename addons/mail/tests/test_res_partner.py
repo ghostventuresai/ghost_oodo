@@ -498,7 +498,7 @@ class TestPartner(MailCommon):
     def test_log_portal_group(self):
         Users = self.env['res.users']
         subtype_note = self.env.ref('mail.mt_note')
-        group_portal, group_user = self.env.ref('base.group_portal'), self.env.ref('base.group_user')
+        group_portal = self.env.ref('base.group_portal')
 
         # check at update
         new_user = Users.create({
@@ -506,13 +506,14 @@ class TestPartner(MailCommon):
             'login': 'michmich',
             'name': 'Micheline Employee',
         })
-        self.assertEqual(len(new_user.message_ids), 1, 'Should contain Contact created log message')
-        new_msg = new_user.message_ids
-        self.assertNotIn('Portal Access Granted', new_msg.body)
-        self.assertIn('Contact created', new_msg.body)
-
-        new_user.write({'group_ids': [(4, group_portal.id), (3, group_user.id)]})
+        self.assertEqual(len(new_user.message_ids), 1, 'Should contain User created log message')
         new_msg = new_user.message_ids[0]
+        self.assertNotIn('Portal Access Granted', new_msg.body)
+        self.assertIn('User created', new_msg.body)
+
+        new_user.write({'group_ids': [(6, 0, [group_portal.id])]})
+        # Explicitly target the partner's chatter
+        new_msg = new_user.partner_id.message_ids[0]
         self.assertIn('Portal Access Granted', new_msg.body)
         self.assertEqual(new_msg.subtype_id, subtype_note)
 
@@ -523,8 +524,10 @@ class TestPartner(MailCommon):
             'login': 'michmich.2',
             'name': 'Micheline Portal',
         })
-        self.assertEqual(len(new_user.message_ids), 2, 'Should contain Contact created + Portal access log messages')
-        new_msg = new_user.message_ids[0]
+        self.assertEqual(len(new_user.message_ids), 1, 'Should contain User created log message')
+        # Partner chatter now gets 2 messages ("Contact created" AND "Portal Access Granted")
+        self.assertEqual(len(new_user.partner_id.message_ids), 2, 'Should contain Contact created + Portal access log messages')
+        new_msg = new_user.partner_id.message_ids[0]
         self.assertIn('Portal Access Granted', new_msg.body)
         self.assertEqual(new_msg.subtype_id, subtype_note)
 

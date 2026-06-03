@@ -42,5 +42,7 @@ class ResUsers(models.Model):
             silent=True,
             subtype_xmlid="mail.mt_comment",
         )
-        self.sudo().odoobot_state = 'onboarding_emoji'
+        # Disable tracking to prevent mail.thread from scanning fields
+        # during web client bootstrap, avoiding missing column errors in tests.
+        self.with_context(tracking_disable=True).sudo().odoobot_state = 'onboarding_emoji'
         return channel
