@@ -9,7 +9,7 @@ from odoo.addons.delivery.tests.cash_on_delivery_common import CashOnDeliveryCom
 @tagged("post_install", "-at_install")
 class TestCODPaymentTransaction(CashOnDeliveryCommon):
     def setUp(self):
-        # prevents the call to _post_process() in payment_custom
+        # enable_post_process_patcher=True prevents the call to _post_process() in payment_custom
         self.enable_post_process_patcher = False
         super().setUp()
 
