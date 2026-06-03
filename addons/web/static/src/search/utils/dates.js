@@ -330,6 +330,10 @@ export function sortPeriodOptions(options) {
     });
 }
 
+export function getNextPeriod() {
+    return;
+}
+
 /**
  * Checks if a year id is among the given array of period option ids.
  */
