@@ -12,6 +12,11 @@ const special_cards_selector = `.s_card.s_timeline_card, div:is(${CARD_PARENT_HA
 const so_snippet_addition_drop_in =
     ":not(p).oe_structure:not(.oe_structure_solo), :not(.o_mega_menu):not(p)[data-oe-type=html], :not(p).oe_structure.oe_structure_solo:not(:has(> section:not(.s_snippet_group), > div:not(.o_hook_drop_zone)))";
 
+// The following anchor points are excluded because the form option plugin
+// enforces its own rules about which snippets can be dropped in a website form
+const website_form_excluded_drop_near =
+    ".s_website_form_inner_content, .s_website_form_inner_content > p, .s_website_form_rows, .s_website_form_submit";
+
 // TODO need to split by addons
 
 export class DropZoneSelectorPlugin extends Plugin {
@@ -45,7 +50,10 @@ export class DropZoneSelectorPlugin extends Plugin {
                         .getResource("so_content_addition_selectors")
                         .join(", ")}, .s_card:not(${special_cards_selector})`;
                 },
-                excludeNearParent: so_snippet_addition_drop_in,
+                excludeNearParent: [
+                    so_snippet_addition_drop_in,
+                    website_form_excluded_drop_near,
+                ].join(", "),
                 excludeAncestor: ".s_image_gallery",
             },
             {

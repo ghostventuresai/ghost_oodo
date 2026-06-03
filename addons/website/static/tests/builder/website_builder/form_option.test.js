@@ -21,7 +21,11 @@ import {
 } from "@website/../tests/builder/website_helpers";
 import { formSelectXml } from "@website/../tests/interactions/snippets/helpers";
 import { BuilderList } from "@html_builder/core/building_blocks/builder_list";
-import { unfoldAllOptionsGroups } from "@html_builder/../tests/helpers";
+import {
+    getDragHelper,
+    unfoldAllOptionsGroups,
+    waitForEndOfOperation,
+} from "@html_builder/../tests/helpers";
 
 class HrJob extends models.Model {
     _name = "hr.job";
@@ -152,8 +156,7 @@ test("undo redo add form field", async () => {
     expect(":iframe span.s_website_form_label_content").toHaveCount(1);
 
     await contains(":iframe span.s_website_form_label_content").click();
-    await contains("button[title='Add some content after this field']").click();
-    await contains("span.o-dropdown-item:contains('Field')").click();
+    await contains("button[title='Add a new field after this one']").click();
 
     expect(":iframe span.s_website_form_label_content").toHaveCount(2);
     undo(editor);
@@ -1068,4 +1071,24 @@ test("builderList re-renders when the field type changes (existing fields)", asy
     await contains(".options-container [data-label='Type'] button").click();
     await contains(".o_popover [data-action-value='country_id']").click();
     expect.verifySteps(["setup"]);
+});
+
+test("inner snippets are wrapped in a div when dropped in forms", async () => {
+    await setupWebsiteBuilderWithSnippet(["s_website_form"]);
+
+    const dragUtils = await contains("#snippet_content [name='Alert'] .o_snippet_thumbnail").drag();
+    await dragUtils.moveTo(":iframe .s_website_form_rows > .oe_drop_zone");
+    await dragUtils.drop(getDragHelper());
+    await waitForEndOfOperation();
+    expect(
+        ":iframe .s_website_form_rows > div.s_website_form_inner_content > .s_alert"
+    ).toHaveCount(1);
+});
+
+test("certain inner snippets can't be dropped in forms", async () => {
+    // The blocking logic is the same, so we just check for one blocked snippet.
+    await setupWebsiteBuilderWithSnippet(["s_website_form"]);
+
+    await contains("#snippet_content [name='Countdown'] .o_snippet_thumbnail").drag();
+    expect(":iframe .s_website_form_rows > .oe_drop_zone").toHaveCount(0);
 });
