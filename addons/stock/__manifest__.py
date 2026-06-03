@@ -27,7 +27,6 @@
         'data/stock_traceability_report_data.xml',
 
         'report/report_stock_quantity.xml',
-        'report/report_stock_reception.xml',
         'report/stock_report_views.xml',
         'report/report_package_barcode.xml',
         'report/report_lot_barcode.xml',
@@ -41,6 +40,7 @@
         'report/picking_templates.xml',
         'report/product_templates.xml',
         'report/report_return_slip.xml',
+        'report/stock_allocation_report.xml',
         'data/mail_template_data.xml',
 
         'views/stock_menu_views.xml',
