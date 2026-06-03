@@ -2862,6 +2862,46 @@ class TestBoM(TestMrpCommon):
         self.env['mrp.routing.workcenter'].search([]).unlink()
         self.assertFalse(self.bom_1.show_copy_operations_button, "The copy operations button should be visible even if the current BoM is empty.")
 
+    def test_bom_attachment_copy_to_product(self):
+        """Test that an attachment added to a BoM is correctly copied to the Product."""
+        product = self.make_prods(1)
+        bom = self.env['mrp.bom'].create({
+            'product_tmpl_id': product.product_tmpl_id.id,
+            'product_qty': 1.0,
+        })
+        attachment = self.env['ir.attachment'].create({
+            'name': 'Plan_Fabrication.pdf',
+            'type': 'binary',
+            'raw': b'mock_file_content',
+            'res_model': 'mrp.bom',
+            'res_id': bom.id,
+        })
+        self.assertEqual(attachment.res_model, 'mrp.bom')
+        self.assertEqual(attachment.res_id, bom.id)
+        copied_attachment = self.env['ir.attachment'].search([
+            ('name', '=', 'Plan_Fabrication.pdf'),
+            ('res_model', '=', 'product.template'),
+            ('res_id', '=', product.product_tmpl_id.id),
+        ])
+        self.assertTrue(copied_attachment, "The document was not copied to the product.")
+        self.assertEqual(len(copied_attachment), 1, "There should be exactly one copy on the product.")
+
+    def test_bom_attachment_ignores_other_models(self):
+        """Test that the system ignores attachments from other models."""
+        partner = self.env['res.partner'].create({'name': 'Fournisseur Test'})
+        self.env['ir.attachment'].create({
+            'name': 'Contrat.pdf',
+            'type': 'binary',
+            'raw': b'mock_file_content',
+            'res_model': 'res.partner',
+            'res_id': partner.id,
+        })
+        wrong_copy = self.env['ir.attachment'].search([
+            ('name', '=', 'Contrat.pdf'),
+            ('res_model', '=', 'product.template'),
+        ])
+        self.assertFalse(wrong_copy, "An attachment not belonging to a BoM was copied by mistake.")
+
 
 class TestTourBoM(HttpCase):
     @classmethod
