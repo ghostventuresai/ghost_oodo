@@ -12,7 +12,7 @@ from odoo import SUPERUSER_ID, api, fields, models, tools
 from odoo.exceptions import MissingError
 from odoo.fields import Domain
 from odoo.http import request
-from odoo.tools import BinaryBytes, file_open, ormcache
+from odoo.tools import BinaryBytes, file_open
 from odoo.tools.json import scriptsafe as json_scriptsafe
 
 from odoo.addons.website_sale import const
@@ -562,7 +562,7 @@ class Website(models.Model):
         return res
 
     # This method is cached, must not return records! See also #8795
-    @ormcache(
+    @api.ormcache(
         "country_code", "show_visible", "current_pl_id", "website_pricelist_ids", "partner_pl_id"
     )
     def _get_pl_partner_order(
