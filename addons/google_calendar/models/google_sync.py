@@ -73,6 +73,8 @@ class GoogleCalendarSync(models.AbstractModel):
             for record in self:
                 if record.need_sync and record.google_id:
                     record.with_user(record._get_event_user())._google_patch(google_service, record.google_id, record._google_values(), timeout=3)
+                elif vals.get('is_draft') is False:
+                    record.with_user(record._get_event_user())._google_insert(google_service, record._google_values(), timeout=3)
 
         return result
 
@@ -91,7 +93,7 @@ class GoogleCalendarSync(models.AbstractModel):
         google_service = GoogleCalendarService(self.env['google.service'])
         if self.env.user._get_google_sync_status() != "sync_paused":
             for record in records:
-                if record.need_sync and record.active:
+                if record.need_sync and record.active and not record._is_google_insertion_blocked(self.env.user):
                     record.with_user(record._get_event_user())._google_insert(google_service, record._google_values(), timeout=3)
         return records
 
@@ -312,6 +314,7 @@ class GoogleCalendarSync(models.AbstractModel):
 
     @after_commit
     def _google_insert(self, google_service: GoogleCalendarService, values, timeout=TIMEOUT):
+        self.ensure_one()
         if not values:
             return
         with google_calendar_token(self.env.user.sudo()) as token:
