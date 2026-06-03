@@ -716,6 +716,7 @@ class Website(models.Model):
             .env["sale.order"]
             .with_user(SUPERUSER_ID)
             .with_company(self.company_id)
+            .with_context(website_sale_is_ecommerce=True)
             .create(so_data)
         )
 
@@ -876,6 +877,7 @@ class Website(models.Model):
                     ("partner_id", "=", partner_sudo.id),
                     ("website_id", "=", self.id),
                     ("state", "=", "draft"),
+                    ("is_ecommerce_order", "=", True),
                 ],
                 limit=1,
             )
