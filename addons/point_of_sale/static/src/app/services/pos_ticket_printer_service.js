@@ -46,11 +46,11 @@ export class PosTicketPrinterService {
     }
 
     get receiptPrinters() {
-        return this.config.receipt_printer_ids;
+        return this.config.receipt_printer_ids || [];
     }
 
     get preparationPrinters() {
-        return this.config.preparation_printer_ids;
+        return this.config.preparation_printer_ids || [];
     }
 
     get hasReceiptPrinters() {
