@@ -4,23 +4,27 @@
 from ast import literal_eval
 
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 
 
 class MailingFilter(models.Model):
     """ This model stores mass mailing or marketing campaign domain as filters
     (quite similar to 'ir.filters' but dedicated to mailing apps). Frequently
-    used domains can be reused easily. """
+    used domains can be reused easily.
+    In the UI, this model is displayed as dynamic list."""
     _name = 'mailing.filter'
-    _description = 'Mailing Favorite Filter'
+    _description = 'Mailing Dynamic List'
     _order = 'create_date DESC'
 
     # override create_uid field to display default value while creating filter from 'Configuration' menus
     create_uid = fields.Many2one('res.users', 'Saved by', index=True, readonly=True, default=lambda self: self.env.user)
     name = fields.Char(string='Filter Name', required=True)
+    active = fields.Boolean(default=True)
+    color = fields.Integer(string='Color', default=0)
     mailing_domain = fields.Char(string='Filter Domain', required=True)
-    mailing_model_id = fields.Many2one('ir.model', string='Recipients Model', required=True, ondelete='cascade')
+    mailing_model_id = fields.Many2one('ir.model', string='Recipients Model', required=True, ondelete='cascade', domain=[('is_mailing_enabled', '=', True)])
     mailing_model_name = fields.Char(string='Recipients Model Name', related='mailing_model_id.model')
+    mailing_count = fields.Integer('Number of Mailing', compute='_compute_mailing_count')
 
     @api.constrains('mailing_domain', 'mailing_model_id')
     def _check_mailing_domain(self):
@@ -33,3 +37,118 @@ class MailingFilter(models.Model):
                     raise ValidationError(
                         _("The filter domain is not valid for this recipients.")
                     )
+
+    # ------------------------------------------------------
+    # COMPUTE
+    # ------------------------------------------------------
+
+    def _compute_mailing_count(self):
+        if self.ids:
+            groups = dict(
+                self.env['mailing.mailing']._read_group(
+                domain=[('mailing_filter_ids', 'in', self.ids)],
+                groupby=['mailing_filter_ids'],
+                aggregates=['__count']))
+        for mailing_filter in self:
+            mailing_filter.mailing_count = groups.get(mailing_filter, 0)
+
+    # ------------------------------------------------------
+    # ACTIONS
+    # ------------------------------------------------------
+
+    def action_view_recipients(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.mailing_model_id.name,
+            'res_model': self.mailing_model_id.model,
+            'views': [(False, 'list'), (False, 'form')],
+            'target': 'current',
+            'domain': literal_eval(self.mailing_domain),
+            'context': {**self.env.context, 'create': False, 'is_dynamic_list': True},
+            'help': self.env._("""
+                <p class="o_view_nocontent_smiling_face">No record currently matches your rules!</p>
+            """),
+        }
+
+    def action_save_as_dynamic_list(self):
+        """This action should be executed from the context of the mailing creation.
+        When the user crafts a new domain, while creating a mailing, using the
+        domain widget, and saves it, that domain should be set as a dynamic list
+        in that same mailing.
+        The `mailing_id` of the mailing, to which the newly created dynamic list will
+        be set, should be passed in the context."""
+
+        if mailing_id := self.env.context.get('mailing_id'):
+            self.env['mailing.mailing'].browse(mailing_id).write({'mailing_filter_ids': [(4, filter.id) for filter in self]})
+            return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
+
+        return {'type': 'ir.actions.act_window_close'}
+
+    def action_view_mailings(self):
+        action = self.env["ir.actions.actions"]._for_xml_id('mass_mailing.mailing_mailing_action_mail')
+        action['domain'] = [('mailing_filter_ids', 'in', self.ids)]
+        action['context'] = {'default_mailing_type': 'mail', 'default_mailing_filter_ids': self.ids}
+        return action
+
+    def action_send_mailing(self):
+        """Open the mailing form view, with the current model & domain set as the mailing model & mailing domain.
+        respectively"""
+        action = self.env["ir.actions.actions"]._for_xml_id('mass_mailing.mailing_mailing_action_mail')
+
+        action.update({
+            'context': {
+                **self.env.context,
+                'default_mailing_filter_ids': self.ids,
+                'default_mailing_type': 'mail',
+                'default_mailing_model_id': self.mailing_model_id.id,
+            },
+            'target': 'current',
+            'views': [(False, 'form')],
+        })
+
+        return action
+
+    @api.model
+    def get_dynamic_list_templates_info(self):
+        return {
+            'start_from_scratch': {
+                'title': _('Start from Scratch'),
+                'description': _('Define your own rules'),
+                'icon': '/mass_mailing/static/img/strike.svg',
+                'function': 'get_mailing_list_template_values',
+                'domain': repr([])
+            },
+            'recent_sign_ups': {
+                'title': _('Recent Sign-ups'),
+                'description': _('Mailing Contacts added during the last 30 days'),
+                'icon': '/mass_mailing/static/img/wifi.svg',
+                'function': 'get_mailing_list_template_values',
+                'domain': repr(["&", ("create_date", ">=", "today -30d"), ("create_date", "<", "today")])
+            },
+            'super_fans': {
+                'title': _('Super Fans'),
+                'description': _('Mailing Contacts that have opened a mailing in the last 30 days'),
+                'icon': '/mass_mailing/static/img/rocket.svg',
+                'function': 'get_mailing_list_template_values',
+                'domain': repr(["&", ("last_opened_datetime", ">=", "today -30d"), ("last_opened_datetime", "<", "today")])
+            },
+        }
+
+    def get_mailing_list_template_values(self, domain, title):
+        mailing_contact_model_id = self.env['ir.model']._get_id('mailing.contact')
+        ctx = dict(
+            **self.env.context,
+            default_name=title,
+            default_mailing_model_id=mailing_contact_model_id)
+        if domain:
+            ctx['default_mailing_domain'] = domain
+
+        return {
+            'name': 'Create a Dynamic List',
+            'type': 'ir.actions.act_window',
+            'res_model': 'mailing.filter',
+            'views': [(self.env.ref("mass_mailing.mailing_filter_view_form_simplified").id, 'form')],
+            'target': 'new',
+            'context': ctx
+        }
