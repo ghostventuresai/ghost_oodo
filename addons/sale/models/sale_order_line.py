@@ -1116,13 +1116,12 @@ class SaleOrderLine(models.Model):
 
         return result
 
-    @api.depends("product_id", "product_uom_qty", "qty_delivered", "qty_invoiced")
+    @api.depends("product_id", "product_uom_qty", "qty_delivered")
     def _compute_qty_overage(self):
         for line in self:
             product = line.product_id
             if product.type == "service" and product.invoice_policy == "order":
                 line.qty_overage = max(line.qty_delivered - line.product_uom_qty, 0)
-                pass
             else:
                 line.qty_overage = 0
 
@@ -1203,7 +1202,12 @@ class SaleOrderLine(models.Model):
 
     # no trigger product_id.invoice_policy to avoid retroactively changing SO
     @api.depends(
-        "qty_invoiced", "qty_delivered", "product_uom_qty", "state", "order_id.charge_overages"
+        "qty_invoiced",
+        "qty_delivered",
+        "product_uom_qty",
+        "state",
+        "qty_overage",
+        "order_id.charge_overages",
     )
     def _compute_qty_to_invoice(self):
         """
@@ -1265,7 +1269,7 @@ class SaleOrderLine(models.Model):
                     line.qty_delivered, line.product_uom_qty, precision_digits=precision
                 )
                 == 1
-                and not (line.qty_overage and line.order_id.charge_overages)
+                and not line.order_id.charge_overages
             ):
                 line.invoice_status = "upselling"
             elif (
