@@ -861,7 +861,7 @@ class DiscussChannel(models.Model):
 
         recipients_data = []
         author_id = msg_vals.get("author_id") or message.author_id.id
-        pids = msg_vals['partner_ids'] or [] if 'partner_ids' in msg_vals else message.partner_ids.ids
+        pids = (message.partner_ids | message.partner_cc_ids).ids
         if pids:
             email_from = tools.email_normalize(msg_vals.get('email_from') or message.email_from)
             self.env['res.partner'].flush_model(['active', 'email', 'partner_share'])
@@ -892,6 +892,7 @@ class DiscussChannel(models.Model):
                     'active': True,
                     'email_normalized': email_normalized,
                     'id': partner_id,
+                    'is_cc': False,
                     'is_follower': False,
                     'groups': [],
                     'lang': lang,
