@@ -43,8 +43,7 @@ class DiscussChannelRtcSession(models.Model):
         rtc_sessions = super().create(vals_list)
         for channel in rtc_sessions.channel_id.filtered(lambda c: len(c.rtc_session_ids) == 1):
             now = fields.Datetime.now()
-            # sudo - discuss.channel: can bump channel interest on call start.
-            channel.sudo().last_interest_dt = now
+            channel._update_last_interest_dt(now)
             body = Markup('<div data-oe-type="call" class="o_mail_notification"></div>')
             message = channel.message_post(body=body, message_type="notification")
             # sudo - discuss.call.history: can create call history when call is created.
