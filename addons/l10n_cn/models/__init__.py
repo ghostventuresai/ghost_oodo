@@ -3,3 +3,5 @@ from . import template_cn_common
 from . import template_cn
 from . import template_cn_large_bis
 from . import account_move
+from . import account_move_line
+from . import balance_deduction
