@@ -1059,7 +1059,10 @@ class AccountMove(models.Model):
                 continue
 
             move.partner_bank_id = move.bank_partner_id.bank_ids.filtered(
-                lambda bank: not bank.company_id or bank.company_id == move.company_id
+                lambda bank: (
+                    bank.active  # active_test could be False in the context, need to be explicit
+                    and (not bank.company_id or bank.company_id == move.company_id)
+                )
             ).sorted(key=_bank_selection_key)[:1]
 
     @api.depends('partner_id')
