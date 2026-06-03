@@ -183,6 +183,7 @@ class WebsiteSnippetFilter(models.Model):
                     if cat.cover_image
                     else default_img_url
                 ),
+                "overlay_color": cat.overlay_color,
             }
             for cat in categories
         ]

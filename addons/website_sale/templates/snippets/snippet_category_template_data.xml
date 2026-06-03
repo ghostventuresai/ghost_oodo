@@ -24,7 +24,8 @@
                 </div>
                 <div
                     name="category_overlay"
-                    t-attf-class="p-3 bg-black-25 position-relative w-100 h-100 d-flex flex-column justify-content-between {{alignmentClass}}"
+                    t-attf-class="s_category_filter p-3 position-relative w-100 h-100 d-flex flex-column justify-content-between {{alignmentClass}}"
+                    t-att-style="'background:' + (category.get('overlay_color') or 'rgba(0,0,0,0.25)')"
                 >
                     <h3 class="h4" t-out="category['name']"/>
                     <a

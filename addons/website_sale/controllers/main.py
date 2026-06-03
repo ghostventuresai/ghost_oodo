@@ -2050,6 +2050,14 @@ class WebsiteSale(payment_portal.PaymentPortal):
             image_data = self.env["ir.attachment"].browse(attachment_id).raw
             category.cover_image = image_data
 
+    @route("/snippets/category/set_overlay_color", type="jsonrpc", auth="user")
+    def set_overlay_color(self, category_id, overlay_color):
+        category = request.env["product.public.category"].browse(category_id)
+        if category.exists():
+            category.overlay_color = overlay_color
+
+        return True
+
     @staticmethod
     def _populate_currency_and_pricelist(kwargs):
         website = request.website

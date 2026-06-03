@@ -114,5 +114,26 @@
                 preview="false"
             />
         </BuilderRow>
+        <BuilderRow label.translate="Color Filter">
+            <BuilderColorPicker
+                applyTo="'.s_category_filter'"
+                action="'setCategoryOverlayColor'"
+                defaultOpacity="50"
+                enabledTabs="['custom', 'gradient']"
+                grayscales="{
+                    'transparent': [
+                        'black-75',
+                        'black-50',
+                        'black-25',
+                        'black-15',
+                        'white-25',
+                        'white-50',
+                        'white-75',
+                        'white-85'
+                    ],
+                    'solid': [],
+                }"
+            />
+        </BuilderRow>
     </t>
 </templates>

@@ -100,6 +100,10 @@ class ProductPublicCategory(models.Model):
         " editor option.",
     )
 
+    overlay_color = fields.Char(
+        default="rgba(0,0,0,0.25)"
+    )
+    
     # === COMPUTE METHODS === #
 
     @api.depends("has_published_products")
