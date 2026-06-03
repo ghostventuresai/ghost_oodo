@@ -1299,6 +1299,16 @@ class TransactionCase(BaseCase):
         def get_sequences(cr):
             return cls.registry.registry_sequence, {name: val[0] for name, val in cls.registry.registry_caches__.items()}
 
+        def reset_registry(registry, *, registry_sequence, caches):
+            registry.registry_sequence = registry_sequence
+            registry.registry_caches__ = caches
+
+        cls.addClassCleanup(
+            reset_registry, cls.registry,
+            registry_sequence=cls.registry.registry_sequence,
+            caches=cls.registry.registry_caches__.copy(),
+        )
+
         cls.startClassPatcher(patch.object(cls.registry, '_signal_changes', signal_changes))
         cls.startClassPatcher(patch.object(cls.registry, 'get_sequences', get_sequences))
         cls.addClassCleanup(cls._gc_filestore)
@@ -1348,6 +1358,7 @@ class TransactionCase(BaseCase):
             registry.registry_caches__ = caches
 
         self.addCleanup(
+            # for flushing cursor
             reset_registry, self.registry,
             registry_sequence=self.registry.registry_sequence,
             caches=self.registry.registry_caches__.copy(),
