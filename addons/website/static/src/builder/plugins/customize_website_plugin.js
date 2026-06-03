@@ -64,6 +64,7 @@ export class CustomizeWebsitePlugin extends Plugin {
     /** @type {import("plugins").WebsiteResources} */
     resources = {
         builder_actions: {
+            CustomizeInputFocusShadowAction,
             CustomizeWebsiteVariableAction,
             CustomizeWebsiteSubVariablesAction,
             CustomizeWebsiteColorAction,
@@ -963,6 +964,15 @@ export class CustomizeWebsiteVariableAction extends BuilderAction {
             },
             nullValue
         );
+    }
+}
+
+export class CustomizeInputFocusShadowAction extends CustomizeWebsiteVariableAction {
+    static id = "customizeInputFocusShadow";
+    async clean({ params: { mainParam: variable, nullValue = "null" } }) {
+        await this.dependencies.customizeWebsite.customizeWebsiteVariables({
+            [variable]: nullValue,
+        });
     }
 }
 
