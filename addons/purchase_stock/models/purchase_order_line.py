@@ -247,8 +247,14 @@ class PurchaseOrderLine(models.Model):
         else:
             qty_to_attach = move_dests_initial_demand - qty
 
+<<<<<<< 52337ddce65460b762ae033912370ad7d81456fe
         if float_compare(qty_to_attach, 0.0, precision_rounding=self.product_uom.rounding) > 0:
             qty_to_push = self.product_qty - move_dests_initial_demand
+||||||| a7be5e10a2e3500c89e74244a0ebdca5cbcf7411
+        if float_compare(qty_to_attach, 0.0, precision_rounding=self.product_uom.rounding) > 0:
+=======
+        if not float_is_zero(qty_to_attach, precision_rounding=self.product_uom.rounding):
+>>>>>>> 1918488c6372c1c623498dafff298c0838e644c8
             product_uom_qty, product_uom = self.product_uom._adjust_uom_quantities(qty_to_attach, self.product_id.uom_id)
             res.append(self._prepare_stock_move_vals(picking, price_unit, product_uom_qty, product_uom))
         if not float_is_zero(qty_to_push, precision_rounding=self.product_uom.rounding):
