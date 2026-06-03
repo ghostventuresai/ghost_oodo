@@ -1154,3 +1154,19 @@ class TestChannelInternals(MailCommon, HttpCase):
         actual_member_ids = [m.partner_id.id if m.partner_id else m.guest_id.id for m in channel.channel_member_ids]
         expected_member_ids = [self.partner_employee.id, self.guest.id, self.env.user.partner_id.id]
         self.assertCountEqual(actual_member_ids, expected_member_ids)
+
+    def test_search_nameless_group_by_member_name(self):
+        john = mail_new_test_user(self.env, groups="base.group_user", login="john")
+        bob = mail_new_test_user(self.env, groups="base.group_user", login="bob")
+        group_chat = self.env["discuss.channel"].create({"name": "", "channel_type": "group"})
+        group_chat._add_members(users=john | bob, post_joined_message=False)
+        self.authenticate(john.login, john.login)
+        result_john = self.make_jsonrpc_request("/discuss/search", {"term": "John"})
+        result_bob = self.make_jsonrpc_request("/discuss/search", {"term": "Bob"})
+        result_other = self.make_jsonrpc_request("/discuss/search", {"term": "Unrelated"})
+        found_ids_john = [c["id"] for c in result_john.get("discuss.channel", [])]
+        found_ids_bob = [c["id"] for c in result_bob.get("discuss.channel", [])]
+        found_ids_other = [c["id"] for c in result_other.get("discuss.channel", [])]
+        self.assertIn(group_chat.id, found_ids_john)
+        self.assertIn(group_chat.id, found_ids_bob)
+        self.assertNotIn(group_chat.id, found_ids_other)

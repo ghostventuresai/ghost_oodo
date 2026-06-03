@@ -893,6 +893,18 @@ function _resolve_messages(store, fetch_params, { extraKwargs = {}, filter = () 
     return res.messages;
 }
 function _process_request_for_all(store, name, params, context = {}) {
+    function add_has_hidden_channels_to_store() {
+        store.add({
+            has_hidden_channels:
+                DiscussChannelMember.search_count(
+                    [
+                        ["is_self", "=", true],
+                        ["is_pinned", "=", false],
+                    ],
+                    makeKwArgs({ limit: 1 })
+                ) > 0,
+        });
+    }
     /** @type {import("mock_models").DiscussChannel} */
     const DiscussChannel = this.env["discuss.channel"];
     /** @type {import("mock_models").DiscussChannelMember} */
@@ -942,6 +954,9 @@ function _process_request_for_all(store, name, params, context = {}) {
             store
         );
     }
+    if (name === "has_hidden_channels") {
+        add_has_hidden_channels_to_store();
+    }
     if (name === "channels_as_member") {
         const channels = DiscussChannel._get_channels_as_member();
         store.add(
@@ -974,16 +989,7 @@ function _process_request_for_all(store, name, params, context = {}) {
             ),
             ["is_favorite"]
         );
-        store.add({
-            has_unpinned_channels:
-                DiscussChannelMember.search_count(
-                    [
-                        ["is_self", "=", true],
-                        ["is_pinned", "=", false],
-                    ],
-                    makeKwArgs({ limit: 1 })
-                ) > 0,
-        });
+        add_has_hidden_channels_to_store();
     }
     if (name === "mail.thread") {
         store.add(
@@ -1088,7 +1094,7 @@ function _process_request_for_all(store, name, params, context = {}) {
         ]);
         DiscussChannelMember._channel_pin(memberIds, params.pinned);
         store.add({
-            has_unpinned_channels:
+            has_hidden_channels:
                 DiscussChannelMember.search_count(
                     [
                         ["is_self", "=", true],
