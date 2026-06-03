@@ -47,6 +47,7 @@ export const popoverService = {
                     ref: options.ref,
                     class: options.class,
                     role: options.role,
+                    fitOnResize: options.fitOnResize,
                 },
                 {
                     env: options.env,
