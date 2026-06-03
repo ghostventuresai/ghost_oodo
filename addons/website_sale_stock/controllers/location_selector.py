@@ -15,9 +15,9 @@ class LocationSelector(Delivery):
         :return: The closest pickup locations' data.
         :rtype: dict
         """
-        if order_sudo := request.cart:  # Request from frontend
-            delivery_method = order_sudo.carrier_id
-            country = order_sudo.partner_shipping_id.country_id
+        if not delivery_method_id and not country_id:  # Request from frontend
+            delivery_method = request.cart.carrier_id
+            country = request.cart.partner_shipping_id.country_id
         else:  # From the backend
             delivery_method = request.env["delivery.carrier"].sudo().browse(delivery_method_id)
             country = request.env["res.country"].browse(country_id)
