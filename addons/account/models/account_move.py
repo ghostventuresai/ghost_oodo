@@ -627,6 +627,17 @@ class AccountMove(models.Model):
         string="Amount total in words",
         compute="_compute_amount_total_words",
     )
+    document_tax_mode = fields.Selection(
+        selection=[
+            ('tax_excluded', "Tax Excl."),
+            ('tax_included', "Tax Incl."),
+        ],
+        compute='_compute_document_tax_mode',
+        precompute=True,
+        store=True,
+        readonly=False,
+        required=True,
+    )
 
     # === Reverse feature fields === #
     reversed_entry_id = fields.Many2one(
@@ -2483,6 +2494,13 @@ class AccountMove(models.Model):
                     lambda line: line.account_type in ('asset_receivable', 'liability_payable'),
                 ).no_followup = move.no_followup
 
+    @api.depends('company_id')
+    def _compute_document_tax_mode(self):
+        for move in self:
+            if not move.document_tax_mode:
+                company = move.company_id or self.env.company
+                move.document_tax_mode = company.account_price_include
+
     # -------------------------------------------------------------------------
     # ALERTS
     # -------------------------------------------------------------------------
@@ -2795,6 +2813,12 @@ class AccountMove(models.Model):
                     'title': _("Warning for Cash Rounding Method: %s", move.invoice_cash_rounding_id.name),
                     'message': _("You must specify the Profit Account (company dependent)")
                 }}
+
+    @api.onchange('document_tax_mode')
+    def _onchange_document_tax_mode(self):
+        for move in self:
+            for line in move.invoice_line_ids:
+                line.document_tax_mode = move.document_tax_mode
 
     # -------------------------------------------------------------------------
     # CONSTRAINT METHODS
@@ -3325,7 +3349,7 @@ class AccountMove(models.Model):
         moves_values_before = {
             move: {
                 field: get_value(move, field)
-                for field in ('currency_id', 'partner_id', 'move_type', 'invoice_currency_rate', 'invoice_date')
+                for field in ('currency_id', 'partner_id', 'move_type', 'invoice_currency_rate', 'invoice_date', 'document_tax_mode')
             }
             for move in container['records']
             if move.state == 'draft'
@@ -3368,6 +3392,7 @@ class AccountMove(models.Model):
                 and (
                     field_has_changed(moves_values_before, move, 'currency_id')
                     or field_has_changed(moves_values_before, move, 'move_type')
+                    or field_has_changed(moves_values_before, move, 'document_tax_mode')
                 )
             ):
                 # Changing the type of an invoice using 'switch to refund' feature or just changing the currency.
@@ -4923,6 +4948,12 @@ class AccountMove(models.Model):
 
         return res
 
+    def get_default_create_values(self):
+        '''The default for the tax mode for all imported invoices should be tax excluded'''
+        values = super().get_default_create_values()
+        values['document_tax_mode'] = 'tax_excluded'
+        return values
+
     @contextmanager
     def _get_edi_creation(self):
         """Get an environment to import documents from other sources.
@@ -6167,12 +6198,14 @@ class AccountMove(models.Model):
                 lines_to_recompute |= line
                 continue
             new_taxes = line._get_computed_taxes()
-            if line.tax_ids.filtered('price_include') != new_taxes.filtered('price_include'):
-                line.price_unit = line.product_id._get_tax_included_unit_price_from_price(
+            if [tax for tax in line.tax_ids if tax._is_price_included(line.document_tax_mode)] != [tax for tax in new_taxes if tax._is_price_included(line.document_tax_mode)]:
+                line.price_unit_json['fiscal_position'] = line.move_id.fiscal_position_id.id
+                line.price_unit = line.price_unit_json['price_unit'] = line.product_id._get_tax_included_unit_price_from_price(
                     line.price_unit,
                     line.tax_ids,
                     fiscal_position=line.move_id.fiscal_position_id,
                     product_taxes_after_fp=new_taxes,
+                    document_tax_mode=line.document_tax_mode,
                 )
         lines_to_recompute._compute_price_unit()
         self.invoice_line_ids._compute_tax_ids()
