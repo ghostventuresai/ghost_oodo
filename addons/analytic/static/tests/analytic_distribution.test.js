@@ -190,7 +190,7 @@ test("analytic field in form view basic features", async () => {
     ).toHaveCount(1);
 
     // tags
-    await contains("[data-icon='close']").click();
+    await contains(".btn.o_button[title='Close']").click();
     expect(".analytic_distribution_popup").toHaveCount(0);
     expect(".badge").toHaveCount(2);
     expect(".badge:eq(0) .o_tag_badge_text").toHaveText("30.3% RD | 50% HR | 19.7% FI");

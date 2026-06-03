@@ -187,12 +187,13 @@ registerWebsitePreviewTour(
         }),
         {
             content: "Check if we can still change custom icons",
-            trigger: ':iframe .s_social_media a[href="https://whatever.it/1EdSw9X"] i[data-icon="edit"]',
+            trigger:
+                ':iframe .s_social_media a[href="https://whatever.it/1EdSw9X"] i[data-icon="edit"]',
             run: "dblclick",
         },
         {
             content: "Select a new icon",
-            trigger: ".o_select_media_dialog .fa-heart",
+            trigger: ".o_select_media_dialog [data-icon='favorite']",
             run: "click",
         },
         {
@@ -206,7 +207,7 @@ registerWebsitePreviewTour(
                 ":has(a:eq(4)[href='https://www.tiktok.com/@odoo'])" +
                 ":has(a:eq(5)[href='https://discord.com/servers/discord-town-hall-169256939211980800'])" +
                 ":has(a:eq(6)[href='https://twitter.com/Odoo'])" +
-                ":has(a:eq(7)[href='https://whatever.it/1EdSw9X']:has(i.fa-heart))" +
+                ":has(a:eq(7)[href='https://whatever.it/1EdSw9X']:has(i[data-icon='favorite']))" +
                 ":has(a:eq(8)[href='https://instagr.am/odoo.official/']:has(i[data-icon='oi_instagram']))",
         },
         // Create a social network but replace its icon by an image before setting

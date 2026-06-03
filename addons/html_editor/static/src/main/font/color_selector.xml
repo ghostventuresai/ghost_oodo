@@ -6,7 +6,7 @@
             <i class="oi oi-fw py-1" data-icon="text_fields" t-att-style="this.getSelectedColorStyle()"/>
         </t>
         <t t-else="">
-            <i class="oi oi-fw py-1" data-icon="design_services" t-att-style="this.getSelectedColorStyle()"/>
+            <i class="oi oi-fw py-1" data-icon="colors" t-att-style="this.getSelectedColorStyle()"/>
         </t>
     </button>
 </t>

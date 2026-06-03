@@ -983,7 +983,7 @@ stepUtils.autoExpandMoreButtons(),
 },
 {
     isActive: ["mobile"],
-    trigger: ".dropdown-item:has(.oi-view-list)",
+    trigger: ".dropdown-item:has([data-icon='reorder'])",
     run: "click",
 },
 {

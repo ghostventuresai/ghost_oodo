@@ -8,9 +8,8 @@
                     <t t-foreach="this.props.getButtons()" t-as="button" t-key="button_index">
                         <DropdownItem
                             tag="'button'"
-                            attrs="{ name: button.id, title: button.description }"
+                            attrs="{ name: button.id, title: button.description, 'data-icon': button.icon }"
                             class="{'dropdown-item_active_noarrow btn btn-light oi': true, active: activeMode === button.mode }"
-                            t-att-data-icon="button.icon"
                             onSelected="button.run"
                             t-on-pointerdown.prevent="() => {}"
                         />

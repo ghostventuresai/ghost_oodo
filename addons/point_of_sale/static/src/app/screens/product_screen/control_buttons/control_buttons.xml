@@ -30,7 +30,7 @@
                 <i class="oi" data-icon="upload" aria-hidden="true"/>
             </button>
             <button t-if="!this.ui.isSmall and this.props.onClickMore" class="more-btn btn btn-secondary btn-lg flex-shrink-0 ms-auto lh-lg" t-on-click="this.props.onClickMore">
-                <i class="oi oi-fw oi-ellipsis-v" aria-hidden="true" />
+                <i class="oi oi-fw" data-icon="more_vert" aria-hidden="true" />
             </button>
         </t>
         <!-- All these buttons will only be displayed in a dialog -->

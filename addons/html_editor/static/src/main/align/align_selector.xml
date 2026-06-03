@@ -11,8 +11,7 @@
                     <t t-foreach="this.items" t-as="item" t-key="item_index">
                         <DropdownItem
                             tag="'button'"
-                            attrs="{ title: item.description }"
-                            t-attf-data-icon="format_align_{{item.icon}}"
+                            attrs="{ title: item.description, 'data-icon': `format_align_${item.icon}` }"
                             class="{['dropdown-item_active_noarrow btn btn-light oi']: true, active: item.icon === this.state.displayName }"
                             t-on-pointerdown.prevent="() => {}"
                             onSelected="() => this.onSelected(item)"

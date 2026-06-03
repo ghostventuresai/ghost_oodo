@@ -76,7 +76,7 @@ test("should add opacity to custom background colors but not to theme colors", a
         `<p><font style="background-color: rgba(255, 0, 0, 0.6);">[test]</font></p>`
     );
     // Verify paintbrush border bottom color has no opacity.
-    expect("i[data-icon='design_services']").toHaveStyle({ borderBottomColor: "rgb(255, 0, 0)" });
+    expect("i[data-icon='colors']").toHaveStyle({ borderBottomColor: "rgb(255, 0, 0)" });
 
     await contains(".o-select-color-background").click();
     expect(".o_font_color_selector").toHaveCount(1);
@@ -449,7 +449,9 @@ test("selected text color using color function is shown in the toolbar", async (
 
     await expandToolbar();
     await animationFrame();
-    expect("i.fa-font").toHaveStyle({ borderBottomColor: "rgba(102, 50, 205, 0.4)" });
+    expect("i[data-icon='text_fields']").toHaveStyle({
+        borderBottomColor: "rgba(102, 50, 205, 0.4)",
+    });
 });
 
 test("selected text color is not shown in the toolbar after removeFormat", async () => {
@@ -488,7 +490,9 @@ test("selected color is shown and updates when selection change", async () => {
         focusNode: el.firstChild,
         focusOffset: 1,
     });
-    await waitUntil(() => queryOne("i[data-icon='text_fields']").style.borderBottomColor === "rgb(255, 156, 0)");
+    await waitUntil(
+        () => queryOne("i[data-icon='text_fields']").style.borderBottomColor === "rgb(255, 156, 0)"
+    );
     expect("i[data-icon='text_fields']").toHaveStyle({ borderBottomColor: "rgb(255, 156, 0)" });
 });
 
@@ -501,7 +505,9 @@ test("selected background color using color function is shown in the toolbar", a
 
     await expandToolbar();
     await animationFrame();
-    expect("i.fa-paint-brush").toHaveStyle({ borderBottomColor: "rgba(102, 50, 205, 0.4)" });
+    expect("i[data-icon='colors']").toHaveStyle({
+        borderBottomColor: "rgba(102, 50, 205, 0.4)",
+    });
 });
 
 test("selected background color is shown in the toolbar and update when clicking", async () => {
@@ -513,12 +519,12 @@ test("selected background color is shown in the toolbar and update when clicking
 
     await expandToolbar();
     await animationFrame();
-    expect("i[data-icon='design_services']").toHaveStyle({ borderBottomColor: "rgb(255, 0, 0)" });
+    expect("i[data-icon='colors']").toHaveStyle({ borderBottomColor: "rgb(255, 0, 0)" });
     await click(".o-select-color-background");
     await animationFrame();
     await click("button[data-color='#FF00FF']");
     await animationFrame();
-    expect("i[data-icon='design_services']").toHaveStyle({ borderBottomColor: "rgb(255, 0, 255)" });
+    expect("i[data-icon='colors']").toHaveStyle({ borderBottomColor: "rgb(255, 0, 255)" });
 });
 
 test("clicking on button color parent does not crash", async () => {

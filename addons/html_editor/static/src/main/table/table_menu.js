@@ -358,7 +358,7 @@ export class TableMenu extends Component {
             },
             {
                 name: "toggle_alternating_rows",
-                icon: "design_services",
+                icon: "colors",
                 text: hasAlternatingRowClass
                     ? _t("Clear alternate colors")
                     : _t("Alternate row colors"),
