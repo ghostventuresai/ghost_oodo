@@ -81,9 +81,11 @@
     <template id="400">
         <t t-call="web.frontend_layout">
             <div id="wrap">
-                <div class="container">
-                    <h1 class="mt-5">400: Bad Request</h1>
-                    <p>The server couldn't understand the request. Take a look at the error message below.</p>
+                <div class="oe_structure oe_empty" id="oe_structure_400_layout_1">
+                    <section class="s_text_block container" data-snippet="s_text_block" data-name="Text Block">
+                        <h1 class="mt-5">400: Bad Request</h1>
+                        <p>The server couldn't understand the request. Take a look at the error message below.</p>
+                    </section>
                 </div>
                 <t t-if="editable or debug">
                     <t t-call="http_routing.http_error_debug"/>
@@ -93,6 +95,7 @@
                         <t t-call="http_routing.error_message"/>
                     </div>
                 </t>
+                <div class="oe_structure oe_empty" id="oe_structure_400_layout_2" data-editor-message.translate="Drag blocks here to add them bellow error message"/>
         </div>
         </t>
     </template>
@@ -100,18 +103,25 @@
     <template id="403">
         <t t-call="web.frontend_layout">
             <div id="wrap">
-                <div class="container">
-                    <h1 class="mt-5">403: Forbidden</h1>
-                    <p>The page you were looking for could not be authorized.</p>
+                <div class="oe_structure oe_empty" id="oe_structure_403_layout_1">
+                    <section class="s_text_block container px-3" data-snippet="s_text_block" data-name="Text Block">
+                        <h1 class="mt-5">403: Forbidden</h1>
+                        <p>The page you were looking for could not be authorized.</p>
+                    </section>
                 </div>
-                    <t t-if="editable or debug">
-                        <t t-call="http_routing.http_error_debug"/>
-                    </t>
-                    <t t-else="">
-                        <div class="container">
-                            <t t-call="http_routing.error_message"/>
-                        </div>
-                    </t>
+                <section class="s_403_error">
+                    <div class="o_error_block container">
+                        <t t-if="editable or debug">
+                            <t t-call="http_routing.http_error_debug"/>
+                        </t>
+                        <t t-else="">
+                            <div class="container">
+                                <t t-call="http_routing.error_message"/>
+                            </div>
+                        </t>
+                    </div>
+                </section>
+                <div class="oe_structure oe_empty" id="oe_structure_403_layout_2"/>
             </div>
         </t>
     </template>
@@ -155,9 +165,11 @@
     <template id="415">
         <t t-call="web.frontend_layout">
             <div id="wrap">
-                <div class="container">
-                    <h1 class="mt-5">415: Unsupported Media Type</h1>
-                    <p>It looks like the URL you are accessing doesn't support the format of the request. Take a look at the error message below.</p>
+                <div class="oe_structure oe_empty" id="oe_structure_415_layout_1">
+                    <section class="s_text_block container" data-snippet="s_text_block" data-name="Text Block">
+                        <h1 class="mt-5">415: Unsupported Media Type</h1>
+                        <p>It looks like the URL you are accessing doesn't support the format of the request. Take a look at the error message below.</p>
+                    </section>
                 </div>
                 <t t-if="editable or debug">
                     <t t-call="http_routing.http_error_debug"/>
@@ -167,6 +179,7 @@
                         <t t-call="http_routing.error_message"/>
                     </div>
                 </t>
+                <div class="oe_structure oe_empty" id="oe_structure_415_layout_2" data-editor-message.translate="Drag blocks here to add them bellow error message"/>
         </div>
         </t>
     </template>
@@ -174,9 +187,11 @@
     <template id="422">
         <t t-call="web.frontend_layout">
             <div id="wrap">
-                <div class="container">
-                    <h1 class="mt-5">Oops! Something went wrong.</h1>
-                    <p>Take a look at the error message below.</p>
+                <div class="oe_structure oe_empty" id="oe_structure_422_layout_1">
+                    <section class="s_text_block container" data-snippet="s_text_block" data-name="Text Block">
+                        <h1 class="mt-5">Oops! Something went wrong.</h1>
+                        <p>Take a look at the error message below.</p>
+                    </section>
                 </div>
                 <t t-if="editable or debug">
                     <t t-call="http_routing.http_error_debug"/>
@@ -186,7 +201,8 @@
                         <t t-call="http_routing.error_message"/>
                     </div>
                 </t>
-        </div>
+                <div class="oe_structure oe_empty" id="oe_structure_422_layout_2" data-editor-message.translate="Drag blocks here to add them bellow error message"/>
+            </div>
         </t>
     </template>
 
