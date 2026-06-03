@@ -67,3 +67,11 @@ test("Adding columns does not introduce extra offset (offset class removed on cl
     await contains("[data-action-id='changeColumnCount'][data-action-value='5']").click();
     expect(":iframe .s_text_block .container > .row > .offset-lg-1").toHaveCount(1);
 });
+
+test("Column count selector is hidden when the row has s_nb_column_fixed", async () => {
+    await setupWebsiteBuilderWithSnippet("s_numbers");
+    await contains(":iframe .s_numbers").click();
+    await waitFor("[data-action-id='setColumnLayout']");
+    expect("[data-action-id='setColumnLayout']").toHaveClass("active");
+    expect("[data-label='Layout'] .dropdown-toggle").toHaveCount(0);
+});
