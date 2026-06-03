@@ -2,6 +2,7 @@
 
 import re
 import urllib.parse
+from datetime import date, datetime
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
@@ -272,6 +273,109 @@ class WebsiteLocatedMixin(models.AbstractModel):
 
     def _get_extra_tracking_values(self, **kwargs):
         return {}
+
+
+class WebsiteStructuredDataMixin(models.AbstractModel):
+    """Mixin to generate Schema.org JSON-LD structured data for website pages."""
+    _name = 'website.structured_data.mixin'
+    _description = 'Website Structured Data Mixin'
+
+    # Limit the number of items in list (e.g. CollectionPage)
+    MAX_JSONLD_LIST_ITEMS = 25
+
+    def _prepare_jsonld_vals(self):
+        """Build the Schema.org property dictionary for this record.
+        Subclasses must override this to return a dict containing at least
+        the ``@type`` key.
+
+        :return: Dictionary of Schema.org properties.
+        :rtype: dict
+        """
+        return {}
+
+    def _get_jsonld_dict(self, is_detail_page=False):
+        """Collect Schema.org dictionaries for the page.
+        Base implementation returns the website's Organization schema.
+        Override to append page-specific schemas.
+
+        :param bool is_detail_page: True if on a record detail page.
+        :return: List of Schema.org dictionaries.
+        :rtype: list[dict]
+        """
+        website = self.env['website'].get_current_website()
+        return [website._prepare_jsonld_vals()]
+
+    def render_jsonld(self, is_detail_page=False):
+        """Render the complete JSON-LD payload for the current page.
+        Collects schemas, appends a BreadcrumbList if applicable, and Returns a
+        JSON-LD object with @context and an @graph array bundling all page
+        schemas, or False if none.
+
+        :param bool is_detail_page: True if on a record detail page.
+        :return: JSON-LD string, or False if no schemas exist.
+        :rtype: str | bool
+        """
+        schemas = [s for s in self._get_jsonld_dict(is_detail_page=is_detail_page) if s]
+        if not schemas:
+            return False
+        breadcrumb_items = self._get_breadcrumb_items(is_detail_page=is_detail_page)
+        if len(breadcrumb_items) > 1:
+            schemas.append(self._build_breadcrumb_jsonld(breadcrumb_items))
+        return json_safe.dumps(
+            {'@context': 'https://schema.org', "@graph": schemas},
+            ensure_ascii=False,
+        )
+
+    def _get_breadcrumb_items(self, is_detail_page=False):
+        """Return ordered ``(name, relative_url)`` pairs for the breadcrumb trail.
+        Override to append model-specific items to the base "Home" item.
+
+        :param bool is_detail_page: True if on a record detail page.
+        :return: List of breadcrumb tuples.
+        :rtype: list[tuple[str, str]]
+        """
+        return [(self.env._('Home'), '/')]
+
+    def _build_breadcrumb_jsonld(self, items):
+        """Build a Schema.org ``BreadcrumbList`` dict from ``(name, url)`` pairs.
+        Resolves relative URLs to absolute.
+
+        :param list[tuple[str, str]] items: Ordered breadcrumb entries.
+        :return: BreadcrumbList schema dictionary.
+        :rtype: dict
+        """
+        website = self.env['website'].get_current_website()
+        base_url = website.get_base_url()
+        return {
+            '@type': 'BreadcrumbList',
+            'itemListElement': [
+                {
+                    '@type': 'ListItem',
+                    'position': i,
+                    'name': name,
+                    'item': url_join(base_url, url),
+                }
+                for i, (name, url) in enumerate(items, start=1)
+            ],
+        }
+
+    def _to_iso_datetime(self, dt):
+        """Convert a date/datetime value to an ISO 8601 string in the user's timezone.
+
+        :param dt: Date or Datetime value, or a falsy value.
+        :return: ISO 8601 formatted string (seconds precision), or None if ``dt``
+            is falsy or not a date/datetime.
+        :rtype: str | None
+        """
+        if not dt:
+            return None
+        # Datetime values are tz-naive UTC and must be localized
+        if isinstance(dt, datetime):
+            return fields.Datetime.context_timestamp(self, dt).isoformat(timespec='seconds')
+        # Date values have no time component and are serialized as-is
+        if isinstance(dt, date):
+            return dt.isoformat()
+        return None
 
 
 class WebsitePublishedMixin(models.AbstractModel):
