@@ -1,4 +1,4 @@
-import { onRendered } from "@web/owl2/utils";
+import { onMounted, onPatched } from "@odoo/owl";
 import {
     click,
     contains,
@@ -49,7 +49,8 @@ test("posting new message should only render relevant part", async () => {
                     }
                 }
             };
-            onRendered(cb);
+            onMounted(cb);
+            onPatched(cb);
             return super.setup();
         },
     });
@@ -92,7 +93,8 @@ test("replying to message should only render relevant part", async () => {
                     }
                 }
             };
-            onRendered(cb);
+            onMounted(cb);
+            onPatched(cb);
             return super.setup();
         },
     });
@@ -131,7 +133,8 @@ test("right-click message selection should only render relevant part", async () 
                     }
                 }
             };
-            onRendered(cb);
+            onMounted(cb);
+            onPatched(cb);
             return super.setup();
         },
     });
