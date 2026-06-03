@@ -6,6 +6,10 @@ Employee created: <a href="#" t-att-data-oe-id="applicant.employee_id.id" data-o
     </template>
 
     <template id="mail_notification_light_without_background" inherit_id="mail.mail_notification_light">
+        <xpath expr="//t[@t-call='mail.notification_preview']" position="before">
+            <t t-set="email_notification_allow_header" t-value="False"/>
+        </xpath>
+
         <xpath expr="//t//table[@role='presentation']" position="attributes">
             <attribute name="style" add="background-color: white;" separator=" "/>
         </xpath>
