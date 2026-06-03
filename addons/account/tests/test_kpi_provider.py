@@ -1,4 +1,5 @@
 from odoo import Command
+from odoo.fields import Domain
 from odoo.tests import tagged, TransactionCase
 
 
@@ -12,10 +13,15 @@ class TestKpiProvider(TransactionCase):
         cls.partner_id = cls.env['res.partner'].create({'name': 'Someone'})
 
         # Clean things for the test
-        cls.env['account.move'].search([
-            '|', ('state', '=', 'draft'),
-            ('statement_line_id.is_reconciled', '=', False),
-        ])._unlink_or_reverse()
+        moves_to_unlink = cls.env['account.move'].search(Domain.OR([
+            [('state', '=', 'draft')],
+            [
+                ('state', '=', 'posted'),
+                ('journal_id.type', '=', 'bank'),
+            ],
+        ]))
+        cls.env['account.payment'].search([('move_id', 'in', moves_to_unlink.ids)]).action_cancel()
+        moves_to_unlink._unlink_or_reverse()
 
     def test_empty_kpi_summary(self):
         # Ensure that nothing gets reported when there is nothing to report
