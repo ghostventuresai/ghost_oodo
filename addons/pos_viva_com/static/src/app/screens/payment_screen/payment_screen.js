@@ -26,6 +26,23 @@ patch(PaymentScreen.prototype, {
             await this.vivaApp.process();
         });
     },
+    async validateOrder(isForceValidate = false) {
+        const wouldUseFastPayment =
+            !this.paymentLines.length ||
+            (!this.currentOrder.is_refund &&
+                this.paymentLines.length === 1 &&
+                this.pos.currency.isNegative(this.paymentLines[0].amount));
+        if (wouldUseFastPayment) {
+            const firstPm = this.payment_methods_from_config[0];
+            if (firstPm && this.vivaApp.use(firstPm)) {
+                const added = await this.addNewPaymentLine(firstPm);
+                if (added !== true) {
+                    return;
+                }
+            }
+        }
+        return super.validateOrder(isForceValidate);
+    },
     async addNewPaymentLine(pm) {
         if (this.vivaApp.use(pm)) {
             let previousAnswer = window.localStorage.getItem("vivawallet_app_answer");
