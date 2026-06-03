@@ -256,14 +256,15 @@ class TestPeppolParticipant(TransactionCase):
 
         # Back to the branch.
         wizard = self.env['peppol.registration'].with_context(allowed_company_ids=branch.ids).create({})
+        peppol_eas, _sep, peppol_endpoint = (self.env.company.ubl_endpoint or '').partition(':')
         self.assertRecordValues(wizard, [{
             'company_id': branch.id,
             'parent_company_id': self.env.company.id,
             'selected_company_id': self.env.company.id,
             'display_use_parent_connection_selection': True,
             'use_parent_connection_selection': 'use_parent',
-            'peppol_eas': (self.env.company.ubl_endpoint or '').partition(':')[0],
-            'peppol_endpoint': (self.env.company.ubl_endpoint or '').partition(':')[2],
+            'peppol_eas': peppol_eas,
+            'peppol_endpoint': peppol_endpoint,
             'phone_number': self.env.company.account_peppol_phone_number,
             'contact_email': self.env.company.account_peppol_contact_email,
         }])
@@ -295,14 +296,15 @@ class TestPeppolParticipant(TransactionCase):
 
         # Back to the initial state.
         wizard = self.env['peppol.registration'].with_context(allowed_company_ids=branch.ids).create({})
+        peppol_eas, _sep, peppol_endpoint = (self.env.company.ubl_endpoint or '').partition(':')
         self.assertRecordValues(wizard, [{
             'company_id': branch.id,
             'parent_company_id': self.env.company.id,
             'selected_company_id': self.env.company.id,
             'display_use_parent_connection_selection': True,
             'use_parent_connection_selection': 'use_parent',
-            'peppol_eas': (self.env.company.ubl_endpoint or '').partition(':')[0],
-            'peppol_endpoint': (self.env.company.ubl_endpoint or '').partition(':')[2],
+            'peppol_eas': peppol_eas,
+            'peppol_endpoint': peppol_endpoint,
             'phone_number': self.env.company.account_peppol_phone_number,
             'contact_email': self.env.company.account_peppol_contact_email,
         }])

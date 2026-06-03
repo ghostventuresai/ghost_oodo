@@ -10,7 +10,7 @@ from odoo import _, fields, models, Command
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 from odoo.tools import formatLang, frozendict, html2plaintext, html_escape, pdf, unique
-from odoo.addons.account.tools.partner_identifiers import (
+from odoo.addons.base.tools.partner_identifiers import (
     ISO_IDENTIFIERS_METADATA,
     normalize_identifier
 )

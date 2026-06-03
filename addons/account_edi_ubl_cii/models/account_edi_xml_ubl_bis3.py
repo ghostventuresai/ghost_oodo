@@ -5,8 +5,8 @@ from odoo import _, api, models
 from odoo.tools import html2plaintext
 from odoo.tools.misc import formatLang, NON_BREAKING_SPACE
 from odoo.addons.account.tools import dict_to_xml
-from odoo.addons.account.tools.country_groups import EUROPEAN_ECONOMIC_AREA_COUNTRY_CODES
-from odoo.addons.account.tools.partner_identifiers import ISO_IDENTIFIERS_METADATA, validate_identifier
+from odoo.addons.base.tools.country_groups import EUROPEAN_ECONOMIC_AREA_COUNTRY_CODES
+from odoo.addons.base.tools.partner_identifiers import ISO_IDENTIFIERS_METADATA, validate_identifier
 from odoo.addons.account_edi_ubl_cii.models.account_edi_common import (
     FloatFmt,
 )

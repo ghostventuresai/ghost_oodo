@@ -13,8 +13,8 @@ from odoo.tools.float_utils import float_round
 from odoo.tools.misc import formatLang, html_escape
 from odoo.tools.xml_utils import find_xml_value
 
-from odoo.addons.account.tools.country_groups import EUROPEAN_ECONOMIC_AREA_COUNTRY_CODES
-from odoo.addons.account.tools.partner_identifiers import (
+from odoo.addons.base.tools.country_groups import EUROPEAN_ECONOMIC_AREA_COUNTRY_CODES
+from odoo.addons.base.tools.partner_identifiers import (
     ISO_IDENTIFIERS_METADATA,
     pick_preferred_identifier,
 )
@@ -230,8 +230,9 @@ class AccountEdiCommon(models.AbstractModel):
 
         - When `partner.ubl_endpoint` is set, splits ``<EAS>:<value>` and returns
           the matching metadata (or an empty dict for EAS codes outside our typed registry).
-        - Otherwise picks the lowest-`sequence`` identifier carrying a Peppol EAS
-          scheme from `_get_all_identifiers()`.
+        - Otherwise picks the lowest-`sequence`` identifier carrying a Peppol EAS scheme from
+          `_get_all_identifiers(enrich=True)` — enriching so deductions (BE_VAT → BE_EN,
+          DK_VAT → DK_CVR, …) are eligible to win even when the user only typed the VAT.
         - Returns `(None, None, {})` when nothing routable is available.
         """
         partner = partner.commercial_partner_id
@@ -239,7 +240,7 @@ class AccountEdiCommon(models.AbstractModel):
             eas, _sep, value = partner.ubl_endpoint.partition(':')
             return eas, value, dict(ISO_IDENTIFIERS_METADATA.get(eas) or {})
         candidate = pick_preferred_identifier(
-            partner._get_all_identifiers(),
+            partner._get_all_identifiers(enrich=True),
             filter_func=lambda k, v, m: m.get('scheme') and v,
             sort_key=lambda k, v, m: (m.get('sequence', 100), k),
         )

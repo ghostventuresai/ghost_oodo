@@ -49,15 +49,13 @@ class NemhandelRegistration(models.TransientModel):
             ('0198', "SE"),
         ],
         compute='_compute_identifier_from_ubl_endpoint',
-        inverse='_inverse_identifier_to_ubl_endpoint',
-        readonly=False,
+        store=True,
         required=True,
     )
     identifier_value = fields.Char(
         string='Nemhandel Endpoint',
         compute='_compute_identifier_from_ubl_endpoint',
-        inverse='_inverse_identifier_to_ubl_endpoint',
-        readonly=False,
+        store=True,
         required=True,
     )
 
@@ -101,11 +99,6 @@ class NemhandelRegistration(models.TransientModel):
             eas, _sep, value = (wizard.company_id.partner_id.ubl_endpoint or '').partition(':')
             wizard.identifier_type = eas if eas in {'0088', '0184', '9918', '0198'} else '0184'
             wizard.identifier_value = value
-
-    def _inverse_identifier_to_ubl_endpoint(self):
-        for wizard in self:
-            if wizard.identifier_type and wizard.identifier_value:
-                wizard.company_id.partner_id.ubl_endpoint = f"{wizard.identifier_type}:{wizard.identifier_value}"
 
     @api.depends('edi_user_id')
     def _compute_edi_mode(self):
@@ -181,6 +174,9 @@ class NemhandelRegistration(models.TransientModel):
                 self.env.ref('base.action_res_company_form').id,
                 _('Company settings')
             )
+
+        if self.identifier_type and self.identifier_value:
+            self.company_id.partner_id.ubl_endpoint = f"{self.identifier_type}:{self.identifier_value}"
 
         if not self.edi_user_id:
             edi_user = self.edi_user_id.sudo()._register_proxy_user(self.company_id, 'nemhandel', self.edi_mode)

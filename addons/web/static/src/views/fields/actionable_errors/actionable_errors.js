@@ -7,7 +7,7 @@ const WARNING_TYPE_ORDER = ["danger", "warning", "info"];
 
 export class ActionableErrors extends Component {
     static props = { errorData: {type: Object} };
-    static template = "account.ActionableErrors";
+    static template = "web.ActionableErrors";
 
     setup() {
         super.setup();

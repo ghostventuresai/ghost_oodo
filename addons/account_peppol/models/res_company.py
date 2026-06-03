@@ -127,7 +127,7 @@ class ResCompany(models.Model):
     def _reset_peppol_configuration(self, soft=False):
         """
         Reset all peppol configuration fields to their default value before registering.
-        The EAS, endpoint, email, and phone number will be recomputed so that branch companies that uses
+        The email and phone number will be recomputed so that branch companies that use
         their parent configuration can have their default values back
         (as these fields will be overwritten for them when they register as parent).
 
@@ -143,7 +143,6 @@ class ResCompany(models.Model):
 
             self._compute_account_peppol_contact_email()
             self._compute_account_peppol_phone_number()
-        self.partner_id._compute_ubl_endpoint()
 
     @api.model
     def _check_phonenumbers_import(self):

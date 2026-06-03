@@ -63,7 +63,7 @@ class AccountEdiXmlUbl_Ro(models.AbstractModel):
         company_id = None
 
         if not _has_vat(commercial_partner.vat):
-            company_id = self._get_party_identifier(commercial_partner)[1]
+            company_id = self._get_additional_identifier('RO_EN')
         else:
             company_id = commercial_partner.vat
 
@@ -81,7 +81,7 @@ class AccountEdiXmlUbl_Ro(models.AbstractModel):
         commercial_partner = partner.commercial_partner_id
 
         if not _has_vat(commercial_partner.vat):
-            value = self._get_party_identifier(commercial_partner)[1]
+            value = self._get_additional_identifier('RO_EN')
             if value:
                 vals['party_node']['cac:PartyLegalEntity'] = [{
                     'cbc:RegistrationName': {'_text': commercial_partner.name},
@@ -153,7 +153,7 @@ class AccountEdiXmlUbl_Ro(models.AbstractModel):
         supplier = vals['supplier'].commercial_partner_id
         if (
             not _has_vat(supplier.vat)
-            and not self._get_party_identifier(supplier)[1]
+            and not supplier._get_additional_identifier('RO_EN')
         ):
             constraints["ciusro_supplier_tax_identifier_required"] = _(
                 "The following partner doesn't have a VAT nor any other Peppol-routable identifier: %s. "

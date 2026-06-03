@@ -186,8 +186,6 @@ class TestAccountEdiUblCii(TestUblCiiCommon, HttpCase):
         partner.vat = 'FR23334175221'
         self.assertEqual(partner.ubl_endpoint, '9957:FR23334175221')
 
-        # Adding the typed FR_SIRET should make the EN-class identifier preferred
-        # over VAT, since it has a lower `sequence` in IDENTIFIERS_METADATA.
         partner.additional_identifiers = {'FR_SIRET': '33417522101010'}
         self.assertEqual(partner.ubl_endpoint, '0009:33417522101010')
 

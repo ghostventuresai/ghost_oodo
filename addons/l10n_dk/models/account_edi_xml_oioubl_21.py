@@ -136,13 +136,7 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
         party_node = super()._get_party_node(vals)
         partner = vals['partner'].commercial_partner_id
         vat = format_vat_number(partner, partner.vat)
-        # Prefer the country's typed registry id (DK_CVR / FR_SIRET) over the VAT for
-        # PartyLegalEntity/CompanyID; fall back to the VAT when no typed id is set.
-        cvr = (
-            format_vat_number(partner, partner._get_additional_identifier('DK_CVR'))
-            or format_vat_number(partner, partner._get_additional_identifier('FR_SIRET'))
-            or vat
-        )
+        cvr = partner, partner._get_additional_identifier('DK_CVR') or vat
         party_node['cac:PartyLegalEntity'].update({
             # Even if not enforced by Schematron, only CVR (CPR which we don't use) can be used
             # https://oioubl21.oioubl.dk/Classes/da/PartyLegalEntity.html
@@ -174,7 +168,8 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
                 dk_cvr = partner.vat[2:] if partner.vat[:2].isalpha() else partner.vat
             endpoint_eas, endpoint_value = ('0184', dk_cvr) if dk_cvr else ('', '')
         else:
-            endpoint_eas, endpoint_value = (partner.ubl_endpoint or '').partition(':')[::2]
+            eas, value, _meta = self._get_party_identifier(partner)
+            endpoint_eas, endpoint_value = eas or '', value or ''
         if endpoint_eas and endpoint_value and endpoint_eas in SCHEME_ID_MAPPING:
             prefix = 'DK' if endpoint_eas in {'0184', '0198'} else ''
             party_node['cbc:EndpointID'] = {

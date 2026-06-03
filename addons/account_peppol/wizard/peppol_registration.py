@@ -79,25 +79,18 @@ class PeppolRegistration(models.TransientModel):
         required=True,
     )
     phone_number = fields.Char(related='selected_company_id.account_peppol_phone_number', readonly=False)
-    # The wizard exposes EAS + endpoint as two separate inputs for ergonomics
-    # (a Selection dropdown + a Char). They are seeded from the selected company's
-    # `ubl_endpoint` at create time and written back to it when the user registers.
     peppol_eas = fields.Selection(
         selection=lambda self: self._get_registrable_eas_selection(),
         compute='_compute_peppol_eas_endpoint',
-        inverse='_inverse_peppol_eas_endpoint',
-        store=True, readonly=False,
+        store=True,
     )
     peppol_endpoint = fields.Char(
         compute='_compute_peppol_eas_endpoint',
-        inverse='_inverse_peppol_eas_endpoint',
-        store=True, readonly=False,
+        store=True,
     )
-    # Convenience input combining the two above; setting this populates both fields.
-    ubl_endpoint = fields.Char(
-        compute='_compute_ubl_endpoint',
-        inverse='_inverse_ubl_endpoint',
-        readonly=False,
+    # Technical convenience field combining the two above; setting this populates both fields.
+    peppol_identifier = fields.Char(
+        compute='_compute_peppol_identifier',
     )
     smp_registration = fields.Boolean(  # you're registering to SMP when you register as a sender+receiver
         string='Register as a receiver',
@@ -108,29 +101,22 @@ class PeppolRegistration(models.TransientModel):
     display_itsme_login = fields.Boolean(compute='_compute_peppol_can_connect_data')
     display_no_auth_buttons = fields.Boolean(compute='_compute_peppol_can_connect_data')
 
-    # -------------------------------------------------------------------------
-    # COMPUTE / INVERSE for the split EAS + endpoint wizard inputs
-    # -------------------------------------------------------------------------
-
     @api.model
     def _get_registrable_eas_selection(self):
         # Also expose the "Odoo Demo ID" pseudo-EAS used for demonstration mode.
         return REGISTRABLE_EAS + [('odemo', "Odoo Demo ID")]
 
+    # -------------------------------------------------------------------------
+    # COMPUTE / INVERSE
+    # -------------------------------------------------------------------------
+
     @api.depends('peppol_eas', 'peppol_endpoint')
-    def _compute_ubl_endpoint(self):
+    def _compute_peppol_identifier(self):
         for wizard in self:
             if wizard.peppol_eas and wizard.peppol_endpoint:
-                wizard.ubl_endpoint = f'{wizard.peppol_eas}:{wizard.peppol_endpoint}'
+                wizard.peppol_identifier = f'{wizard.peppol_eas}:{wizard.peppol_endpoint}'
             else:
-                wizard.ubl_endpoint = False
-
-    def _inverse_ubl_endpoint(self):
-        for wizard in self:
-            raw = wizard.ubl_endpoint or ''
-            eas, _sep, endpoint = raw.partition(':') if ':' in raw else ('', '', '')
-            wizard.peppol_eas = eas or False
-            wizard.peppol_endpoint = endpoint or False
+                wizard.peppol_identifier = False
 
     @api.depends('selected_company_id.ubl_endpoint')
     def _compute_peppol_eas_endpoint(self):
@@ -139,15 +125,6 @@ class PeppolRegistration(models.TransientModel):
             eas, _sep, endpoint = raw.partition(':') if ':' in raw else ('', '', '')
             wizard.peppol_eas = eas or False
             wizard.peppol_endpoint = endpoint or False
-
-    def _inverse_peppol_eas_endpoint(self):
-        for wizard in self:
-            if not wizard.selected_company_id:
-                continue
-            if wizard.peppol_eas and wizard.peppol_endpoint:
-                wizard.selected_company_id.ubl_endpoint = f"{wizard.peppol_eas}:{wizard.peppol_endpoint}"
-            else:
-                wizard.selected_company_id.ubl_endpoint = False
 
     # -------------------------------------------------------------------------
     # ONCHANGE METHODS
@@ -390,11 +367,10 @@ class PeppolRegistration(models.TransientModel):
     def _can_connect(self):
         self.ensure_one()
         db_uuid = self.env['ir.config_parameter'].sudo().get_str('database.uuid')
-        peppol_identifier = f'{self.peppol_eas}:{self.peppol_endpoint}'.lower()
-        connect_token = self._generate_connect_token(peppol_identifier, self.company_id)
+        connect_token = self._generate_connect_token(self.ubl_endpoint, self.company_id)
         callback_url = urljoin(self.get_base_url(), '/peppol/authentication/callback')
         return PeppolIAPConnector(self.company_id).can_connect(
-            peppol_identifier=peppol_identifier,
+            peppol_identifier=self.ubl_endpoint,
             db_uuid=db_uuid,
             callback_url=callback_url,
             connect_token=connect_token,
@@ -467,7 +443,7 @@ class PeppolRegistration(models.TransientModel):
         old_proxy_users = self.env['account_edi_proxy_client.user'].search([
             ('company_id', '=', self.company_id.id),
             ('proxy_type', '=', 'peppol'),
-            ('edi_identification', '=', f'{self.peppol_eas}:{self.peppol_endpoint}')
+            ('edi_identification', '=', self.peppol_identifier)
         ])
         old_proxy_users.active = False
         _logger.debug("De-registering existing Peppol proxy user for company %s", self.company_id.display_name)
@@ -480,7 +456,7 @@ class PeppolRegistration(models.TransientModel):
 
         if self.use_parent_connection:
             self.company_id.write({
-                'ubl_endpoint': f'{self.peppol_eas}:{self.peppol_endpoint}',
+                'ubl_endpoint': self.peppol_identifier,
                 'account_peppol_contact_email': self.contact_email,
                 'account_peppol_phone_number': self.phone_number,
             })
@@ -493,9 +469,8 @@ class PeppolRegistration(models.TransientModel):
             }
 
         # No auth required
-        peppol_identifier = f'{self.peppol_eas}:{self.peppol_endpoint}'.lower()
         db_uuid = self.env['ir.config_parameter'].sudo().get_str('database.uuid')
-        self._create_connection(peppol_identifier, db_uuid, self.company_id)
+        self._create_connection(self.peppol_identifier, db_uuid, self.company_id)
         notifications = {
             'sender': {
                 'message': _('You can now send electronic invoices via Peppol.'),
