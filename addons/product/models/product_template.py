@@ -793,6 +793,18 @@ class ProductTemplate(models.Model):
     def copy(self, default=None):
         copied_tmpls = super().copy(default)
         for template, template_copy in zip(self, copied_tmpls, strict=True):
+            # Do not duplicate archived variants.
+            source_variants = template.with_context(active_test=False).product_variant_ids
+            copied_variants = template_copy.with_context(active_test=False).product_variant_ids
+
+            for source_variant, copied_variant in zip(
+                source_variants,
+                copied_variants,
+                strict=True,
+            ):
+                if not source_variant.active:
+                    copied_variant.unlink()
+
             # Since we don't copy the product template attribute values, we need to match the extra
             # prices.
             for ptav, copied_ptav in zip(
@@ -852,14 +864,14 @@ class ProductTemplate(models.Model):
                         continue
                     pricings.sudo().copy({
                         'product_tmpl_id': template_copy.id,
-                        'product_id': variant_mapping.get(product_id),
+                        'product_id': variant_mapping[product_id],
                     })
         return copied_tmpls
 
     def _duplicate_pricelist_rules_on_copy(self):
         # Safety net, the current heuristic/approach might not be safe enough
         # to be applied by default on all products (inactive variants, exclusions, ...)
-        return False
+        return True
 
     @api.depends('name', 'default_code')
     @api.depends_context('formatted_display_name', 'display_default_code')
