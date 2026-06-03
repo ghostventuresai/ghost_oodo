@@ -39,19 +39,19 @@
     right: $pos-navbar-height * -1/3 ;
 }
 
-.pos .dropdown-menu {
-    padding: 0;
-}
-
-.pos .pos-burger-menu-items .o-dropdown-item {
-    padding: map-get($spacers, 2);
-    border-radius: $border-radius;
-
-    &:hover {
-        background-color: $o-gray-200;
+.pos .pos-burger-menu-items {
+    grid-template-columns: repeat(4, 1fr);
+    
+    .btn {
+        aspect-ratio: 1.3;
     }
-}
-
-.pos .o-dropdown--menu .dropdown-item.focus {
-    background-color: $o-gray-200;
+    
+    &:has(.btn:nth-child(9)):not(:has(.btn:nth-child(10))) .btn:last-child {
+        aspect-ratio: auto;
+        grid-column: 1 / -1;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: map-get($spacers, 2);
+        height: 5rem;
+    }
 }

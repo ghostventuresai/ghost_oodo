@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template" xml:space="preserve">
-    <t t-name="pos_self_order.Navbar" t-inherit="point_of_sale.Navbar" t-inherit-mode="extension">
-        <xpath expr="//DropdownItem/i[hasclass('fa-download')]/.." position="before">
-            <DropdownItem t-if="this.ui.isSmall and this.pos.config.module_pos_restaurant" onSelected="() => this.pos.redirectToQrForm()">
+    <t t-name="pos_self_order.BurgerMenuDialog" t-inherit="point_of_sale.BurgerMenuDialog" t-inherit-mode="extension">
+        <xpath expr="//button/i[hasclass('fa-download')]/.." position="before">
+            <button class="btn" t-if="this.ui.isSmall and this.pos.config.module_pos_restaurant" t-on-click="() => this.do(() => this.pos.redirectToQrForm())">
                 <i class="fa fa-fw fa-qrcode" aria-hidden="true" /> Get QR Codes
-            </DropdownItem>
+            </button>
         </xpath>
     </t>
 </templates>
