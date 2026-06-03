@@ -234,7 +234,7 @@ export class SaleOrderLineProductField extends ProductLabelSectionAndNoteField {
     async _openProductConfigurator(edit = false, selectedComboItems = []) {
         const saleOrderRecord = this.props.record.model.root;
         const saleOrderLine = this.props.record.data;
-        const ptavIds = this._getVariantPtavIds(saleOrderLine);
+        let ptavIds = this._getVariantPtavIds(saleOrderLine);
         let customPtavs = [];
 
         if (edit) {
@@ -242,7 +242,7 @@ export class SaleOrderLineProductField extends ProductLabelSectionAndNoteField {
              * no_variant and custom attribute don't need to be given to the configurator for new
              * products.
              */
-            ptavIds.push(...this._getNoVariantPtavIds(saleOrderLine));
+            ptavIds = [...new Set([...ptavIds, ...this._getNoVariantPtavIds(saleOrderLine)])];
             customPtavs = await this._getCustomPtavs(saleOrderLine);
         }
 
