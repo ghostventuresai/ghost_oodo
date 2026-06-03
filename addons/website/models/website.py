@@ -335,6 +335,8 @@ class Website(models.CachedModel):
                 vals['user_id'] = company._get_public_user().id if company else self.env.ref('base.public_user').id
 
         websites = super().create(vals_list)
+        for website in websites.filtered('logo'):
+            website._ensure_logo_media_attachment()
         websites.company_id._compute_website_id()
         for website in websites:
             website._bootstrap_homepage()
@@ -383,6 +385,9 @@ class Website(models.CachedModel):
 
         result = super(Website, self - public_user_to_change_websites).write(values)
 
+        if 'logo' in values:
+            self._ensure_logo_media_attachment()
+
         if 'cdn_activated' in values or 'cdn_url' in values or 'cdn_filters' in values:
             # invalidate the caches from static node at compile time
             if any(self._ids):
@@ -393,6 +398,31 @@ class Website(models.CachedModel):
             (original_company | self.company_id)._compute_website_id()
 
         return result
+
+    def _ensure_logo_media_attachment(self):
+        """ Clone the bound logo as a media-library attachment so it shows up
+        in the media manager, which hides res_field rows. """
+        self.ensure_one()
+        Attachment = self.env['ir.attachment']
+        bound = Attachment.search([
+            ('res_model', '=', 'website'),
+            ('res_field', '=', 'logo'),
+            ('res_id', '=', self.id),
+        ], limit=1)
+        # Skip the default placeholder.
+        default_logo_checksum = Attachment._compute_checksum(self._default_logo())
+        if not bound or bound.checksum == default_logo_checksum:
+            return
+        # re-saving the same logo bytes shouldn't add another clone.
+        already_mirrored = Attachment.search_count([
+            ('res_model', '=', 'website'),
+            ('res_id', '=', self.id),
+            ('res_field', '=', False),
+            ('checksum', '=', bound.checksum),
+        ], limit=1)
+        if already_mirrored:
+            return
+        bound.copy({'name': bound.name, 'res_field': False})
 
     @api.model
     def _handle_create_write(self, vals):
@@ -755,11 +785,8 @@ class Website(models.CachedModel):
         company = website.company_id
         if logo_attachment_id:
             attachment = self.env['ir.attachment'].browse(logo_attachment_id)
-            attachment.write({
-                'res_model': 'website',
-                'res_field': 'logo',
-                'res_id': website.id,
-            })
+            website.logo = attachment.raw
+            attachment.unlink()
         elif not logo_attachment_id and not company.uses_default_logo:
             website.logo = BinaryBytes(company.logo.content)
 
