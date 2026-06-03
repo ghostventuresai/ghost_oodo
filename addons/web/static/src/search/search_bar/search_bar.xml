@@ -18,7 +18,7 @@
                     t-att-role="facet.domain ? 'button' : 'img'"
                     t-att-class="{
                         'text-bg-action': facet.type == 'groupBy',
-                        'btn btn-primary': facet.type == 'field' || facet.type == 'filter',
+                        'btn btn-primary': facet.type == 'field' || facet.type == 'filter' || facet.type == 'dateFilter',
                         'btn btn-favourite': facet.type == 'favorite'
                     }"
                     >
@@ -35,6 +35,15 @@
                 </div>
 
                 <div class="o_facet_values position-relative d-flex flex-wrap align-items-center ps-2 rounded-end-2 text-wrap overflow-hidden">
+                    <span t-if="facet.type == 'dateFilter'" class="o_date_nav_arrows d-flex align-self-stretch align-items-center border-end me-2 bg-200 ms-n2" style="cursor: pointer">
+                        <span class="d-flex align-self-stretch align-items-center opacity-trigger-hover" t-on-click="() => console.log('a')">
+                            <i class="fa fa-angle-left fa-fw px-2 opacity-75 opacity-100-hover" role="img" aria-label="Previous period"/>
+                        </span>
+                        <span class="align-self-stretch border-start"/>
+                        <span class="d-flex align-self-stretch align-items-center opacity-trigger-hover" t-on-click="() => console.log('b')">
+                            <i class="fa fa-angle-right fa-fw px-2 opacity-75 opacity-100-hover" role="img" aria-label="Next period"/>
+                        </span>
+                    </span>
                     <t t-foreach="facet.values" t-as="facetValue" t-key="facetValue_index">
                         <em t-if="!facetValue_first" class="o_facet_values_sep small fw-bold mx-1 opacity-50" t-out="facet.separator"/>
                         <small class="o_facet_value text-truncate" t-out="facetValue" t-att-title="facet.tooltip or facetValue"/>

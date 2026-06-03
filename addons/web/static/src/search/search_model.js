@@ -1940,7 +1940,7 @@ export class SearchModel extends EventBus {
                         break;
                     }
                     case "dateFilter": {
-                        type = "filter";
+                        type = "dateFilter";
                         const innerFilterDescription = this._getParentFilterDomain(
                             searchItem,
                             activeItem.generatorIds,

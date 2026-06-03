@@ -623,6 +623,9 @@ export class SearchBar extends Component {
         if ((this.env.searchModel.canOrderByCount && facet.type === "groupBy") || !domain) {
             return;
         }
+        // elif (facet.type == "dateFilter") {
+        //     return;
+        // }
         const { resModel } = this.env.searchModel;
         this.dialogService.add(DomainSelectorDialog, {
             resModel,
