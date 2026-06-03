@@ -53,6 +53,15 @@
                         </group>
                     </page>
                 </xpath>
+                <xpath expr="//page[@name='other_info']//group[@name='l10n_es_spanish_electronic_invoicing']"
+                       position="attributes">
+                    <attribute name="invisible">country_code != 'ES'</attribute>
+                </xpath>
+                <xpath expr="//page[@name='other_info']//group[@name='l10n_es_spanish_electronic_invoicing']"
+                       position="inside">
+                    <field name="l10n_es_tbai_original_invoice_date"/>
+                    <field name="l10n_es_tbai_refund_reason"/>
+                </xpath>
             </field>
         </record>
     </data>

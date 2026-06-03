@@ -1,4 +1,5 @@
-from odoo import models
+from odoo import _, models
+from odoo.exceptions import UserError
 
 
 class AccountMoveSendWizard(models.TransientModel):
@@ -15,6 +16,11 @@ class AccountMoveSendWizard(models.TransientModel):
     def action_send_and_print(self, allow_fallback_pdf=False):
         action = super().action_send_and_print(allow_fallback_pdf)
         checkboxes = self.extra_edi_checkboxes or {}
+        if (not (self.move_id.l10n_es_original_invoice_credited or self.move_id.reversed_entry_id)
+                and self.move_id.company_id.account_fiscal_country_id.code == 'ES'
+                and self.move_id.move_type in ['in_refund', 'out_refund']):
+            raise UserError(_("Please create the credit note from the original invoice. "
+                              "If that's not possible, fill in the 'Original Invoice Credited' field."))
         if 'es_facturae' in checkboxes and checkboxes['es_facturae']['checked']:
             # Set partner's invoice_edi_format to 'es_facturae' after sending
             partner = self.move_id.commercial_partner_id
