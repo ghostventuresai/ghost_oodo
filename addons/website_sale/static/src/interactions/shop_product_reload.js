@@ -9,6 +9,7 @@ export async function updateShopContent({
 }) {
     const targetUrl = `${url.pathname}?${searchParams.toString()}`;
     if(!isOffcanvas){
+        debugger;
         redirect(targetUrl);
     }
 
@@ -58,7 +59,7 @@ export async function updateShopContent({
         return data;
 
     } catch (error) {
-        console.warn('[shop_content_updater] update failed:', error);
+        console.warn('[shop_product_reload] update failed:', error);
 
         redirect(targetUrl);
 
