@@ -4,7 +4,7 @@ from odoo.tests import tagged
 
 
 @tagged('post_install_l10n', 'post_install', '-at_install', *TestUblBis3Common.extra_tags)
-class TestUblExportBis3InvoiceSelfBillingBE(TestUblBis3Common, TestUblCiiBECommon):
+class TestUblExportBis3SelfInvoiceBE(TestUblBis3Common, TestUblCiiBECommon):
 
     @classmethod
     def setUpClass(cls):
@@ -29,7 +29,12 @@ class TestUblExportBis3InvoiceSelfBillingBE(TestUblBis3Common, TestUblCiiBECommo
             'street': 'Chaussée de Namur 40',
             'city': 'Ramillies',
             'zip': '1367',
+<<<<<<< 55520e493c0d3ffb920e5abc186e8bc6ae4abe95
             'global_location_number': '9780471117094',
+||||||| 95b53c58faf0ffed2bc6f6788814c2edd3afee1b
+            'global_location_number': '0123456789',
+=======
+>>>>>>> b0d0b0a6435c693a65304bb3f07bc3ac08f309e1
             'country_id': self.ref('base.be'),
         })
         tax_21 = self.percent_tax(21.0, type_tax_use='purchase')
