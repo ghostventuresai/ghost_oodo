@@ -93,3 +93,30 @@ Work entry type "%(name)s" of code "%(code)s", with no country assigned, already
                 name=duplicate.name,
                 code=duplicate.code,
             ))
+
+    def copy_data(self, default=None):
+        default = default or {}
+        data_list = super().copy_data(default)
+        for record, data in zip(self, data_list):
+            if 'code' not in default:
+                data['code'] = record._get_unique_code()
+        return data_list
+
+    def _get_unique_code(self):
+        """Generate a unique code by appending a numeric suffix."""
+        self.ensure_one()
+        original_code = self.code
+        existing_codes = {
+            rec['code']
+            for rec in self.search_read(
+                [
+                    ('code', '=like', f'{original_code}_%'),
+                    ('country_id', '=', self.country_id.id),
+                ],
+                ['code'],
+            )
+        }
+        counter = 1
+        while (new_code := f'{original_code}_{counter}') in existing_codes:
+            counter += 1
+        return new_code
