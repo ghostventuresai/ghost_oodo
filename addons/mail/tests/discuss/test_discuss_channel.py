@@ -67,6 +67,12 @@ class TestChannelInternals(MailCommon, HttpCase):
         channel.write({"active": False})
         self.assertFalse(channel.active)
 
+    @users("admin")
+    def test_unlink_all_employees_channel(self):
+        channel = self.env.ref("mail.channel_all_employees")
+        channel.unlink()
+        self.assertFalse(channel.exists())
+
     @users('employee')
     @freeze_time("2020-03-22 10:42:06")
     def test_channel_members(self):
