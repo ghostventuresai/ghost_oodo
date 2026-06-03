@@ -309,6 +309,48 @@ test("char field translatable", async () => {
     });
 });
 
+test("translate a record still edited in an x2many dialog notifies to save first", async () => {
+    Partner._fields.name.translate = true;
+    Partner._records[0].partner_ids = [2];
+
+    serverState.lang = "en_US";
+    serverState.multiLang = true;
+
+    onRpc("res.lang", "get_installed", () => [
+        ["en_US", "English"],
+        ["fr_BE", "French (Belgium)"],
+    ]);
+    onRpc("get_field_translations", () => [
+        [{ lang: "en_US", source: "", value: "" }],
+        { translation_type: "char", translation_show_source: false },
+    ]);
+
+    await mountView({
+        type: "form",
+        resModel: "res.partner",
+        resId: 1,
+        arch: `
+            <form>
+                <field name="partner_ids">
+                    <list><field name="display_name"/></list>
+                    <form>
+                        <field name="partner_ids">
+                            <list editable="bottom"><field name="name"/></list>
+                        </field>
+                    </form>
+                </field>
+            </form>`,
+    });
+
+    await contains(".o_data_row .o_data_cell").click();
+    await contains("#dialog_0 .o_field_x2many_list_row_add a").click();
+    await contains("#dialog_0 .o_selected_row [name='name'] input").edit("new value");
+    await contains("#dialog_0 .o_field_char .btn.o_field_translate").click();
+
+    expect(".o_notification").toHaveCount(1);
+    expect(".modal .o_translation_dialog").toHaveCount(0);
+});
+
 test("translation dialog should close if field is not there anymore", async () => {
     expect.assertions(4);
     // In this test, we simulate the case where the field is removed from the view
