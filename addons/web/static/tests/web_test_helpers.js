@@ -14,6 +14,7 @@ import { ResCompany } from "./_framework/mock_server/mock_models/res_company";
 import { ResCountry } from "./_framework/mock_server/mock_models/res_country";
 import { ResCurrency } from "./_framework/mock_server/mock_models/res_currency";
 import { ResGroups } from "./_framework/mock_server/mock_models/res_groups";
+import { ResLang } from "./_framework/mock_server/mock_models/res_lang";
 import { ResGroupsPrivilege } from "./_framework/mock_server/mock_models/res_groups_privilege";
 import { ResPartner } from "./_framework/mock_server/mock_models/res_partner";
 import { ResUsers } from "./_framework/mock_server/mock_models/res_users";
@@ -207,6 +208,7 @@ export const webModels = {
     ResCurrency,
     ResGroupsPrivilege,
     ResGroups,
+    ResLang,
     ResPartner,
     ResUsers,
     ResUsersSettings,

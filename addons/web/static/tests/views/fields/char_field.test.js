@@ -11,6 +11,7 @@ import {
     mountView,
     onRpc,
     serverState,
+    webModels,
 } from "@web/../tests/web_test_helpers";
 
 class Currency extends models.Model {
@@ -226,8 +227,16 @@ test("char field in editable list view", async () => {
 });
 
 test("char field translatable", async () => {
-    Partner._fields.name.translate = true;
+    defineModels([webModels.ResLang]);
 
+    Partner._fields.name.translate = true;
+    Partner._translations = {
+        "1,name": {
+            en_US: "yop",
+            fr_BE: "yop français",
+            es_ES: "yop español",
+        },
+    };
     serverState.lang = "en_US";
     serverState.multiLang = true;
 
@@ -237,46 +246,6 @@ test("char field translatable", async () => {
         resId: 1,
     });
 
-    let callGetFieldTranslations = 0;
-    onRpc("res.lang", "get_installed", () => [
-        ["en_US", "English"],
-        ["fr_BE", "French (Belgium)"],
-        ["es_ES", "Spanish"],
-    ]);
-    onRpc("res.partner", "get_field_translations", () => {
-        if (callGetFieldTranslations++ === 0) {
-            return [
-                [
-                    { lang: "en_US", source: "yop", value: "yop" },
-                    { lang: "fr_BE", source: "yop", value: "yop français" },
-                    { lang: "es_ES", source: "yop", value: "yop español" },
-                ],
-                { translation_type: "char", translation_show_source: false },
-            ];
-        } else {
-            return [
-                [
-                    { lang: "en_US", source: "bar", value: "bar" },
-                    { lang: "fr_BE", source: "bar", value: "yop français" },
-                    { lang: "es_ES", source: "bar", value: "bar" },
-                ],
-                { translation_type: "char", translation_show_source: false },
-            ];
-        }
-    });
-    onRpc("res.partner", "update_field_translations", function ({ args, kwargs }) {
-        expect(args[2]).toEqual(
-            { en_US: "bar", es_ES: false },
-            {
-                message:
-                    "the new translation value should be written and the value false voids the translation",
-            }
-        );
-        for (const record of this.env["res.partner"].browse(args[0])) {
-            record[args[1]] = args[2][kwargs.context.lang];
-        }
-        return true;
-    });
     expect("[name=name] input").toHaveClass("o_field_translate");
     await contains("[name=name] input").click();
     expect(".o_field_char .btn.o_field_translate").toHaveCount(1, {
@@ -296,11 +265,11 @@ test("char field translatable", async () => {
     expect(translations[0]).toHaveValue("yop", {
         message: "English translation should be filled",
     });
-    expect(translations[1]).toHaveValue("yop français", {
-        message: "French translation should be filled",
-    });
-    expect(translations[2]).toHaveValue("yop español", {
+    expect(translations[1]).toHaveValue("yop español", {
         message: "Spanish translation should be filled",
+    });
+    expect(translations[2]).toHaveValue("yop français", {
+        message: "French translation should be filled",
     });
     await contains(translations[0]).edit("bar");
     await contains(translations[2]).clear();
@@ -315,16 +284,18 @@ test("char field translatable", async () => {
     expect(translations[0]).toHaveValue("baz", {
         message: "Modified value should be used instead of translation",
     });
-    expect(translations[1]).toHaveValue("yop français", {
-        message: "French translation shouldn't be changed",
+    expect(translations[1]).toHaveValue("yop español", {
+        message: "Spanish translation shouldn't be changed",
     });
-    expect(translations[2]).toHaveValue("bar", {
-        message: "Spanish translation should fallback to the English translation",
+    expect(translations[2]).toHaveValue("baz", {
+        message: "French translation should fallback to the English translation",
     });
 });
 
 test("translation dialog should close if field is not there anymore", async () => {
     expect.assertions(4);
+    defineModels([webModels.ResLang]);
+
     // In this test, we simulate the case where the field is removed from the view
     // this can happen for example if the user click the back button of the browser.
     Partner._fields.name.translate = true;
@@ -346,19 +317,7 @@ test("translation dialog should close if field is not there anymore", async () =
             </sheet>
         </form>`,
     });
-    onRpc("res.lang", "get_installed", () => [
-        ["en_US", "English"],
-        ["fr_BE", "French (Belgium)"],
-        ["es_ES", "Spanish"],
-    ]);
-    onRpc("res.partner", "get_field_translations", () => [
-        [
-            { lang: "en_US", source: "yop", value: "yop" },
-            { lang: "fr_BE", source: "yop", value: "valeur français" },
-            { lang: "es_ES", source: "yop", value: "yop español" },
-        ],
-        { translation_type: "char", translation_show_source: false },
-    ]);
+
     expect("[name=name] input").toHaveClass("o_field_translate");
     await contains("[name=name] input").click();
     await contains(".o_field_char .btn.o_field_translate").click();
@@ -377,6 +336,7 @@ test("translation dialog should close if field is not there anymore", async () =
 
 test("html field translatable", async () => {
     expect.assertions(5);
+    defineModels([webModels.ResLang]);
     Partner._fields.name.translate = true;
 
     serverState.lang = "en_US";
@@ -939,6 +899,7 @@ test("edit a char field should display the status indicator buttons without flic
 });
 
 test("translating a char field inside one2many saves the parent record", async () => {
+    defineModels([webModels.ResLang]);
     Partner._fields.type_id = fields.Many2one({
         relation: "partner.type",
     });

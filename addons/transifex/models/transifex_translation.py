@@ -24,6 +24,7 @@ class TransifexTranslation(models.AbstractModel):
         :rtype: dict
         :return: {module_name: tx_project_name}
         """
+        return {"sale_management": "prout"}
         tx_config_file = ConfigParser()
         projects = {}
         for addon_path in odoo.addons.__path__:
