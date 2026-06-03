@@ -800,7 +800,11 @@ class AccountEdiUBL(models.AbstractModel):
 
             if country_code == 'HU' and not vat.upper().startswith('HU'):
                 vat = 'HU' + vat[:8]
-
+            elif country_code == 'NO':
+                if not vat.upper().startswith('HU'):
+                    vat = 'NO' + vat
+                if vat[-3:] != 'MVA':
+                    vat += 'MVA'
             nodes.append({
                 'cbc:CompanyID': {'_text': vat},
                 'cac:TaxScheme': {
@@ -882,6 +886,22 @@ class AccountEdiUBL(models.AbstractModel):
                 'cbc:CompanyID': {
                     '_text': commercial_partner.vat,
                     'schemeID': '0088',
+                },
+            })
+        elif commercial_partner.country_code == 'NO':
+            no_id = (
+                (
+                    'l10n_no_bronnoysund_number' in self.env['res.partner']._fields
+                    and commercial_partner.l10n_no_bronnoysund_number
+                )
+                or company_registry
+                or vat
+            )
+            nodes.append({
+                'cbc:RegistrationName': {'_text': commercial_partner.name},
+                'cbc:CompanyID': {
+                    '_text': no_id,
+                    'schemeID': '0192',
                 },
             })
         elif commercial_partner.vat and commercial_partner.vat != '/':
