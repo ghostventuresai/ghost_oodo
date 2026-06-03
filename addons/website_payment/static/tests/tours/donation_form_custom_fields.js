@@ -52,8 +52,9 @@ registerWebsitePreviewTour(
         ...addNewField(),
         {
             content: "Set the label of the new field to 'field_1'",
-            trigger: "[data-action-id='setLabelText'] input",
-            run: "edit field_1",
+            trigger:
+                ":iframe .s_website_form_field:nth-last-child(2) .s_website_form_label_content",
+            run: "editor field_1",
         },
         ...clickOnSave(),
     ]
