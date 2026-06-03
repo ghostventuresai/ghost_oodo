@@ -1014,26 +1014,43 @@ class Website(Home):
     @http.route(['/website/get_alt_images'], type='jsonrpc', auth="user", website=True)
     def get_alt_images(self, models):
         result = []
+        current_lang = self.env.context.get('lang')
         for model in models:
             record = request.env[model['model']].browse(model['id'])
-            model['field'] = 'arch_db' if model['field'] == 'arch' else model['field']
-            tree = html.fromstring(str(record[model['field']]))
+            field_name = 'arch_db' if model['field'] == 'arch' else model['field']
+            base_lang = record._get_base_lang()
+            is_translated = current_lang != base_lang
+            record_to_read = record.with_context(check_translations=True) if is_translated else record
+            tree = html.fromstring(str(record_to_read[field_name]))
+            source_imgs = tree.xpath('//img[@src]')
+            if is_translated:
+                source_record = record.with_context(lang=base_lang)
+                source_imgs = html.fromstring(str(source_record[field_name])).xpath('//img[@src]')
             # Only process static img elements (with src) - skip dynamic
             # template images (t-att*)
             for index, el in enumerate(tree.xpath('//img[@src]')):
                 role = el.get('role')
                 decorative = role == "presentation"
                 alt = el.get('alt')
+                source_alt = (
+                    source_imgs[index].get('alt')
+                    if index < len(source_imgs)
+                    else alt
+                )
+                # Alt tag must first be defined in the base language
+                if current_lang != base_lang and not source_alt:
+                    continue
                 if not decorative or alt is None:
                     result.append({
                         "src": el.get("src"),
                         "alt": alt or "",
                         "decorative": False,
                         "updated": False,
+                        "source_sha": sha256((source_alt or "").encode()).hexdigest(),
                         "res_model": model['model'],
                         "res_id": model['id'],
                         "id": f"{model['model']}-{model['id']}-{index}",
-                        "field": model.get('field'),
+                        "field": field_name,
                     })
         return json.dumps(result)
 
