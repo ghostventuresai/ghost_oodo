@@ -1276,6 +1276,28 @@ class MrpProduction(models.Model):
                         production._plan_workorders()
         self.is_outdated_bom = False
 
+    def action_mrp_detailed_operations(self):
+        view_id = self.env.ref('stock.view_stock_move_line_detailed_operation_tree').id
+        lines = self.finished_move_line_ids
+        hide_put_in_pack = bool(lines) and all(line.state == 'done' for line in lines)
+        return {
+            'name': self.env._('Detailed Operations'),
+            'view_mode': 'list',
+            'type': 'ir.actions.act_window',
+            'res_model': 'stock.move.line',
+            'views': [(view_id, 'list')],
+            'domain': [('move_id.production_id', '=', self.id)],
+            'context': {
+                'sml_specific_default': True,
+                'default_production_id': self.id,
+                'default_location_dest_id': self.location_dest_id.id,
+                'default_company_id': self.company_id.id,
+                'picking_code': 'mrp_operation',
+                'create': self.state not in ('done', 'cancel'),
+                'hide_put_in_pack': hide_put_in_pack,
+            }
+        }
+
     def _get_bom_values(self, ratio=1):
         """ Returns the BoM lines, by-products and operations values needed to
         create a new BoM from this Manufacturing Order.
