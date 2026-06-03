@@ -10,7 +10,7 @@ export function createFileViewer() {
      * @param {import("@web/core/file_viewer/file_viewer").FileViewer.props.files[]} file
      * @param {import("@web/core/file_viewer/file_viewer").FileViewer.props.files} files
      */
-    function open(file, files = [file]) {
+    function open(file, onClosePreview, files = [file]) {
         close();
         if (!file.isViewable) {
             return;
@@ -20,13 +20,16 @@ export function createFileViewer() {
             const index = viewableFiles.indexOf(file);
             registry.category("main_components").add(fileViewerId, {
                 Component: FileViewer,
-                props: { files: viewableFiles, startIndex: index, close },
+                props: { files: viewableFiles, startIndex: index, close, onClosePreview },
             });
         }
     }
 
-    function close() {
+    function close(onClosePreview) {
         registry.category("main_components").remove(fileViewerId);
+        if (onClosePreview) {
+            onClosePreview();
+        }
     }
     return { open, close };
 }
