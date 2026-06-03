@@ -810,3 +810,9 @@ class GamificationChallenge(models.Model):
             'badge_id': badge.id,
             'challenge_id': self.id
         })._send_badge()
+
+    def _notify_by_email_get_headers(self, headers=None):
+        # Never use explicit recipients
+        headers = super()._notify_by_email_get_headers(headers=headers)
+        headers.pop('X-Msg-To-Add', False)
+        return headers
