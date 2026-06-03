@@ -99,10 +99,25 @@ class HrLeaveAllocationGenerateMultiWizard(models.TransientModel):
                 mail_notify_force_send=False,
                 mail_activity_automation_skip=True,
             ).create(vals_list)
+<<<<<<< 17a0cbd3b257f21785cec6219e86256e62becc3d
             accrual_allocations = allocations.filtered('accrual_plan_id')
             for date_to, allocation in accrual_allocations.grouped('date_to').items():
                 date_to = min(date_to, date.today()) if date_to else False
                 allocation._process_accrual_plans(date_to)
+||||||| ea3462fb38f1b7bc3de7599d38804d5d33c83acc
+            accrual_allocations = allocations.filtered(lambda a: a.allocation_type == 'accrual')
+            for date_to, allocation in accrual_allocations.grouped('date_to').items():
+                date_to = min(date_to, date.today()) if date_to else False
+                allocation._process_accrual_plans(date_to)
+=======
+            accrual_allocations = allocations.filtered(lambda a: a.allocation_type == 'accrual')
+            if not self.duration:
+                for date_to, allocation in accrual_allocations.grouped('date_to').items():
+                    date_to = min(date_to, date.today()) if date_to else False
+                    update_vals = allocation._get_initialize_accrual_plan_values(self.date_from)
+                    allocation.update(update_vals)
+                    allocation._process_accrual_plans(date_to)
+>>>>>>> 2d106277cf0196906d0c18f07e1f0316c9efa07c
             allocations.filtered(lambda c: c.validation_type not in ('no_validation', 'hr')).action_approve()
             if self.env.user.has_group('hr_holidays.group_hr_holidays_user'):
                 allocations.filtered(lambda c: c.validation_type == 'hr').action_approve()
