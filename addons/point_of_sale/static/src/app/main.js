@@ -51,7 +51,7 @@ whenReady(() => {
                     model: "pos.session",
                     method: "delete_opening_control_session",
                     args: [[pos.session.id]],
-                    kwargs: {},
+                    kwargs: { context: { login_number: parseInt(odoo.login_number) } },
                 },
             });
             navigator.sendBeacon(
