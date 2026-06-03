@@ -6,7 +6,7 @@ from odoo.addons.mass_mailing_sms.tests.common import MassSMSCommon
 from odoo.tests import tagged, Form, RecordCapturer, users, warmup
 
 MOBILE_1, MOBILE_2, MOBILE_3, MOBILE_4 = '+32456998877', '+32456000000', '+32456999999', '+32495123456'
-MAX_CREATE_QUERY_COUNT = 9
+MAX_CREATE_QUERY_COUNT = 11
 
 
 @tagged('at_install', '-post_install')  # LEGACY at_install
@@ -48,14 +48,14 @@ class TestMailingContactFromPartnersSMS(MassSMSCommon, ContactFromPartnerCommon)
             {'name': 'Kate', 'mobile': MOBILE_1},
         ])
 
-        self._assert_linked_contacts(partner_1, contact, query_count=7)
+        self._assert_linked_contacts(partner_1, contact, query_count=8)
         self._assert_linked_contacts(partner_1, contact, query_count=2)  # Fewer as already linked now
 
-        new_contact = self._assert_new_contacts(partner_2, query_count=MAX_CREATE_QUERY_COUNT)
+        new_contact = self._assert_new_contacts(partner_2, query_count=MAX_CREATE_QUERY_COUNT - 1)
         self.assertEqual(new_contact.mobile, partner_2.phone)
         self._assert_new_contacts(
             partner_3 | partner_4 | partner_5,
-            query_count=MAX_CREATE_QUERY_COUNT  # Same count as one with one field
+            query_count=MAX_CREATE_QUERY_COUNT - 1  # Same count as one with one field
         )
 
     @users('user_marketing')
@@ -76,7 +76,7 @@ class TestMailingContactFromPartnersSMS(MassSMSCommon, ContactFromPartnerCommon)
                 ('mobile only', 'email + phone on partner', 'email + phone on contact'),
                 partners,
                 contacts,
-                (7, 6, 6)
+                (8, 7, 7)
         ):
             with self.subTest(case=case):
                 self._assert_linked_contacts(partner, contact, query_count=query_count)
@@ -103,16 +103,17 @@ class TestMailingContactFromPartnersSMS(MassSMSCommon, ContactFromPartnerCommon)
         )
 
         # All MAX_FROM_PARTNERS matchable: half via email_normalized, half via phone_sanitized
-        self._assert_linked_contacts(email_partners_half | phone_partners_half, contacts, query_count=11)
+        self._assert_linked_contacts(
+            email_partners_half | phone_partners_half, contacts, distinct=True, query_count=7 + MAX_FROM_PARTNERS)
 
         # After linking, new_partners are the only unmatched ones (= MAX_FROM_PARTNERS, no error)
         all_partners.invalidate_recordset()
         contacts.invalidate_recordset()
-        with RecordCapturer(self.env['mailing.contact']) as capture, self.assertQueryCount(23):
+        with RecordCapturer(self.env['mailing.contact']) as capture, self.assertQueryCount(24):
             result = self.env['mailing.contact']._from_partners(all_partners)
 
         self.assertEqual(len(result), len(all_partners))
-        self.assertEqual(result.partner_id, all_partners)
+        self.assertEqual(result.partner_ids, all_partners)
         self.assertEqual(capture.records, result - contacts)
         self.assertEqual(len(capture.records), MAX_FROM_PARTNERS)
 

@@ -88,9 +88,9 @@ class MassMailController(main.MassMailController):
         contact = subscription.contact_id
         if (
             not request.env.user.is_public
-            and not contact.partner_id
+            and request.env.user.partner_id not in contact.partner_ids
             and contact[fname_normalized] == request.env.user.partner_id[fname_normalized]
         ):
-            subscription.contact_id.partner_id = request.env.user.partner_id
+            subscription.contact_id.partner_ids |= request.env.user.partner_id
         # add email to session
         request.session[f'mass_mailing_{fname}'] = value

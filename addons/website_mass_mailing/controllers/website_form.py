@@ -32,8 +32,8 @@ class WebsiteNewsletterForm(WebsiteForm):
             return res
         contact_sudo = request.env['mailing.contact'].sudo().browse(res)
         if (
-            not contact_sudo.partner_id
+            request.env.user.partner_id not in contact_sudo.partner_ids
             and contact_sudo.email_normalized == request.env.user.partner_id.email_normalized
         ):
-            contact_sudo.partner_id = request.env.user.partner_id
+            contact_sudo.partner_ids |= request.env.user.partner_id
         return res

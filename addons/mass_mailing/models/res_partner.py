@@ -8,7 +8,7 @@ class ResPartner(models.Model):
     _mailing_enabled = True
 
     mailing_contact_id = fields.Many2one('mailing.contact', compute='_compute_mailing_contact_id', string="Contact")
-    mailing_contact_ids = fields.One2many('mailing.contact', 'partner_id', string="Contacts")
+    mailing_contact_ids = fields.Many2many('mailing.contact', string="Contacts")
 
     @api.depends('email_normalized', 'mailing_contact_ids')
     @api.depends_context('default_list_ids')
@@ -25,7 +25,7 @@ class ResPartner(models.Model):
         active_list_id = self.env['mailing.contact']._get_context_active_list_id()
         for partner in self.filtered('mailing_contact_ids'):
             partner.mailing_contact_id = partner.mailing_contact_ids.sorted(
-                lambda c: c._get_sort_key(list_id=active_list_id, check_partner_sync=True)
+                lambda c: c._get_sort_key(list_id=active_list_id, check_partner=partner)
             )[-1]
             if active_list_id and active_list_id not in partner.mailing_contact_id.subscription_ids.list_id.ids:
                 partner.mailing_contact_id = False
@@ -41,8 +41,8 @@ class ResPartner(models.Model):
 
         return self.env['ir.actions.actions']._for_xml_id('mass_mailing.action_view_mass_mailing_contacts') | {
             'context': {
-                'default_partner_id': self.id,
+                'default_partner_ids': [self.id],
             },
-            'domain': [('partner_id', '=', self.id)],
+            'domain': [('partner_ids', 'in', [self.id])],
             'target': 'current',
         }

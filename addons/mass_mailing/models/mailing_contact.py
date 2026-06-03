@@ -3,7 +3,7 @@
 
 import json
 
-from odoo import _, api, fields, models, tools
+from odoo import _, api, Command, fields, models, tools
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 
@@ -52,7 +52,7 @@ class MailingContact(models.Model):
         help='Opt out flag for a specific mailing list. '
              'This field should not be used in a view without a unique and active mailing list context.')
 
-    partner_id = fields.Many2one('res.partner', string='Contact', index=True)
+    partner_ids = fields.Many2many('res.partner', string='Contacts', index=True)
 
     @api.model
     def fields_get(self, allfields=None, attributes=None):
@@ -225,7 +225,7 @@ class MailingContact(models.Model):
         return self.env._(
             "%(record_name)s created from %(link)s",
             record_name=self.env['ir.model']._get(self._name).name,
-            link=self.partner_id._get_html_link()
+            link=self.partner_ids[0]._get_html_link()
         )
 
     @api.model
@@ -254,19 +254,18 @@ class MailingContact(models.Model):
            one will be linked.
          * If an input partner shares matching criteria with a contact that is
            already linked to another partner, that contact will be returned
-           (staying linked to its original partner).
+           (will also be linked to the input partner).
         """
         # First identify already linked partners using default_list_ids if in context.
         active_list_id = self._get_context_active_list_id()
         if active_list_id:
             partners = partners.with_context(default_list_ids=[active_list_id])
-        contacts = partners.mailing_contact_id
-        partners_unmatched = partners - contacts.partner_id
+        partners_unmatched = partners.filtered(lambda p: not p.mailing_contact_id)
         if len(partners_unmatched) > MAX_FROM_PARTNERS:
             msg = self.env._("Woo, that's too many at once for me! (max=%(count)s)", count=MAX_FROM_PARTNERS)
             raise UserError(msg)
 
-        result_map = {contact.partner_id.id: contact for contact in contacts}
+        result_map = {p.id: p.mailing_contact_id for p in partners if p.mailing_contact_id}
         match_fields = self._from_partners_get_match_unique_field_names()
 
         # Sort partners in descending order in groups to match found/created contacts with that partner
@@ -279,7 +278,7 @@ class MailingContact(models.Model):
             self.search_fetch(Domain.OR(
                 Domain(field_name, 'in', {v for v in partners_to_match.mapped(field_name) if v})
                 for field_name in match_fields
-            ), ['partner_id', *match_fields])
+            ), ['partner_ids', *match_fields])
             if (partners_to_match := partners_unmatched - to_create_distinct)
             else self.browse()
         )
@@ -291,9 +290,7 @@ class MailingContact(models.Model):
                 to_create_shared[key] = partners_to_match
                 continue
             existing_contacts -= matching_contacts
-            for match in matching_contacts:
-                if not match.partner_id:
-                    match.partner_id = latest_partner
+            matching_contacts.partner_ids |= partners_to_match
 
             if len(matching_contacts) > 1:
                 matching_contacts.fetch(['subscription_ids'])
@@ -307,10 +304,14 @@ class MailingContact(models.Model):
         partners_to_create_shared = self.env['res.partner'].concat(p[0] for p in to_create_shared.values())
         if to_create_all := partners_to_create_shared | to_create_distinct:
             vals_list = [self._from_partners_get_create_vals(partner) for partner in to_create_all]
-            new_contacts = self.with_context(mailing_contact_source='partner').create(vals_list).grouped('partner_id')
-            result_map.update({partner.id: new_contacts[partner] for partner in to_create_distinct})
+            new_contacts = self.with_context(mailing_contact_source='partner').create(vals_list)
+            contacts_per_partner = {
+                vals['partner_ids'][0][1]: contact  # link
+                for vals, contact in zip(vals_list, new_contacts)
+            }
+            result_map.update({partner.id: contacts_per_partner[partner.id] for partner in to_create_distinct})
             for shared_partners in to_create_shared.values():
-                result_map.update({partner.id: new_contacts[shared_partners[0]] for partner in shared_partners})
+                result_map.update({partner.id: contacts_per_partner[shared_partners[0].id] for partner in shared_partners})
 
         return self.browse().concat(result_map[partner.id] for partner in partners)
 
@@ -322,7 +323,7 @@ class MailingContact(models.Model):
             'email': partner.email,
             'email_normalized': partner.email_normalized,
             'name': partner.name,
-            'partner_id': partner.id,
+            'partner_ids': [Command.link(partner.id)],
             'tag_ids': partner.category_id,
         }
 
@@ -330,15 +331,15 @@ class MailingContact(models.Model):
     def _from_partners_get_match_unique_field_names(self):
         return ['email_normalized']
 
-    def _get_sort_key(self, list_id=None, check_partner_sync=False):
+    def _get_sort_key(self, list_id=None, check_partner=None):
         """Return contact sorting key for preferred matching ordering.
 
         Priority is given as:
           1. (top) opted out of list_id (if provided)
           2. Subscribed to list_id (if provided)
           3. Highest active subscriptions count
-          4. If check_partner_sync, rank to prefer contact with details still matching its `partner_id`.
-             (unnecessary/inadequate in _from_partners).
+          4. If check_partner is provided, rank to prefer contact with details still matching `check_partner`
+             (res.partner) (unnecessary/inadequate in _from_partners where its used for found matches only).
           5. id (or 4. if not check_partner_sync)
         :param int|None list_id: mailing list id to check subscription and opt-out.
         :rtype: tuple[int]
@@ -352,8 +353,8 @@ class MailingContact(models.Model):
                 is_on_active_list = True
                 is_opted_out_on_active_list |= subscription.opt_out
         rank_values = [is_opted_out_on_active_list, is_on_active_list, active_subscription_count]
-        if check_partner_sync:
-            rank_values.append(self._is_partner_compatible(partner=self.partner_id))
+        if check_partner:
+            rank_values.append(self._is_partner_compatible(partner=check_partner))
         return *rank_values, self.id
 
     def _is_partner_compatible(self, partner, match_fields=None):

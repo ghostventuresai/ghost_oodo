@@ -57,7 +57,7 @@ class TestSnippets(odoo.tests.HttpCase):
         new_contact = self.env['mailing.contact'].search([('email_normalized', '=', partner.email_normalized)], limit=1)
         self.assertTrue(new_contact, 'New contact should be created')
         self.assertFalse(
-            new_contact.partner_id,
+            new_contact.partner_ids,
             'Only authenticated users can link their partner to the mailing contact'
         )
         self.assertEqual(new_contact.list_ids, self.new_mailing_list)
@@ -72,7 +72,7 @@ class TestSnippets(odoo.tests.HttpCase):
         new_contact = self.env['mailing.contact'].search([('email', '=', other_email)], limit=1)
         self.assertTrue(new_contact, 'New contact should be created')
         self.assertFalse(
-            new_contact.partner_id,
+            new_contact.partner_ids,
             "Authenticated users should only be linked to the created mailing contact when subscribing with their email",
         )
         self.assertEqual(new_contact.list_ids, self.new_mailing_list)
@@ -84,5 +84,5 @@ class TestSnippets(odoo.tests.HttpCase):
         )
         new_contact = self.env['mailing.contact'].search([('email_normalized', '=', self.email)])
         self.assertTrue(new_contact, 'New contact should be created')
-        self.assertEqual(new_contact.partner_id, partner)
+        self.assertEqual(new_contact.partner_ids, partner)
         self.assertEqual(new_contact.list_ids, self.new_mailing_list)

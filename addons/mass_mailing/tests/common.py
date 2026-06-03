@@ -451,20 +451,26 @@ class ContactFromPartnerCommon(TransactionCase):
         contacts = contacts or self.env['mailing.contact']
         new_contacts, result = self._capture_from_partners(partners, contacts, query_count)
         if contacts:
-            self.assertFalse(contacts.partner_id)
+            self.assertNotIn(partners, contacts.partner_ids)
             self.assertNotIn(result, contacts)
         self.assertEqual(new_contacts, result, msg=msg)
-        self.assertRecordValues(result, [{'partner_id': partner.id} for partner in partners])
+        self.assertRecordValues(result, [{'partner_ids': partner.ids} for partner in partners])
         return new_contacts
 
-    def _assert_linked_contacts(self, partners, contacts, query_count=None, msg=None):
+    def _assert_linked_contacts(self, partners, contacts, distinct=False, query_count=None, msg=None):
         new_contacts, result = self._capture_from_partners(partners, contacts, query_count)
         self.assertEqual(result, contacts, msg=msg)  # does not check order but allows custom msg
         self.assertFalse(new_contacts)
-        self.assertRecordValues(
-            result,
-            [{'id': contact.id, 'partner_id': partner.id} for contact, partner in zip(contacts, partners)]
-        )
+        if distinct:
+            self.assertRecordValues(
+                result,
+                [{'id': contact.id, 'partner_ids': partner.ids} for contact, partner in zip(contacts, partners)]
+            )
+        else:
+            self.assertRecordValues(
+                result,
+                [{'id': contact.id, 'partner_ids': partners.ids} for contact in contacts]
+            )
 
     def _capture_from_partners(self, partners, contacts, query_count):
         assert_query = self.assertQueryCount if query_count else lambda _: nullcontext()

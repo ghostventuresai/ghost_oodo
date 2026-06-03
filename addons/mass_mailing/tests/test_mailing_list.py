@@ -337,19 +337,19 @@ class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
             {'name': 'Grace', 'email': 'grace@test.example.com'},
         ])
         contact_1, contact_2 = self.env['mailing.contact'].create([
-            {'name': 'Alice', 'email': 'alice@test.example.com', 'partner_id': partner_1.id},
+            {'name': 'Alice', 'email': 'alice@test.example.com', 'partner_ids': [Command.link(partner_1.id)]},
             {'name': 'Bob', 'email': 'bob@test.example.com'},
         ])
 
         self._assert_linked_contacts(partner_1, contact_1, query_count=2)  # Already linked
-        self._assert_linked_contacts(partner_2, contact_2, query_count=7)
-        contact = self._assert_new_contacts(partner_3, query_count=8)
+        self._assert_linked_contacts(partner_2, contact_2, query_count=8)
+        contact = self._assert_new_contacts(partner_3, query_count=9)
         self.assertEqual(contact.email, partner_3.email)
 
     @users('user_marketing')
     @warmup
     def test_from_partners_duplicate_partners_to_one_contact(self):
-        partner_one, partner_newer_duplicate = partners = self.env['res.partner'].create([
+        partners = self.env['res.partner'].create([
             {'name': 'Older', 'email': 'shared@test.example.com'},
             {'name': 'Newer', 'email': 'shared@test.example.com'},
         ])
@@ -358,17 +358,10 @@ class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
             'email': 'shared@test.example.com',
         })
 
-        new_contacts, result = self._capture_from_partners(partners, contact, query_count=7)
+        new_contacts, result = self._capture_from_partners(partners, contact, query_count=8)
         self.assertFalse(new_contacts)
-        self.assertEqual(contact.partner_id, partner_newer_duplicate, 'Newest partner should have been linked.')
+        self.assertEqual(contact.partner_ids, partners, 'Both partner should have been linked.')
         self.assertSequenceEqual(result.ids, [contact.id, contact.id])
-
-        contact.partner_id = partner_one
-
-        new_contacts, result = self._capture_from_partners(partner_newer_duplicate, contact, query_count=3)
-        self.assertFalse(new_contacts)
-        self.assertEqual(result, contact, 'Contact should  have been returned even if not linked to the partner.')
-        self.assertEqual(contact.partner_id, partner_one, 'Existing partner_id should have persisted.')
 
     @users('user_marketing')
     @warmup
@@ -380,15 +373,15 @@ class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
             {'name': 'Jack', 'email': 'jack@test.example.com'},
         ])
         contact_1, contact_2 = self.env['mailing.contact'].create([
-            {'name': 'Henry', 'email': 'henry@test.example.com', 'partner_id': partner_1.id},
+            {'name': 'Henry', 'email': 'henry@test.example.com', 'partner_ids': [Command.link(partner_1.id)]},
             {'name': 'Iris', 'email': 'iris@test.example.com'}
         ])
 
-        with RecordCapturer(self.env['mailing.contact']) as capture, self.assertQueryCount(8):
+        with RecordCapturer(self.env['mailing.contact']) as capture, self.assertQueryCount(10):
             result = self.env['mailing.contact']._from_partners(partner_1 | partner_3 | partner_2)
 
         new_contact = capture.records
-        self.assertEqual(new_contact.partner_id, partner_3)
+        self.assertEqual(new_contact.partner_ids, partner_3)
         self.assertSequenceEqual(result.ids, (contact_1 | new_contact | contact_2).ids)
 
     @users('user_marketing')
@@ -397,15 +390,15 @@ class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
         """Check the performance of calling _from_partners on max number of partners with matchable contacts."""
         nb_create_batches = MAX_FROM_PARTNERS // 100 + (1 if MAX_FROM_PARTNERS % 100 else 0)
         partners, contacts = self._setup_too_many_partners()
-        self._assert_linked_contacts(partners[:MAX_FROM_PARTNERS], contacts, query_count=6 + nb_create_batches)
+        self._assert_linked_contacts(partners[:MAX_FROM_PARTNERS], contacts, distinct=True, query_count=7 + MAX_FROM_PARTNERS)
 
         partners.invalidate_recordset()
         contacts.invalidate_recordset()
-        with RecordCapturer(self.env['mailing.contact']) as capture, self.assertQueryCount(5 + 3 * nb_create_batches):
+        with RecordCapturer(self.env['mailing.contact']) as capture, self.assertQueryCount(6 + 3 * nb_create_batches):
             result = self.env['mailing.contact']._from_partners(partners)  # only half to create now => no error
 
         self.assertEqual(len(result), len(partners))
-        self.assertEqual(result.partner_id, partners)
+        self.assertEqual(result.partner_ids, partners)
         new_records = result - contacts
         self.assertEqual(capture.records, new_records)
         self.assertEqual(len(new_records), MAX_FROM_PARTNERS)
@@ -444,17 +437,17 @@ class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
             {'name': 'Dave', 'email': 'dave@test.example.com'},
             {'name': 'Dave Duplicate', 'email': 'dave@test.example.com'},
          ])
-        self._assert_new_contacts(partner_frank, contact_frank, query_count=7)  # Fewest count as no email to match on
+        self._assert_new_contacts(partner_frank, contact_frank, query_count=8)  # Fewest count as no email to match on
         new_contacts, result = self._capture_from_partners(
             partner_charlie_1 | partner_charlie_2,
             self.env['mailing.contact'],
-            query_count=8,
+            query_count=9,
         )
         self.assertEqual(len(new_contacts), 1)
-        self.assertEqual(new_contacts.partner_id, partner_charlie_2)
+        self.assertEqual(new_contacts.partner_ids, partner_charlie_2)
         self.assertSequenceEqual(result.ids, [new_contacts.id, new_contacts.id])
-        self._assert_linked_contacts(partner_eve_1, contact_eve, query_count=6)
-        self._assert_new_contacts(partner_charlie_3, contact_charlie, query_count=8)  # Extra query to know there is no contact yet
+        self._assert_linked_contacts(partner_eve_1, contact_eve, query_count=7)
+        self._assert_new_contacts(partner_charlie_3, contact_charlie, query_count=9)  # Extra query to know there is no contact yet
         self._assert_linked_contacts(partner_dave, contact_dave_2, msg='the most recent contact should have been linked')
 
     @users('user_marketing')
@@ -487,8 +480,8 @@ class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
 
         self.assertFalse(capture.records)
         self.assertEqual(result, subscribed_contact)
-        self.assertEqual(subscribed_contact.partner_id, partner)
-        self.assertEqual(newer_contact.partner_id, partner)
+        self.assertEqual(subscribed_contact.partner_ids, partner)
+        self.assertEqual(newer_contact.partner_ids, partner)
         self.assertTrue(
             subscribed_contact.subscription_ids.filtered(
                 lambda subscription: subscription.list_id == self.mailing_list_1
@@ -511,7 +504,7 @@ class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
             {
                 'name': 'More Subs',
                 'email': 'prelinked_context@test.example.com',
-                'partner_id': partner.id,
+                'partner_ids': [Command.link(partner.id)],
                 'subscription_ids': [
                     Command.create({'list_id': self.mailing_list_2.id}),
                     Command.create({'list_id': self.mailing_list_3.id}),
@@ -520,7 +513,7 @@ class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
             {
                 'name': 'More Subs Unsynced',
                 'email': 'prelinked_context_unsynced@test.example.com',
-                'partner_id': partner.id,
+                'partner_ids': [Command.link(partner.id)],
                 'subscription_ids': [
                     Command.create({'list_id': self.mailing_list_1.id}),
                     Command.create({'list_id': self.mailing_list_2.id}),
@@ -530,19 +523,19 @@ class TestMailingContactFromPartners(MassMailCommon, ContactFromPartnerCommon):
             {
                 'name': 'Subscribed',
                 'email': 'prelinked_context@test.example.com',
-                'partner_id': partner.id,
+                'partner_ids': [Command.link(partner.id)],
                 'subscription_ids': [Command.create({'list_id': self.mailing_list_1.id, 'opt_out': True})],
             },
         ])
 
         self.assertEqual(more_subs._get_sort_key(
-            self.mailing_list_1.id, check_partner_sync=True),
+            self.mailing_list_1.id, check_partner=partner),
             (False, False, 2, True, more_subs.id))
         self.assertEqual(many_subs_unsynced._get_sort_key(
-            self.mailing_list_1.id, check_partner_sync=True),
+            self.mailing_list_1.id, check_partner=partner),
             (False, True, 3, False, many_subs_unsynced.id))
         self.assertEqual(current_list_sub._get_sort_key(
-            self.mailing_list_1.id, check_partner_sync=True),
+            self.mailing_list_1.id, check_partner=partner),
             (True, True, 0, True, current_list_sub.id))
 
         self.assertEqual(partner.mailing_contact_ids, contacts)
