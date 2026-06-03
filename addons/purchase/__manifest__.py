@@ -3,7 +3,7 @@
 
 {
     'name': 'Purchase',
-    'version': '1.2',
+    'version': '1.3',
     'category': 'Supply Chain/Purchase',
     'sequence': 35,
     'summary': 'Purchase orders, tenders and agreements',
