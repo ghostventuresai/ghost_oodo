@@ -311,10 +311,16 @@ class ResPartner(models.Model):
             return _("The Peppol endpoint is not valid. "
                      "It should contain exactly 10 digits (Company Registry number)."
                      "The expected format is: 1234567890")
+<<<<<<< bf8d785beecac73121634a945367d7b5e24e4874
         if PEPPOL_ENDPOINT_INVALIDCHARS_RE.search(endpoint) or not 1 <= len(endpoint) <= 50:
             return _("The Peppol endpoint (%s) is not valid. It should contain only letters and digit.", endpoint)
         if eas == '0225':
             return self.env._("The Peppol endpoint scheme is reserved. Please install the 'France - E-Invoicing (Approved Platform)' module (l10n_fr_pdp) first")
+||||||| aca0b7289c68fc7a75d47ab313f5f791ebf30f7d
+        if eas == '0225':
+            return self.env._("The Peppol endpoint scheme is reserved. Please install the 'France - E-Invoicing (Approved Platform)' module (l10n_fr_pdp) first")
+=======
+>>>>>>> 313df526e729783940e801457311e47d09838a12
 
     @api.model
     def _get_edi_builder(self, invoice_edi_format):
