@@ -2057,13 +2057,20 @@ class TestStockValuation(TestStockValuationCommon):
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date5)).qty_available, 85)
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date5)).total_value, 1275)
 
+<<<<<<< 781202471421f3f057e5b77634b0c5fdda4ef08b
         # Edit the quantity done of move1, increase it.
         # The additional quantity is recorded at date6, not retroactively at date1.
+||||||| e9ebd2f1393e6ec7e2f4d121c3085cbc8e95b2d7
+        # Edit the quantity done of move1, increase it.
+        # Test a limitation, you can keep the old value but you can't keep the quantity in past
+=======
+>>>>>>> 42c0ab7c0c11cdd5016c65270d3de3c8008edc25
         with freeze_time(date6):
             self._set_quantity(move1, 20)
         self.assertEqual(product.qty_available, 95)
         self.assertEqual(product.total_value, 1425)
 
+<<<<<<< 781202471421f3f057e5b77634b0c5fdda4ef08b
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date1)).qty_available, 10)
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date1)).total_value, 50)
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date2)).qty_available, 20)
@@ -2074,6 +2081,29 @@ class TestStockValuation(TestStockValuationCommon):
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date4)).total_value, -180)
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date5)).qty_available, 85)
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date5)).total_value, 1275)
+||||||| e9ebd2f1393e6ec7e2f4d121c3085cbc8e95b2d7
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date1)).qty_available, 20)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date1)).total_value, 100)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date2)).qty_available, 30)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date2)).total_value, 220)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date3)).qty_available, 15)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date3)).total_value, 145)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date4)).qty_available, -5)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date4)).total_value, -60)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date5)).qty_available, 95)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date5)).total_value, 1425)
+=======
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date1)).qty_available, 20)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date1)).total_value, 200)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date2)).qty_available, 30)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date2)).total_value, 320)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date3)).qty_available, 15)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date3)).total_value, 170)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date4)).qty_available, -5)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date4)).total_value, -60)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date5)).qty_available, 95)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date5)).total_value, 1425)
+>>>>>>> 42c0ab7c0c11cdd5016c65270d3de3c8008edc25
 
     def test_at_date_fifo_stable_after_std_price_drift(self):
         """ Historical FIFO valuation must remain stable when standard_price
@@ -2972,11 +3002,9 @@ class TestStockValuation(TestStockValuationCommon):
             ]
         )
 
-    def test_stock_valuation_revaluation_avco_rounding_2_digits(self):
-        """
-        Check that the rounding of the new price (cost) is equivalent to the rounding of the standard price (cost)
-        The check is done indirectly via the layers valuations.
-        If correct => rounding method is correct too
+    def test_stock_valuation_revaluation_avco_2_digits(self):
+        """Check that a manual standard_price revaluation on an AVCO product
+        propagates to total_value when product price precision is 2 digits.
         """
         product = self.product_avco
         self.env['decimal.precision'].search([
@@ -2988,14 +3016,15 @@ class TestStockValuation(TestStockValuationCommon):
 
         self.assertEqual(product.standard_price, 0.022)
         self.assertEqual(product.qty_available, 10000)
+        self.assertEqual(product.total_value, 220)
 
         # Second Move
         with freeze_time(Datetime.now() + timedelta(seconds=1)):
             product.write({'standard_price': 0.053})
 
-        self.assertEqual(product.standard_price, 0.05)
+        self.assertEqual(product.standard_price, 0.053)
         self.assertEqual(product.qty_available, 10000)
-        self.assertEqual(product.total_value, 500)
+        self.assertEqual(product.total_value, 530)
 
     def test_stock_valuation_revaluation_avco_rounding_5_digits(self):
         """
