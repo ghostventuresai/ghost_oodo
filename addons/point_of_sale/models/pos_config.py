@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import json
+import logging
 from collections import defaultdict
 from datetime import datetime, timedelta
 from uuid import uuid4
@@ -18,6 +19,8 @@ from odoo.addons.point_of_sale.models.pos_printer import format_epson_certified_
 
 DEFAULT_LIMIT_LOAD_PRODUCT = 5000
 DEFAULT_LIMIT_LOAD_PARTNER = 100
+
+_logger = logging.getLogger(__name__)
 
 
 class PosConfig(models.Model):
@@ -1321,3 +1324,37 @@ class PosConfig(models.Model):
 
     def _is_quantities_set(self):
         return self.use_closing_entry_by_product
+
+    def webrtc_announce(self, peer_id, peer_group):
+        self.ensure_one()
+        if not self.env.user.has_group("point_of_sale.group_pos_user"):
+            raise AccessError()
+
+        session = self.env["pos.session"].search([
+            ("config_id", "=", self.id),
+            ("state", "in", ["opened", "opening_control"]),
+        ], limit=1)
+        if not session:
+            raise AccessError()
+
+        self._notify("WEBRTC_PEER_ANNOUNCE", {"peer_id": peer_id, "peer_group": peer_group})
+
+        return {
+            "uuid": peer_id,
+            "bus_channel": self.access_token,
+            "peer_group": peer_group,
+        }
+
+    def webrtc_signal(self, msg):
+        self.ensure_one()
+        if not self.env.user.has_group("point_of_sale.group_pos_user"):
+            raise AccessError()
+
+        session = self.env["pos.session"].search([
+            ("config_id", "=", self.id),
+            ("state", "in", ["opened", "opening_control"]),
+        ], limit=1)
+        if not session:
+            raise AccessError()
+
+        self._notify("WEBRTC_SIGNAL", msg)

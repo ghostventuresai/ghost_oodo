@@ -56,11 +56,20 @@ export class ProductScreen extends Component {
         this.pos = usePos();
         this.ui = useService("ui");
         this.dialog = useService("dialog");
+        this.webrtc = useService("webrtc");
         this.notification = useService("notification");
         this.numberBuffer = useService("number_buffer");
         this.state = useState({
             quantityByProductTmplId: {},
         });
+
+        this.webrtc
+            .register("hello1", (from, name) => {
+                console.log(`👋 Hello from ${from}: ${name}`);
+            })
+            .register("hello2", (from, name) => {
+                console.log(`👋👋 Hello again from ${from}: ${name}`);
+            });
 
         useRouterParamsChecker();
         onMounted(() => {
@@ -146,6 +155,25 @@ export class ProductScreen extends Component {
             },
             onDrop: async (params) => this._sortDrop(params),
         });
+    }
+
+    webrtcLog() {
+        this.webrtc.pushMessage("hello1", ["world1"], { group: "terminal" });
+        this.webrtc.pushMessage("hello2", ["world2"], { group: "terminal", local: true });
+        this.webrtc.debounceSendMessages();
+    }
+
+    webrtcLogCustomerDisplay() {
+        this.webrtc.pushMessage("helloCustomerDisplay", ["Hello Customer Display!"], {
+            group: "customer_display",
+        });
+        this.webrtc.debounceSendMessages();
+    }
+
+    webrtcHelloAll() {
+        this.webrtc.pushMessage("helloAll", ["Hello Everyone!"]);
+        this.webrtc.pushMessage("helloAll", ["Hello Again Everyone!"], { local: true });
+        this.webrtc.debounceSendMessages();
     }
 
     async _sortDrop({ element, previous, next }) {
