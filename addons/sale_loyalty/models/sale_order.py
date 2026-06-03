@@ -81,6 +81,36 @@ class SaleOrder(models.Model):
                 "cost": loyalty_history_data_per_order[order.id]["total_cost"],
             }
 
+    @api.depends("loyalty_data")
+    def _compute_extra_total_fields(self):
+        super()._compute_extra_total_fields()
+
+        for order in self:
+            totals = order.extra_total_fields or {
+                "currency_id": order.currency_id.id,
+                "groups": [],
+            }
+
+            if not order.loyalty_data:
+                order.extra_total_fields = totals
+                continue
+
+            totals["groups"].append({
+                "sequence": 3,
+                "name": "loyalty",
+                "lines": [
+                    {
+                        "label": f'{order.loyalty_data["point_name"]} Issued',
+                        "value": f'{order.loyalty_data["issued"]}',
+                    },
+                    {
+                        "label": f'{order.loyalty_data["point_name"]} Used',
+                        "value": f'{order.loyalty_data["cost"]}',
+                    },
+                ],
+            })
+            order.extra_total_fields = totals
+
     def _compute_gift_card_count(self):
         gift_card_data = dict(
             self.env["loyalty.card"]._read_group(

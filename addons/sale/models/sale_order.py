@@ -343,6 +343,7 @@ class SaleOrder(models.Model):
         string="Un-invoiced Balance", compute="_compute_amount_to_invoice"
     )
     amount_invoiced = fields.Monetary(string="Already invoiced", compute="_compute_amount_invoiced")
+    advantage_tax_incl = fields.Float(string="Total Advantage", compute="_compute_advantage")
 
     invoice_count = fields.Integer(string="Invoice Count", compute="_get_invoiced")
     invoice_ids = fields.Many2many(
@@ -442,6 +443,7 @@ class SaleOrder(models.Model):
         help="Delivery date you can promise to the customer, computed from the minimum lead time of"
         " the order lines.",
     )
+    extra_total_fields = fields.Json(compute="_compute_extra_total_fields")
     is_expired = fields.Boolean(
         string="Is Expired", compute="_compute_is_expired", search="_search_is_expired"
     )
@@ -495,6 +497,14 @@ class SaleOrder(models.Model):
             order.has_archived_products = any(
                 not product.active for product in order.order_line.product_id
             )
+
+    @api.depends(
+        "order_line", "order_line.discount", "order_line.price_unit", "order_line.product_uom_qty"
+    )
+    def _compute_advantage(self):
+        for order in self:
+            _, incl = order._get_advantages()
+            order.advantage_tax_incl = abs(incl)
 
     @api.depends("company_id")
     def _compute_require_signature(self):
@@ -1114,6 +1124,28 @@ class SaleOrder(models.Model):
                 currency=order.currency_id or order.company_id.currency_id,
                 company=order.company_id,
             )
+
+    @api.depends("advantage_tax_incl")
+    def _compute_extra_total_fields(self):
+        for order in self:
+            groups = []
+
+            if order.advantage_tax_incl:
+                groups.append({
+                    "sequence": 1,
+                    "name": False,
+                    "lines": [{
+                        "label": "Total Advantage",
+                        "value": format_amount(
+                                self.env,
+                                order.advantage_tax_incl,
+                                order.currency_id,
+                                order.partner_id.lang,
+                            ),
+                    }],
+                })
+
+            order.extra_total_fields = {"currency_id": order.currency_id.id, "groups": groups}
 
     @api.depends("state")
     @api.depends_context("lang")
