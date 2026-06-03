@@ -1,7 +1,7 @@
 import { PollVotesPanel } from "@mail/core/common/poll_votes_panel";
 import { useDynamicInterval } from "@mail/utils/common/misc";
 
-import { Component, proxy } from "@odoo/owl";
+import { Component, proxy, signal } from "@odoo/owl";
 
 import { _t } from "@web/core/l10n/translation";
 
@@ -17,6 +17,8 @@ export class Poll extends Component {
     static props = ["poll"];
 
     setup() {
+        /** @type {import("@odoo/owl").Signal<Element>} */
+        this.rootRef = signal();
         this.state = proxy({
             isShowingResults: false,
             selectedOptionIds: new Set(),
@@ -90,7 +92,11 @@ export class Poll extends Component {
     }
 
     onClickNumberOfVotes() {
-        this.env.services.dialog.add(PollVotesPanel, { poll: this.props.poll });
+        this.env.services.dialog.add(
+            PollVotesPanel,
+            { poll: this.props.poll },
+            { rootRef: this.rootRef }
+        );
     }
 
     onOptionCheckboxToggle(optionId, checked) {
