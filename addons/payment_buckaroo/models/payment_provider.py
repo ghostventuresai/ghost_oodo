@@ -59,7 +59,7 @@ class PaymentProvider(models.Model):
         :rtype: str
         """
         self.ensure_one()
-        if self.state == "enabled":
+        if self.is_live:
             api_url = "https://checkout.buckaroo.nl/html/"
         else:  # test
             api_url = "https://testcheckout.buckaroo.nl/html/"
