@@ -526,20 +526,16 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 lambda c: c.can_access_from_current_website()
             )
             category_entries = (
-                (not search
-                and available_categories)
-                or available_categories.filtered(lambda c: c.id in search_categories.ids)
-            )
+                not search and available_categories
+            ) or available_categories.filtered(lambda c: c.id in search_categories.ids)
             if not category_entries:
                 parent = category.parent_id
                 available_categories = parent.child_id.filtered(
                     lambda c: c.can_access_from_current_website()
                 )
                 category_entries = (
-                    (not search
-                    and available_categories)
-                    or available_categories.filtered(lambda c: c.id in search_categories.ids)
-                )
+                    not search and available_categories
+                ) or available_categories.filtered(lambda c: c.id in search_categories.ids)
             if not search and not self.env.user._is_internal():
                 # We know the user has access to `categs` and `search_categories` because they come
                 # from a regular `search`, but we have not checked access to `category`'s children,
@@ -650,10 +646,29 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 indent=2,
             )
         values.update(self._get_additional_shop_values(values, **post))
-
+        values["has_available_filters"] = nb_filter_sections > 0
         values["default_expand_filter_sections"] = nb_filter_sections < MAX_EXPANDED_FILTER_SECTIONS
 
         return request.render("website_sale.products", values)
+
+    @route(["/shop/product_reload"], type="jsonrpc", auth="public", website=True)
+    def shop_product_reload(
+        self, page=0, category=None, search="", min_price=0.0, max_price=0.0, tags="", **post
+    ):
+        response = self.shop(
+            page=page,
+            category=category,
+            search=search,
+            min_price=min_price,
+            max_price=max_price,
+            tags=tags,
+            **post,
+        )
+        values = response.qcontext
+
+        html_content = request.env["ir.ui.view"]._render_template("website_sale.products", values)
+
+        return {"count": values["search_count"], "html": str(html_content)}
 
     @route(
         [
