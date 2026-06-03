@@ -29,7 +29,8 @@ export function registerCallAction(id, definition) {
 
 /** @type {CallActionDefinition} */
 export const muteAction = {
-    badge: ({ owner, store }) => store.rtc.microphonePermission !== "granted",
+    badge: ({ owner, store }) =>
+        store.rtc.microphonePermission !== "granted" || store.rtc.showMicrophoneSilentWarning,
     badgeIcon: "fa fa-exclamation",
     condition: ({ owner, store, channel }) =>
         channel?.isSelfInCall && (owner.env.inCallMenu || !store.rtc.selfSession?.is_deaf),
@@ -50,7 +51,7 @@ export const muteAction = {
         if (action.isActive) {
             tags.push(ACTION_TAGS.DANGER);
         }
-        if (store.rtc.microphonePermission !== "granted") {
+        if (store.rtc.microphonePermission !== "granted" || store.rtc.showMicrophoneSilentWarning) {
             tags.push(ACTION_TAGS.DANGER, ACTION_TAGS.WARNING_BADGE);
         }
         return tags;

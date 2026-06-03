@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates>
+    <t t-name="discuss.MicrophoneWarning">
+        <div class="p-2 d-flex flex-row gap-1">
+            <div class="m-1">Your mic is muted by your system settings.</div>
+            <div class="align-self-start cursor-pointer" t-on-click="this.props.close" title="Dismiss warning">
+                <i class="oi oi-large oi-close"/>
+            </div>
+        </div>
+    </t>
+</templates>

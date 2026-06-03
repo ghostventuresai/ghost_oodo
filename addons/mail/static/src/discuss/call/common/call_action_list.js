@@ -1,10 +1,11 @@
 import { useRef } from "@web/owl2/utils";
-import { Component, computed, toRaw } from "@odoo/owl";
+import { Component, computed, Resource, toRaw, useEffect } from "@odoo/owl";
 
 import { isMobileOS } from "@web/core/browser/feature_detection";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 import { useCallActions } from "@mail/discuss/call/common/call_actions";
+import { MicrophoneWarning } from "@mail/discuss/call/common/microphone_warning";
 import { usePopover } from "@web/core/popover/popover_hook";
 import { Tooltip } from "@web/core/tooltip/tooltip";
 import { ActionList } from "@mail/core/common/action_list";
@@ -25,6 +26,22 @@ export class CallActionList extends Component {
         this.root = useRef("root");
         this.popover = usePopover(Tooltip, {
             position: "top-middle",
+        });
+        this.micWarningPopover = usePopover(MicrophoneWarning, {
+            closeOnClickAway: false,
+            closeOnEscape: false,
+            position: "top-middle",
+        });
+        this.buttonElements = new Resource({ name: "call-button-elements" });
+        this.muteButtonEl = computed(() =>
+            this.buttonElements.items().find((el) => el.name === "mute")
+        );
+        useEffect(() => {
+            if (this.muteButtonEl() && this.rtc.showMicrophoneSilentWarning) {
+                this.micWarningPopover.open(this.muteButtonEl(), {});
+            } else {
+                this.micWarningPopover.close();
+            }
         });
         this.actions = computed(() => {
             const partition = toRaw(this.callActions).partition;
