@@ -2030,10 +2030,17 @@ class BaseModel(metaclass=MetaModel):
                 raise ValueError(f'Aggregator "sum_currency" only works on currency field for {fname!r}')
 
             currency_field_name = field.get_currency_field(self)
-            rate_subquery_table = SQL(
-                "(%s)",
-                self.env['res.currency']._get_rates_query(self.env.company, Date.context_today(self)),
+            rates = self.env['res.currency'].with_context(active_test=False).search([])._get_rates(
+                self.env.company,
+                Date.context_today(self),
             )
+            rate_subquery_table = SQL(
+                '(SELECT * FROM (VALUES %s) AS rates(id, rate))',
+                SQL(', ').join(
+                    SQL('(%s, %s)', currency_id, rate)
+                    for currency_id, (rate, __rate_date) in rates.items()
+                ),
+            ) if rates else SQL('(SELECT NULL::integer AS id, NULL::numeric AS rate WHERE FALSE)')
             alias_rate = table._make_alias(f'{currency_field_name}__rates')
             condition = SQL("%s = %s", table[currency_field_name], alias_rate.id)
             table._query.add_join('LEFT JOIN', alias_rate, rate_subquery_table, condition)
