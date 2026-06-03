@@ -48,7 +48,7 @@ class ResPartner(models.Model):
     # COMPUTE METHODS
     # -------------------------------------------------------------------------
 
-    @api.depends('peppol_verification_state', 'peppol_endpoint', 'peppol_eas')
+    @api.depends('peppol_verification_state', 'ubl_endpoint')
     def _compute_pdp_verification_display_state(self):
         for partner in self:
             partner.pdp_verification_display_state = partner._get_pdp_display_verification_state(partner.peppol_verification_state)
@@ -86,7 +86,8 @@ class ResPartner(models.Model):
 
     def _l10n_fr_pdp_get_base_identifier(self):
         self.ensure_one()
-        siret = self.company_registry if self.company_registry and siren_siret_re.match(self.company_registry) else ''
+        registry = self._get_additional_identifier('FR_SIRET') or self._get_additional_identifier('FR_SIREN') or ''
+        siret = registry if siren_siret_re.match(registry) else ''
         siren = siret[:9]
         if len(siret) == 9:
             return 'siren', siren
@@ -99,19 +100,6 @@ class ResPartner(models.Model):
         # We suggest the SIREN (even if the SIRET is filled in).
         # "Everyone" will probably have registered the SIREN on annuaire. (Even if they have a SIRET.)
         return self._l10n_fr_pdp_get_siren()
-
-    def _get_peppol_endpoint_value(self, country_code, field, eas):
-        self.ensure_one()
-        if country_code == 'FR' and field == 'peppol_endpoint' and eas == '0225':
-            return self._get_suggested_pdp_identifier()
-        return super()._get_peppol_endpoint_value(country_code, field, eas)
-
-    def _build_error_peppol_endpoint(self, eas, endpoint):
-        # Extend 'account_edi_ubl_cii' for '0225' endpoint
-        if eas != '0225':
-            return super()._build_error_peppol_endpoint(eas, endpoint)
-        if not self.env["res.company"]._check_pdp_identifier(endpoint):
-            return self.env._("The Peppol endpoint is not valid. The expected format is: SIREN, SIREN_SIRET, SIREN_SIRET_CodeRoutage or SIREN_SuffixeAdressage")
 
     def _get_edi_builder(self, invoice_edi_format):
         # EXTENDS 'account_edi_ubl_cii'
@@ -150,10 +138,11 @@ class ResPartner(models.Model):
 
     @api.model
     @handle_demo
-    def _get_peppol_verification_state(self, peppol_endpoint, peppol_eas, invoice_edi_format, process_type='billing'):
-        proxy_type, edi_identification = self._get_peppol_proxy_identification_info(peppol_eas, peppol_endpoint)
+    def _get_peppol_verification_state(self, ubl_endpoint, invoice_edi_format, process_type='billing'):
+        eas, _sep, endpoint = (ubl_endpoint or '').partition(':')
+        proxy_type, edi_identification = self._get_peppol_proxy_identification_info(eas, endpoint)
         if proxy_type != 'pdp' or self.env.company._get_peppol_proxy_type() != 'pdp':
-            return super()._get_peppol_verification_state(peppol_endpoint, peppol_eas, invoice_edi_format, process_type=process_type)
+            return super()._get_peppol_verification_state(ubl_endpoint, invoice_edi_format, process_type=process_type)
         return self._get_pdp_annuaire_verification_state(edi_identification, invoice_edi_format)
 
     @api.model
@@ -199,7 +188,8 @@ class ResPartner(models.Model):
         return decoded_response.get('result')
 
     def _get_pdp_receiver_identification_info(self):
-        return self._get_peppol_proxy_identification_info(self.peppol_eas, self.peppol_endpoint)
+        eas, _sep, endpoint = (self.ubl_endpoint or '').partition(':')
+        return self._get_peppol_proxy_identification_info(eas, endpoint)
 
     @api.model
     def _get_peppol_proxy_identification_info(self, peppol_eas, peppol_endpoint):

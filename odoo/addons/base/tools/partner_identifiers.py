@@ -13,16 +13,18 @@ from stdnum.ee import registrikood as ee_en
 from stdnum.eu import vat as eu_vat
 from stdnum.fi import ytunnus as fi_en
 from stdnum.fr import nir as fr_cn, siret as fr_siret, siren as fr_siren
+from stdnum.ie import pps as ie_ppsn
 from stdnum.jp import cn as jp_en
 from stdnum.lv import pvn as lv_en
 from stdnum.ma import ice as ma_ice
 from stdnum.no import orgnr as no_en
+from stdnum.ro import cui as ro_cui
 from stdnum.se import orgnr as se_en
 from stdnum.sg import uen as sg_en
 
 from odoo.tools.translate import LazyTranslate
-from odoo.addons.account.tools.partner_identifier_validation import nl_kvk_validate, nl_oin_validate, th_branch_code_validate
-from odoo.addons.account.tools.country_groups import FR_AND_DOM_TOM, SEPA_COUNTRIES
+from odoo.addons.base.tools.partner_identifier_validation import nl_kvk_validate, nl_oin_validate, th_branch_code_validate
+from odoo.addons.base.tools.country_groups import FR_AND_DOM_TOM, SEPA_COUNTRIES
 
 
 _lt = LazyTranslate(__name__)
@@ -42,8 +44,6 @@ GLN_SHARED_VALS = {
     'placeholder': '9780471117094',
     'validation_function': ean.validate,
 }
-
-SHADOWS_GLN = ['HR_EN', 'HU_EN', 'NZ_EN']
 
 TIN_CATEGORIES = ['TIN', 'VAT', 'GST']
 
@@ -107,7 +107,7 @@ IDENTIFIERS_METADATA = {
         'countries': ['BA'],
     },
     'BE_CN': {
-        'sequence': 200,
+        'sequence': 100,
         'scheme': '0008',
         'label': _lt('Citizen Identification'),
         'help': _lt('Belgian national identification number.'),
@@ -188,6 +188,14 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['CY'],
     },
+    'CZ_EN': {
+        'sequence': 10,
+        'label': _lt('IČO'),
+        'help': _lt('Czech business identification number (IČO).'),
+        'placeholder': '12345678',
+        'category': 'EN',
+        'countries': ['CZ'],
+    },
     'CZ_VAT': {
         'scheme': '9929',
         'placeholder': 'CZ12345679',
@@ -200,6 +208,14 @@ IDENTIFIERS_METADATA = {
         'label': _lt('GEBA'),
         'help': _lt('German Electronic Business Address.'),
         'placeholder': '',
+        'countries': ['DE'],
+    },
+    'DE_HRB': {
+        'sequence': 20,
+        'label': _lt('HRB Nr'),
+        'help': _lt('German Commercial Register (Handelsregister) number.'),
+        'placeholder': '0123456789',
+        'category': 'EN',
         'countries': ['DE'],
     },
     'DE_LTW': {
@@ -278,6 +294,11 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['ES'],
     },
+    'ES_EN': {
+        'label': _lt('Company Registry'),
+        'category': 'EN',
+        'countries': ['ES'],
+    },
     'FI_EN': {
         'sequence': 10,
         'scheme': '0216',
@@ -354,6 +375,13 @@ IDENTIFIERS_METADATA = {
         'category': 'TIN',
         'countries': ['GT'],
     },
+    'HK_BRN': {
+        'label': _lt('BRN'),
+        'help': _lt('Business Registration Number.'),
+        'placeholder': _lt('12345678'),
+        'category': 'EN',
+        'countries': ['HK'],
+    },
     'HR_EN': {
         **GLN_SHARED_VALS,
         'sequence': 10,
@@ -387,6 +415,14 @@ IDENTIFIERS_METADATA = {
         'placeholder': '1234567890123456',
         'category': 'TIN',
         'countries': ['ID'],
+    },
+    'IE_PPSN': {
+        'label': _lt('PPSN'),
+        'help': _lt('Ireland Personal Public Service Number.'),
+        'placeholder': '6433435OA',
+        'category': 'CN',
+        'validation_function': ie_ppsn.validate,
+        'countries': ['IE'],
     },
     'IE_VAT': {
         'scheme': '9935',
@@ -434,6 +470,11 @@ IDENTIFIERS_METADATA = {
         'placeholder': 'T7000012050002',
         'category': 'TIN',
         'countries': ['JP'],
+    },
+    'KE_EN': {
+        'label': _lt('Company ID'),
+        'category': 'EN',
+        'countries': ['KE'],
     },
     'KR_TIN': {
         'placeholder': _lt('123-45-67890 or 1234567890'),
@@ -535,6 +576,13 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['MT'],
     },
+    'MU_BRN': {
+        'sequence': 10,
+        'label': _lt('BRN'),
+        'help': _lt('Mauritian Business Registration Number.'),
+        'category': 'EN',
+        'countries': ['MU'],
+    },
     'MX_RFC': {
         'placeholder': 'GODE561231GR8',
         'category': 'TIN',
@@ -551,6 +599,12 @@ IDENTIFIERS_METADATA = {
     'NG_VAT': {
         'scheme': '0244',
         'category': 'VAT',
+        'countries': ['NG'],
+    },
+    'NG_EN': {
+        'label': _lt('Company registry'),
+        'placeholder': _lt('RC123456'),
+        'category': 'EN',
         'countries': ['NG'],
     },
     'NL_KVK': {
@@ -597,6 +651,7 @@ IDENTIFIERS_METADATA = {
     'NZ_EN': {
         **GLN_SHARED_VALS,
         'sequence': 10,
+        'scheme': '0088',
         'label': _lt('NZBN'),
         'help': _lt('New Zealand Business Number.'),
         'category': 'EN',
@@ -636,16 +691,35 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['PT'],
     },
+    'PT_EN': {
+        'label': _lt('Company registry'),
+        'placeholder': _lt('123456'),
+        'category': 'EN',
+        'countries': ['PT'],
+    },
     'RO_VAT': {
         'scheme': '9947',
         'placeholder': _lt('RO1234567897 or 8001011234567 or 9000123456789'),
         'category': 'VAT',
         'countries': ['RO'],
     },
+    'RO_EN': {  # Same as VAT without country prefix. Also called CUI or CIF.
+        'label': _lt('Company registry'),
+        'placeholder': _lt('1234567897'),
+        'category': 'EN',
+        'validation_function': ro_cui.validate,
+        'countries': ['RO'],
+
+    },
     'RS_VAT': {
         'scheme': '9948',
         'placeholder': 'RS101134702',
         'category': 'VAT',
+        'countries': ['RS'],
+    },
+    'RS_EN': {
+        'label': _lt('Company registry'),
+        'category': 'EN',
         'countries': ['RS'],
     },
     'RU_TIN': {
@@ -661,11 +735,12 @@ IDENTIFIERS_METADATA = {
     'SE_EN': {
         'sequence': 10,
         'scheme': '0007',
-        'label': _lt('Company registry'),
+        'label': _lt('Company ID'),
         'help': _lt('Swedish organization number (Organisationsnummer).'),
         'placeholder': '1234567897',
         'category': 'EN',
         'validation_function': se_en.validate,
+        'format': se_en.format,
         'countries': ['SE'],
     },
     'SE_VAT': {
@@ -731,6 +806,11 @@ IDENTIFIERS_METADATA = {
         'validation_function': th_branch_code_validate,
         'countries': ['TH'],
     },
+    'TR_EN': {
+        'label': _lt('Company registry'),
+        'category': 'EN',
+        'countries': ['TR'],
+    },
     'TR_VAT': {
         'scheme': '9952',
         'placeholder': _lt('11111111111 (NIN) or 2222222222 (VKN)'),
@@ -752,6 +832,13 @@ IDENTIFIERS_METADATA = {
         'placeholder': _lt("211003420017"),
         'category': 'TIN',
         'countries': ['UY'],
+    },
+    'UZ_EN': {
+        'sequence': 20,
+        'label': _lt('VAT Registry (VAT ID)'),
+        'placeholder': _lt("402118559023"),
+        'category': 'EN',
+        'countries': ['UZ'],
     },
     'VA_VAT': {
         'scheme': '9953',
@@ -826,17 +913,23 @@ def is_tin(identifier_type):
     return identifier_type in TIN_METADATA
 
 
+def is_additional_identifier(identifier_type):
+    """ Whether the identifier is a non-TIN additional identifier (EN, EDI routing, GLN, ...). """
+    return identifier_type in ADDITIONAL_IDENTIFIERS_METADATA
+
+
 def get_identifier_metadata(identifier_type):
     """Metadata dict for `identifier_type`."""
     return IDENTIFIERS_METADATA.get(identifier_type) or {}
 
 
-def select_preferred_identifier(identifiers, filter_func=None, sort_key=None):
+def pick_preferred_identifier(identifiers, filter_func=None, sort_key=None):
     """ Pick the best identifier from a candidates dict.
 
     :param identifiers: dict {identifier_type: value} as from `_get_all_identifiers()`
     :param filter_func: optional (key, value, metadata) -> bool
     :param sort_key: optional (key, value, metadata) -> comparable
+    :return: dict `{'key': ..., 'value': ..., **metadata}` of the winner, or empty dict if no candidate.
     """
     candidates = []
     for key, value in identifiers.items():
@@ -845,10 +938,11 @@ def select_preferred_identifier(identifiers, filter_func=None, sort_key=None):
             continue
         candidates.append((key, value, meta))
     if not candidates:
-        return (None, None)
+        return {}
     if sort_key:
         candidates.sort(key=lambda c: sort_key(*c))
-    return (candidates[0][0], candidates[0][1])
+    winner_key, winner_value, winner_meta = candidates[0]
+    return {'key': winner_key, 'value': winner_value, **winner_meta}
 
 
 def get_tin_metadata_of_country(country_code):
@@ -896,7 +990,7 @@ def get_deduced_identifiers(key, value):
     if key == 'AT_VAT':
         deduced['AT_EN'] = get_non_prefixed_identifier('AT', value)
     if key == 'AU_ACN':
-        deduced['AU_ANB'] = au_acn.to_abn(value)
+        deduced['AU_ABN'] = au_acn.to_abn(value)
     if key == 'BE_VAT':
         deduced['BE_EN'] = get_non_prefixed_identifier('BE', value)
     if key == 'DK_VAT':
@@ -905,8 +999,8 @@ def get_deduced_identifiers(key, value):
         deduced['FR_SIREN'] = fr_siret.to_siren(value)
     if key == 'SG_GST':
         deduced['SG_UEN'] = value
-    if key == 'LU_VAT':
-        deduced['LU_EN'] = get_non_prefixed_identifier('LU', value)
+    if key == 'RO_VAT':
+        deduced['RO_EN'] = get_non_prefixed_identifier('RO', value)
     return deduced
 
 
@@ -935,6 +1029,12 @@ def is_identifier_void(identifier):
     return identifier in ('/', 'na', 'NA', 'N/A', 'not applicable')
 
 
+def format_identifier(identifier_type, value):
+    if format_function := get_identifier_metadata(identifier_type).get('format'):
+        return format_function(value)
+    return value
+
+
 def normalize_identifier(identifier_type, value):
     """ Very basic normalization of identifier, handle the "no value" placeholders. """
     value = value if not is_identifier_void(value) else None
@@ -954,7 +1054,11 @@ def validate_identifier(identifier_type, value):
     metadata = get_identifier_metadata(identifier_type)
     example = metadata.get('examples') or metadata.get('placeholder')
     function_validation = metadata.get('validation_function')
-    if not function_validation and metadata.get('category') == 'VAT':
+    # For VAT identifiers without a dedicated validator, fall back to eu_vat.validate
+    # only when the value looks like a prefixed EU VAT (starts with a 2-letter code).
+    # Otherwise accept the bare value — many countries (e.g. RO, AT_GOV) use the same
+    # digits as VAT but stored unprefixed.
+    if not function_validation and metadata.get('category') == 'VAT' and value[:2].isalpha():
         function_validation = eu_vat.validate
     if function_validation:
         try:

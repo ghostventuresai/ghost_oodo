@@ -21,7 +21,7 @@ class ResPartner(models.Model):
 
     def _nemhandel_fill_participant_supported_documents(self):
         self.ensure_one()
-        edi_identification = f"{self.nemhandel_identifier_type}:{self.nemhandel_identifier_value}".lower()
+        edi_identification = (self.ubl_endpoint or '').lower()
         participant_info = self._nemhandel_lookup_participant(edi_identification)
         if not participant_info:
             return

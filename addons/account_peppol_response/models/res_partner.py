@@ -20,8 +20,9 @@ class ResPartner(models.Model):
 
     def _peppol_fill_participant_supported_documents(self):
         for partner in self:
-            edi_identification = f"{partner.peppol_eas}:{partner.peppol_endpoint}".lower()
-            participant_info = partner._peppol_lookup_participant(edi_identification)
+            if not partner.ubl_endpoint:
+                continue
+            participant_info = partner._peppol_lookup(partner.ubl_endpoint.lower())
             if not participant_info:
                 continue
             partner.peppol_supported_documents = [service['document_id'] for service in participant_info.get('services', []) if service.get('document_id')]
@@ -34,6 +35,6 @@ class ResPartner(models.Model):
         if not company:
             company = self.env.company
         self_partner = self.with_company(company)
-        if self_partner.peppol_eas and self_partner.peppol_endpoint:
+        if self_partner.ubl_endpoint:
             self_partner._peppol_fill_participant_supported_documents()
         return False

@@ -92,8 +92,9 @@ def _mock_call_peppol_proxy(func, self, endpoint, params=None):
 
 
 def _mock_get_peppol_verification_state(func, self, *args, **kwargs):
-    (endpoint, eas, xml_format) = args
-    if not (eas and endpoint):
+    ubl_endpoint = args[0] if args else kwargs.get('ubl_endpoint')
+    xml_format = args[1] if len(args) > 1 else kwargs.get('invoice_edi_format')
+    if not ubl_endpoint or ':' not in (ubl_endpoint or ''):
         return 'not_verified'
     if not xml_format:
         return 'not_valid'

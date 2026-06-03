@@ -1,5 +1,7 @@
 from odoo import models, _
 
+from odoo.addons.account_edi_ubl_cii.models.account_edi_xml_ubl_bis3 import CHORUS_PRO_SIRET
+
 
 class AccountEdiXmlUbl_Bis3(models.AbstractModel):
     _inherit = 'account.edi.xml.ubl_bis3'
@@ -8,6 +10,17 @@ class AccountEdiXmlUbl_Bis3(models.AbstractModel):
     See Pagero documentation: https://www.pagero.com/onboarding/aife/aife-en#requirements
     Chorus Pro documentation: https://communaute.chorus-pro.gouv.fr/wp-content/uploads/2017/07/Specifications_Externes_Annexe_EDI_V4.22.pdf
     """
+
+    def _ubl_add_party_endpoint_id_node(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        # When the customer is routed via Chorus Pro, override the EndpointID with the AIFE
+        # routing identifier (the partner's own SIRET stays in PartyIdentification/LegalEntity)
+        super()._ubl_add_party_endpoint_id_node(vals)
+        partner = vals['party_vals']['partner']
+        if partner.commercial_partner_id == vals['customer'].commercial_partner_id \
+                and self._is_customer_behind_chorus_pro(vals['customer']):
+            vals['party_node']['cbc:EndpointID']['_text'] = CHORUS_PRO_SIRET
+            vals['party_node']['cbc:EndpointID']['schemeID'] = '0009'
 
     def _export_invoice_constraints(self, invoice, vals):
         constraints = super()._export_invoice_constraints(invoice, vals)

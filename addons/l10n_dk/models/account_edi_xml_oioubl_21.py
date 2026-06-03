@@ -68,10 +68,11 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
             building_number = tools.street_split(partner.street).get('street_number')
             if not building_number:
                 constraints[f"oioubl21_{partner_type}_building_number_required"] = _("The following partner's street number is missing: %s", partner.display_name)
-            if partner.country_code == "FR" and not partner.commercial_partner_id.company_registry:
-                constraints["oioubl21_company_registry_required_for_french_partner"] = _("The company registry is required for french partner: %s", partner.display_name)
+            if partner.country_code == "FR" and not partner.commercial_partner_id._get_additional_identifier('FR_SIRET'):
+                constraints["oioubl21_company_registry_required_for_french_partner"] = _("A SIRET (FR_SIRET) is required for the french partner: %s", partner.display_name)
             constraints[f'oioubl21_{partner_type}_vat_required'] = self._check_required_fields(partner.commercial_partner_id, 'vat')
-        constraints['oioubl21_supplier_company_registry_required'] = self._check_required_fields(vals['supplier'], 'company_registry')
+        if not vals['supplier']._get_additional_identifier('DK_CVR'):
+            constraints['oioubl21_supplier_company_registry_required'] = _("The Danish CVR (DK_CVR) is required for the supplier: %s", vals['supplier'].display_name)
 
         return constraints
 
@@ -135,7 +136,7 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
         party_node = super()._get_party_node(vals)
         partner = vals['partner'].commercial_partner_id
         vat = format_vat_number(partner, partner.vat)
-        cvr = format_vat_number(partner, partner.company_registry) or vat
+        cvr = partner, partner._get_additional_identifier('DK_CVR') or vat
         party_node['cac:PartyLegalEntity'].update({
             # Even if not enforced by Schematron, only CVR (CPR which we don't use) can be used
             # https://oioubl21.oioubl.dk/Classes/da/PartyLegalEntity.html
@@ -159,19 +160,31 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
                     'cbc:Name': {'_text': 'Moms'},
                 },
             })
-        if partner.nemhandel_identifier_type and partner.nemhandel_identifier_value:
-            prefix = 'DK' if partner.nemhandel_identifier_type in {'0184', '0198'} else ''
+        if partner.country_code == 'DK':
+            # OIOUBL identifies a Danish party by its CVR regardless of any user-set
+            # ubl_endpoint that targets a non-Danish scheme.
+            dk_cvr = partner._get_additional_identifier('DK_CVR')
+            if not dk_cvr and partner.vat:
+                dk_cvr = partner.vat[2:] if partner.vat[:2].isalpha() else partner.vat
+            endpoint_eas, endpoint_value = ('0184', dk_cvr) if dk_cvr else ('', '')
+        else:
+            eas, value, _meta = self._get_party_identifier(partner)
+            endpoint_eas, endpoint_value = eas or '', value or ''
+        if endpoint_eas and endpoint_value and endpoint_eas in SCHEME_ID_MAPPING:
+            prefix = 'DK' if endpoint_eas in {'0184', '0198'} else ''
             party_node['cbc:EndpointID'] = {
-                '_text': f'{prefix}{partner.nemhandel_identifier_value}',
-                'schemeID': SCHEME_ID_MAPPING[partner.nemhandel_identifier_type],
+                '_text': f'{prefix}{endpoint_value}',
+                'schemeID': SCHEME_ID_MAPPING[endpoint_eas],
             }
-        if partner.nemhandel_identifier_value or partner.ref:
-            prefix = 'DK' if partner.nemhandel_identifier_type in {'0184', '0198'} else ''
             party_node['cac:PartyIdentification'] = {
                 'cbc:ID': {
-                    '_text': f'{prefix}{partner.nemhandel_identifier_value or partner.ref}',
-                    'schemeID': SCHEME_ID_MAPPING[partner.nemhandel_identifier_type],
+                    '_text': f'{prefix}{endpoint_value}',
+                    'schemeID': SCHEME_ID_MAPPING[endpoint_eas],
                 }
+            }
+        elif partner.ref:
+            party_node['cac:PartyIdentification'] = {
+                'cbc:ID': {'_text': partner.ref},
             }
 
         return party_node

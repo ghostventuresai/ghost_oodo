@@ -67,9 +67,9 @@ def _mock_pdp_annuaire_lookup_participant(func, self, edi_identification):
     return {'in_annuaire': peppol_eas == '0225'}
 
 
-def _mock_get_peppol_verification_state(func, self, peppol_endpoint, peppol_eas, invoice_edi_format, process_type='billing'):
-    if peppol_eas != '0225':
-        return func(self, peppol_endpoint, peppol_eas, invoice_edi_format, process_type=process_type)
+def _mock_get_peppol_verification_state(func, self, ubl_endpoint, invoice_edi_format, process_type='billing'):
+    if (ubl_endpoint or '').partition(':')[0] != '0225':
+        return func(self, ubl_endpoint, invoice_edi_format, process_type=process_type)
     if not invoice_edi_format:
         return 'not_valid'
     if invoice_edi_format != 'ubl_21_fr':
@@ -80,8 +80,8 @@ def _mock_get_peppol_verification_state(func, self, peppol_endpoint, peppol_eas,
 def _mock_button_verify_partner_endpoint(func, self, company=None):
     self.ensure_one()
     company = company or self.env.company
-    endpoint, eas, edi_format = self.peppol_endpoint, self.peppol_eas, self._get_peppol_edi_format()
-    state = _mock_get_peppol_verification_state(ResPartner._get_peppol_verification_state, self, endpoint, eas, edi_format)
+    edi_format = self._get_peppol_edi_format()
+    state = _mock_get_peppol_verification_state(ResPartner._get_peppol_verification_state, self, self.ubl_endpoint, edi_format)
     self.with_company(company).peppol_verification_state = state
 
 

@@ -40,8 +40,24 @@ class NemhandelRegistration(models.TransientModel):
     phone_number = fields.Char(related='company_id.nemhandel_phone_number', readonly=False, inverse='_inverse_phone_number')
     l10n_dk_nemhandel_proxy_state = fields.Selection(related='company_id.l10n_dk_nemhandel_proxy_state', readonly=False)
     verification_code = fields.Char(related='edi_user_id.nemhandel_verification_code', readonly=False)
-    identifier_type = fields.Selection(related='company_id.nemhandel_identifier_type', readonly=False, required=True)
-    identifier_value = fields.Char(related='company_id.nemhandel_identifier_value', readonly=False, required=True)
+    identifier_type = fields.Selection(
+        string='Nemhandel Endpoint Type',
+        selection=[
+            ('0088', "EAN/GLN"),
+            ('0184', "CVR"),
+            ('9918', "IBAN"),
+            ('0198', "SE"),
+        ],
+        compute='_compute_identifier_from_ubl_endpoint',
+        store=True,
+        required=True,
+    )
+    identifier_value = fields.Char(
+        string='Nemhandel Endpoint',
+        compute='_compute_identifier_from_ubl_endpoint',
+        store=True,
+        required=True,
+    )
 
     # -------------------------------------------------------------------------
     # ONCHANGE METHODS
@@ -76,6 +92,13 @@ class NemhandelRegistration(models.TransientModel):
     def _compute_edi_user_id(self):
         for wizard in self:
             wizard.edi_user_id = wizard.company_id.nemhandel_edi_user
+
+    @api.depends('company_id.partner_id.ubl_endpoint')
+    def _compute_identifier_from_ubl_endpoint(self):
+        for wizard in self:
+            eas, _sep, value = (wizard.company_id.partner_id.ubl_endpoint or '').partition(':')
+            wizard.identifier_type = eas if eas in {'0088', '0184', '9918', '0198'} else '0184'
+            wizard.identifier_value = value
 
     @api.depends('edi_user_id')
     def _compute_edi_mode(self):
@@ -151,6 +174,9 @@ class NemhandelRegistration(models.TransientModel):
                 self.env.ref('base.action_res_company_form').id,
                 _('Company settings')
             )
+
+        if self.identifier_type and self.identifier_value:
+            self.company_id.partner_id.ubl_endpoint = f"{self.identifier_type}:{self.identifier_value}"
 
         if not self.edi_user_id:
             edi_user = self.edi_user_id.sudo()._register_proxy_user(self.company_id, 'nemhandel', self.edi_mode)

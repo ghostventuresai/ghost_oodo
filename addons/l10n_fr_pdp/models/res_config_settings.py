@@ -35,6 +35,12 @@ class ResConfigSettings(models.TransientModel):
         Franchised VAT Regime (Bimonthly) : transactions reported bimonthly, payments reported bimonthly
         """,
     )
+    account_peppol_eas = fields.Char(compute='_compute_account_peppol_eas')
+
+    @api.depends('account_peppol_ubl_endpoint')
+    def _compute_account_peppol_eas(self):
+        for record in self:
+            record.account_peppol_eas = (record.account_peppol_ubl_endpoint or '').partition(':')[0]
 
     def action_open_pdp_form(self):
         registration_wizard = self.env['pdp.registration'].create({'company_id': self.company_id.id})

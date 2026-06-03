@@ -71,7 +71,9 @@ class AccountMove(models.Model):
 
     def action_send_and_print(self):
         for move in self:
-            move.commercial_partner_id.button_nemhandel_check_partner_endpoint(company=move.company_id)
+            partner = move.commercial_partner_id.with_company(move.company_id)
+            if partner.is_using_nemhandel:
+                partner.button_nemhandel_check_partner_endpoint(company=move.company_id)
         return super().action_send_and_print()
 
     def _need_ubl_cii_xml(self, ubl_cii_format):

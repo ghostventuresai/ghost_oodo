@@ -3,6 +3,7 @@ from . import ubl_21_invoice
 from . import ubl_21_credit_note
 from . import ubl_21_debit_note
 from . import ubl_21_order
+from . import ubl_cii_formats
 
 from .ubl_21_invoice import Invoice
 from .ubl_21_credit_note import CreditNote
