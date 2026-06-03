@@ -13,6 +13,8 @@ import { getMimetype } from "@html_editor/utils/image";
 import { WebsiteDialog } from "./dialog";
 import { Component, onMounted, onWillStart } from "@odoo/owl";
 import wUtils from "@website/js/utils";
+import { PagePropertiesDialog } from "@website/components/dialog/page_properties";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
 // This replaces \b, because accents(e.g. à, é) are not seen as word boundaries.
 // Javascript \b is not unicode aware, and words beginning or ending by accents won't match \b
@@ -28,6 +30,8 @@ export const seoContext = reactive({
     defaultTitle: "",
     updatedAlts: [],
     brokenLinks: [],
+    generated: false,
+    altAttributes: [],
 });
 
 const LINK_CHECK_BASE_OPTIONS = {
@@ -170,12 +174,29 @@ const getSeo = async (self, onlyKeywords = false) => {
 
     const keywords = extractKeywords();
     if (keywords.length) {
-        self.seoContext.keywords = keywords;
+        self.seoContext.keywords.push(...keywords.filter((kw) => !self.seoContext.keywords.includes(kw)));
     }
     if (!onlyKeywords) {
         self.seoContext.title = htmlToTextContentInline(self.seoContext.defaultTitle);
         self.seoContext.description = extractDescription();
+        self.seoContext.altAttributes.forEach(async (img) => {
+            if (img.alt || img.decorative) {
+                return;
+            }
+            img.updated = true;
+            const response = await fetch(img.src);
+            const contentDisposition = response.headers.get("Content-Disposition");
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
+                if (filenameMatch[1]) {
+                    console.log(filenameMatch[1])
+                    img.alt = filenameMatch[1];
+                }
+            }
+        });
     }
+    self.seoContext.updatedAlts = self.seoContext.altAttributes.filter((img) => img.updated);
+    self.seoContext.generated = true;
 };
 
 class MetaImage extends Component {
@@ -422,6 +443,10 @@ class MetaKeywords extends Component {
 
         this.maxKeywords = 10;
 
+        this.translatedStrings = {
+            removeAllKeywordsButton: _t("Remove all keywords"),
+        };
+
         onWillStart(async () => {
             this.languages = await rpc("/website/get_languages");
             this.state.language = this.getLanguage();
@@ -451,7 +476,7 @@ class MetaKeywords extends Component {
 
     addKeyword(keyword) {
         keyword = keyword.replaceAll(/,\s*/gi, " ").trim();
-        if (keyword && !this.isFull && !this.seoContext.keywords.includes(keyword)) {
+        if (keyword && !this.seoContext.keywords.includes(keyword)) {
             this.seoContext.keywords.push(keyword);
             this.state.keyword = "";
         }
@@ -459,6 +484,14 @@ class MetaKeywords extends Component {
 
     removeKeyword(keyword) {
         this.seoContext.keywords = this.seoContext.keywords.filter((kw) => kw !== keyword);
+        if (!this.seoContext.keywords.length) {
+            this.seoContext.generated = false;
+        }
+    }
+
+    removeAllKeywords() {
+        this.seoContext.keywords = [];
+        this.seoContext.generated = false;
     }
 }
 
@@ -556,6 +589,9 @@ export class TitleDescription extends Component {
         defaultTitle: String,
         previewDescription: String,
         url: String,
+        isPublished: Boolean,
+        visibility: String,
+        openPagePropertiesDialog: Function,
     };
     static components = {
         SEOPreview,
@@ -767,7 +803,6 @@ export class SeoChecks extends Component {
         } = this.website.currentWebsite;
         this.object = seoObject || mainObject;
         this.state = useState({
-            altAttributes: [],
             checkingLinks: false,
             checkedLinks: false,
             counterLinks: 0,
@@ -775,7 +810,7 @@ export class SeoChecks extends Component {
         });
         this.imgUpdated = this.imgUpdated.bind(this);
         onWillStart(async () => {
-            this.state.altAttributes = await this.getAltAttributes();
+            this.seoContext.altAttributes = await this.getAltAttributes();
             this.seoContext.updatedAlts = [];
         });
         onMounted(() => {
@@ -785,7 +820,7 @@ export class SeoChecks extends Component {
 
     imgUpdated(img) {
         img.updated = true;
-        this.seoContext.updatedAlts = this.state.altAttributes.filter((img) => img.updated);
+        this.seoContext.updatedAlts = this.seoContext.altAttributes.filter((img) => img.updated);
     }
 
     async getAltAttributes() {
@@ -982,6 +1017,8 @@ export class OptimizeSEODialog extends Component {
 
             // If website.page, hide the google preview & tell user his page is currently unindexed
             this.isIndexed = "website_indexed" in this.data ? this.data.website_indexed : true;
+            this.isPublished = this.website.currentWebsite.metadata.isPublished;
+            this.visibility = (await this.orm.read("website.page", [mainObject.id], ["visibility"]))[0].visibility
             this.seoNameHelp = _t(
                 "This value will be escaped to be compliant with all major browsers and used in url. Keep it empty to use the default name of the record."
             );
@@ -1022,6 +1059,26 @@ export class OptimizeSEODialog extends Component {
             } else {
                 seoContext.keywords = [];
             }
+            seoContext.generated = seoContext.keywords.length > 0;
+        });
+    }
+
+    openPagePropertiesDialog() {
+        const saveAndOpen = async () => {
+            this.dialogs.add(PagePropertiesDialog, {
+            ...(await this._getProps({ orm: this.orm, website: this.website })),
+            });
+            await this.save(false);
+        }
+        this.dialogs.add(ConfirmationDialog, {
+            title: _t("Unsaved changes"),
+            body: _t(
+                "You made changes to your page's SEO settings, do you want to save them?"
+            ),
+            confirmLabel: _t("Save and go to Page Properties"),
+            cancelLabel: _t("Go back"),
+            confirm: saveAndOpen,
+            cancel: () => {},
         });
     }
 
@@ -1039,6 +1096,50 @@ export class OptimizeSEODialog extends Component {
 
     get pageDocumentElement() {
         return this.website.pageDocument.documentElement;
+    }
+
+    async _getProps({ orm, website }) {
+        const mainObject = website.currentWebsite.metadata.mainObject;
+        const isPage = mainObject.model === "website.page";
+        const model = isPage ? "website.page.properties" : "website.page.properties.base";
+        const websiteId = website.currentWebsite.id;
+        const getNormalizedPath = () => {
+            let path = website.currentLocation;
+            if (!path) {
+                try {
+                    path = new URL(website.currentWebsite.metadata.path).pathname;
+                } catch {
+                    path = website.currentWebsite.metadata.path || "/";
+                }
+            }
+            if (path && !path.startsWith("/")) {
+                path = `/${path}`;
+            }
+            return path || "/";
+        };
+        const recordValues = isPage
+            ? {
+                  target_model_id: mainObject.id,
+                  website_id: websiteId,
+              }
+            : {
+                  target_model_id: `${mainObject.model},${mainObject.id}`,
+                  url: getNormalizedPath(),
+                  website_id: websiteId,
+              };
+        return {
+            resId: await orm.call(model, "create", [recordValues]),
+            resModel: model,
+            onRecordSaved: async (record) => {
+                const page = isPage
+                    ? (await orm.read("website.page", [mainObject.id], ["website_id", "url"]))[0]
+                    : undefined;
+                return website.goToWebsite({
+                    websiteId: page?.website_id?.[0] ?? website.currentWebsite.id,
+                    path: page?.url ?? website.currentWebsite.metadata.path,
+                });
+            },
+        }
     }
 
     async getImages() {
@@ -1071,7 +1172,7 @@ export class OptimizeSEODialog extends Component {
         return el && el.content;
     }
 
-    async save() {
+    async save(refresh = true) {
         const data = {};
         if (this.canEditTitle) {
             data.website_meta_title = seoContext.title;
@@ -1141,11 +1242,13 @@ export class OptimizeSEODialog extends Component {
 
         await Promise.all(rpcCalls);
 
-        this.website.goToWebsite({
-            path: this.url.replace(
-                this.previousSeoName || this.seoNameDefault,
-                seoContext.seoName || this.seoNameDefault
-            ),
-        });
+        if (refresh) {
+            this.website.goToWebsite({
+                path: this.url.replace(
+                    this.previousSeoName || this.seoNameDefault,
+                    seoContext.seoName || this.seoNameDefault
+                ),
+            });
+        }
     }
 }
