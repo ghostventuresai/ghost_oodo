@@ -1,5 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Demo Template -->
+    <template id="demo_body_default_template">
+        <div class="o_layout o_default_theme oe_unremovable oe_unmovable" data-name="Mailing">
+            <div class="container o_mail_wrapper oe_unremovable oe_unmovable" style="border-collapse:collapse;">
+                    <t t-call="mass_mailing.theme_default_template"/>
+            </div>
+        </div>
+    </template>
+
+
+    <template id="mass_mail_sale_order_0_arch">
+        <div data-name="Mailing" class="o_layout oe_unremovable oe_unmovable o_empty_theme" style="background-color: #F7F7F7;"><style id="design-element">.o_layout .o_mail_wrapper .o_mail_wrapper_td hr { border-top-width: var(--separator-border-top-width) !important; border-style: var(--separator-border-style); border-color: var(--separator-border-color); width: var(--separator-width); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-secondary.btn-sm { font-size: var(--btn-secondary-sm-font-size); padding-left: var(--btn-secondary-sm-padding-x); padding-right: var(--btn-secondary-sm-padding-x); padding-top: var(--btn-secondary-sm-padding-y); padding-bottom: var(--btn-secondary-sm-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-outline-secondary.btn-sm { font-size: var(--btn-secondary-sm-font-size); padding-left: var(--btn-secondary-sm-padding-x); padding-right: var(--btn-secondary-sm-padding-x); padding-top: var(--btn-secondary-sm-padding-y); padding-bottom: var(--btn-secondary-sm-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-fill-secondary.btn-sm { font-size: var(--btn-secondary-sm-font-size); padding-left: var(--btn-secondary-sm-padding-x); padding-right: var(--btn-secondary-sm-padding-x); padding-top: var(--btn-secondary-sm-padding-y); padding-bottom: var(--btn-secondary-sm-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-secondary.btn-lg { font-size: var(--btn-secondary-lg-font-size); padding-left: var(--btn-secondary-lg-padding-x); padding-right: var(--btn-secondary-lg-padding-x); padding-top: var(--btn-secondary-lg-padding-y); padding-bottom: var(--btn-secondary-lg-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-outline-secondary.btn-lg { font-size: var(--btn-secondary-lg-font-size); padding-left: var(--btn-secondary-lg-padding-x); padding-right: var(--btn-secondary-lg-padding-x); padding-top: var(--btn-secondary-lg-padding-y); padding-bottom: var(--btn-secondary-lg-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-fill-secondary.btn-lg { font-size: var(--btn-secondary-lg-font-size); padding-left: var(--btn-secondary-lg-padding-x); padding-right: var(--btn-secondary-lg-padding-x); padding-top: var(--btn-secondary-lg-padding-y); padding-bottom: var(--btn-secondary-lg-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-primary.btn-sm { font-size: var(--btn-primary-sm-font-size); padding-left: var(--btn-primary-sm-padding-x); padding-right: var(--btn-primary-sm-padding-x); padding-top: var(--btn-primary-sm-padding-y); padding-bottom: var(--btn-primary-sm-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-outline-primary.btn-sm { font-size: var(--btn-primary-sm-font-size); padding-left: var(--btn-primary-sm-padding-x); padding-right: var(--btn-primary-sm-padding-x); padding-top: var(--btn-primary-sm-padding-y); padding-bottom: var(--btn-primary-sm-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-fill-primary.btn-sm { font-size: var(--btn-primary-sm-font-size); padding-left: var(--btn-primary-sm-padding-x); padding-right: var(--btn-primary-sm-padding-x); padding-top: var(--btn-primary-sm-padding-y); padding-bottom: var(--btn-primary-sm-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-primary.btn-lg { font-size: var(--btn-primary-lg-font-size); padding-left: var(--btn-primary-lg-padding-x); padding-right: var(--btn-primary-lg-padding-x); padding-top: var(--btn-primary-lg-padding-y); padding-bottom: var(--btn-primary-lg-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-outline-primary.btn-lg { font-size: var(--btn-primary-lg-font-size); padding-left: var(--btn-primary-lg-padding-x); padding-right: var(--btn-primary-lg-padding-x); padding-top: var(--btn-primary-lg-padding-y); padding-bottom: var(--btn-primary-lg-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-fill-primary.btn-lg { font-size: var(--btn-primary-lg-font-size); padding-left: var(--btn-primary-lg-padding-x); padding-right: var(--btn-primary-lg-padding-x); padding-top: var(--btn-primary-lg-padding-y); padding-bottom: var(--btn-primary-lg-padding-y); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-secondary { font-size: var(--btn-secondary-font-size); font-family: var(--btn-secondary-font-family); color: var(--btn-secondary-color); background-color: var(--btn-secondary-background-color); padding-left: var(--btn-secondary-padding-x); padding-right: var(--btn-secondary-padding-x); padding-top: var(--btn-secondary-padding-y); padding-bottom: var(--btn-secondary-padding-y); border-style: var(--btn-secondary-border-style); border-width: var(--btn-secondary-border-width); border-color: var(--btn-secondary-border-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-outline-secondary { font-size: var(--btn-secondary-font-size); font-family: var(--btn-secondary-font-family); color: var(--btn-secondary-outline-color); background-color: var(--btn-secondary-outline-background-color); padding-left: var(--btn-secondary-padding-x); padding-right: var(--btn-secondary-padding-x); padding-top: var(--btn-secondary-padding-y); padding-bottom: var(--btn-secondary-padding-y); border-style: var(--btn-secondary-border-style); border-width: var(--btn-secondary-border-width); border-color: var(--btn-secondary-outline-border-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-fill-secondary { font-size: var(--btn-secondary-font-size); font-family: var(--btn-secondary-font-family); color: var(--btn-secondary-color); background-color: var(--btn-secondary-background-color); padding-left: var(--btn-secondary-padding-x); padding-right: var(--btn-secondary-padding-x); padding-top: var(--btn-secondary-padding-y); padding-bottom: var(--btn-secondary-padding-y); border-style: var(--btn-secondary-border-style); border-width: var(--btn-secondary-border-width); border-color: var(--btn-secondary-border-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-primary { font-size: var(--btn-primary-font-size); font-family: var(--btn-primary-font-family); color: var(--btn-primary-color); background-color: var(--btn-primary-background-color); padding-left: var(--btn-primary-padding-x); padding-right: var(--btn-primary-padding-x); padding-top: var(--btn-primary-padding-y); padding-bottom: var(--btn-primary-padding-y); border-style: var(--btn-primary-border-style); border-width: var(--btn-primary-border-width); border-color: var(--btn-primary-border-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-outline-primary { font-size: var(--btn-primary-font-size); font-family: var(--btn-primary-font-family); color: var(--btn-primary-outline-color); background-color: var(--btn-primary-outline-background-color); padding-left: var(--btn-primary-padding-x); padding-right: var(--btn-primary-padding-x); padding-top: var(--btn-primary-padding-y); padding-bottom: var(--btn-primary-padding-y); border-style: var(--btn-primary-border-style); border-width: var(--btn-primary-border-width); border-color: var(--btn-primary-outline-border-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-fill-primary { font-size: var(--btn-primary-font-size); font-family: var(--btn-primary-font-family); color: var(--btn-primary-color); background-color: var(--btn-primary-background-color); padding-left: var(--btn-primary-padding-x); padding-right: var(--btn-primary-padding-x); padding-top: var(--btn-primary-padding-y); padding-bottom: var(--btn-primary-padding-y); border-style: var(--btn-primary-border-style); border-width: var(--btn-primary-border-width); border-color: var(--btn-primary-border-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a.btn.btn-link { font-weight: var(--link-font-weight); font-family: var(--link-font-family); color: var(--link-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td a:not(.btn):not(:has(.fa, img)) { font-weight: var(--link-font-weight); font-family: var(--link-font-family); color: var(--link-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td ul { margin-bottom: var(--text-container-margin-bottom); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td li { font-size: var(--text-font-size); font-weight: var(--text-font-weight); font-family: var(--text-font-family); color: var(--text-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td p { font-size: var(--text-font-size); font-weight: var(--text-font-weight); font-family: var(--text-font-family) !important; color: var(--text-color); margin-bottom: var(--text-container-margin-bottom); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td .o-paragraph { font-size: var(--text-font-size); font-weight: var(--text-font-weight); font-family: var(--text-font-family); color: var(--text-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td h3 { font-size: var(--h3-font-size); font-weight: var(--h3-font-weight); font-family: var(--h3-font-family) !important; color: var(--h3-color); margin-bottom: var(--h3-margin-bottom); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td h2 { font-size: var(--h2-font-size); font-weight: var(--h2-font-weight); font-family: var(--h2-font-family) !important; color: var(--h2-color); margin-bottom: var(--h2-margin-bottom); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td h1 { font-size: var(--h1-font-size); font-weight: var(--h1-font-weight); font-family: var(--h1-font-family) !important; color: var(--h1-color); margin-bottom: var(--h1-margin-bottom); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td &gt; [data-snippet] { background-color: var(--wrapper-background-color); }
+.o_layout .o_mail_wrapper .o_mail_wrapper_td { --wrapper-background-color: #FFFFFF; --h1-font-size: 28px; --h1-font-weight: 500; --h1-font-family: Arial,Helvetica Neue,Helvetica,sans-serif; --h1-color: rgb(0, 0, 0); --h1-margin-bottom: 7px; --h2-font-size: 23px; --h2-font-weight: 500; --h2-font-family: Arial,Helvetica Neue,Helvetica,sans-serif; --h2-color: rgb(0, 0, 0); --h2-margin-bottom: 7px; --h3-font-size: 20px; --h3-font-weight: 500; --h3-font-family: Arial,Helvetica Neue,Helvetica,sans-serif; --h3-color: rgb(0, 0, 0); --h3-margin-bottom: 7px; --text-font-size: 16px; --text-font-weight: 400; --text-font-family: Arial,Helvetica Neue,Helvetica,sans-serif; --text-color: rgb(0, 0, 0); --text-container-margin-bottom: 16px; --link-font-weight: 400; --link-font-family: Arial,Helvetica Neue,Helvetica,sans-serif; --link-color: rgb(113, 75, 103); --btn-primary-font-size: 12px; --btn-primary-font-family: Arial,Helvetica Neue,Helvetica,sans-serif; --btn-primary-color: rgb(255, 255, 255); --btn-primary-background-color: rgb(53, 151, 156); --btn-primary-padding-x: 10px; --btn-primary-padding-y: 5px; --btn-primary-border-style: solid; --btn-primary-border-width: 1px; --btn-primary-border-color: rgb(53, 151, 156); --btn-secondary-font-size: 12px; --btn-secondary-font-family: Arial,Helvetica Neue,Helvetica,sans-serif; --btn-secondary-color: rgb(255, 255, 255); --btn-secondary-background-color: rgb(104, 85, 99); --btn-secondary-padding-x: 10px; --btn-secondary-padding-y: 5px; --btn-secondary-border-style: solid; --btn-secondary-border-width: 1px; --btn-secondary-border-color: rgb(104, 85, 99); --btn-primary-lg-font-size: calc(var(--btn-primary-font-size) * 1.5); --btn-primary-lg-padding-x: calc(var(--btn-primary-padding-x) * 2.5); --btn-primary-lg-padding-y: calc(var(--btn-primary-padding-y) * 1.5); --btn-primary-sm-font-size: calc(var(--btn-primary-font-size) * 0.875); --btn-primary-sm-padding-x: calc(var(--btn-primary-padding-x) * 0.3); --btn-primary-sm-padding-y: calc(var(--btn-primary-padding-y) * 0.20); --btn-secondary-lg-font-size: calc(var(--btn-secondary-font-size) * 1.5); --btn-secondary-lg-padding-x: calc(var(--btn-secondary-padding-x) * 2.5); --btn-secondary-lg-padding-y: calc(var(--btn-secondary-padding-y) * 1.5); --btn-secondary-sm-font-size: calc(var(--btn-secondary-font-size) * 0.875); --btn-secondary-sm-padding-x: calc(var(--btn-secondary-padding-x) * 0.3); --btn-secondary-sm-padding-y: calc(var(--btn-secondary-padding-y) * 0.20); --btn-primary-outline-background-color: transparent; --btn-primary-outline-color: var(--btn-primary-background-color); --btn-primary-outline-border-color: var(--btn-primary-background-color); --btn-secondary-outline-background-color: transparent; --btn-secondary-outline-color: var(--btn-secondary-background-color); --btn-secondary-outline-border-color: var(--btn-secondary-background-color); --separator-border-top-width: 1px; --separator-border-style: solid; --separator-border-color: rgb(33, 37, 41); --separator-width: 100%; }</style><div class="container o_mail_wrapper o_mail_regular oe_unremovable"><div class="row mw-100 mx-0"><div class="col o_mail_no_options o_mail_wrapper_td bg-white oe_structure"><section class="o_mail_snippet_general pt32 pb32 o_colored_level" data-vxml="001" data-snippet="s_mail_block_header_logo_and_stacked_menu" data-name="Logo + Stacked Menu">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-12 col-12 o_colored_level">
+                    <div class="o_not_editable">
+                        <a target="_blank" href="http://www.example.com">
+                            <img class="img img-fluid o_editable_media mx-auto py-4" style="width: 30% !important" t-attf-src="/web/image/res.company/{{company_id.id}}/logo" t-attf-data-original-src="/web/image/res.company/{{company_id.id}}/logo" data-mimetype="undefined"/>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-12 col-12 o_colored_level">
+                    <p class="m-0" style="text-align: center;"><a href="#" class="btn btn-link">News</a><a href="#" class="btn btn-link">Shop</a><a href="#" class="btn btn-link">Contact Us</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="o_mail_snippet_general s_text_image o_colored_level" data-vxml="001" data-snippet="s_mailing_list_advertisement" data-name="Mailing List">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6 col-12 pt16 pb16 o_colored_level">
+                    <div class="o_not_editable">
+                        <img class="img img-fluid o_editable_media mx-auto" src="/html_editor/shape/mass_mailing/s_newsletter_benefits_popup.svg" data-original-src="/html_editor/shape/mass_mailing/s_newsletter_benefits_popup.svg" data-mimetype="image/svg+xml" data-format-mimetype="image/svg+xml"/>
+                    </div>
+                </div>
+                <div class="col-md-6 col-12 pt16 pb16 o_colored_level">
+                    <h2><strong>
+                        <!-- tttt-noprocess strings get replaced by t after demo installation -->
+                        <tttt-noprocess title="object.name" tttt-noprocess-out="object.name" data-oe-demo="ContactName"></tttt-noprocess>
+                        , stay ahead with weekly insights &amp; updates</strong></h2>
+                    <p>Join our mailing list to receive carefully curated resources, tips, and updates straight to your inbox.</p>
+                    <p><span class="fa fa-check text-o-color-1" role="img"></span>&amp;nbsp;&amp;nbsp;Curated Industry Insights</p>
+                    <p><span class="fa fa-check text-o-color-1" role="img"></span>&amp;nbsp;&amp;nbsp;Expert Tips &amp; How-Tos</p>
+                    <p><span class="fa fa-check text-o-color-1" role="img"></span>&amp;nbsp;&amp;nbsp;Guides &amp; Resources</p>
+                    <p><a href="#" class="btn btn-primary">Subscribe</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+    <t t-call="mass_mailing.s_mail_block_footer_social"/>
+    </div></div></div></div>
+    </template>
+
     <data noupdate="1">
         <record id="mass_mail_attach_1" model="ir.attachment">
             <field name="raw">bWlncmF0aW9uIHRlc3Q=</field>
@@ -7,7 +91,7 @@
         </record>
 
         <record id="mass_mail_1" model="mailing.mailing">
-            <field name="subject">Monthly Newsletter</field>
+            <field name="subject">Thanks for joining us!</field>
             <field name="state">done</field>
             <field name="user_id" ref="base.user_admin"/>
             <field name="email_from">info@yourcompany.example.com</field>
@@ -16,87 +100,32 @@
             <field name="medium_id" ref="utm.utm_medium_email"/>
             <field name="source_id" ref="utm.utm_source_mailing"/>
             <field name="mailing_model_id" ref="base.model_res_partner"/>
-            <field name="mailing_domain" eval="[('parent_id', '=', ref('base.res_partner_4'))]"/>
+            <field name="mailing_domain">[]</field>
             <field name="reply_to_mode">new</field>
             <field name="reply_to">Info &lt;info@yourcompany.example.com&gt;</field>
-            <field name="body_arch" type="html">
-<div class="o_layout o_default_theme oe_unremovable oe_unmovable" data-name="Mailing">
-    <div class="container o_mail_wrapper oe_unremovable oe_unmovable" style="border-collapse:collapse;">
-        <div class="row">
-            <div class="col o_mail_no_options o_mail_wrapper_td bg-white oe_structure" style="text-align:left;width:100%;">
-                <div class="o_mail_block_header_logo" data-snippet="s_mail_block_header_logo">
-                    <div class="o_mail_snippet_general" style="margin:0px auto 0px auto;background-color:rgb(255, 255, 255);max-width:600px;width:100%;">
-                        <div class="container o_mail_h_padding" style="padding:0 20px 0 20px;width:100%;border-collapse:separate;">
-                            <div class="row">
-                                <div valign="center" width="30%" class="col text-center o_mail_v_padding pb0" style="padding:20px 0 0px 0;vertical-align:middle;text-align:center;">
-                                    <a href="http://www.example.com" style="text-decoration:none;font-weight:bold;background-color:transparent;color:rgb(100, 89, 116);">
-                                        <img border="0" src="/mass_mailing/static/src/img/theme_default/s_default_image_header_logo.png" style="border-style:none;height:auto;vertical-align:middle;max-width:400px;width:auto"/> ​
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="o_mail_block_footer_separator" data-snippet="s_hr" style="margin:0 20px 0 20px;">
-                    <div class="o_mail_snippet_general" style="margin:0px auto 0px auto;background-color:rgb(255, 255, 255);max-width:600px;width:100%;">
-                        <div class="container" style="width:100%;border-collapse:separate;">
-                            <div class="row">
-                                <div valign="top" style="padding:20px 0 20px 0;text-align:left;vertical-align:top;width:100%;" class="col o_mail_v_padding o_mail_no_colorpicker">
-                                    <div style="background-color:rgb(245, 245, 245);height:2px;width:100%;" class="separator"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="o_mail_block_text" data-snippet="s_text_block">
-                    <div class="o_mail_snippet_general" style="margin:0px auto 0px auto;background-color:rgb(255, 255, 255);max-width:600px;width:100%;">
-                        <div class="container" style="width:100%;border-collapse:separate;">
-                            <div class="row">
-                                <div class="col-12 o_mail_h_padding o_mail_v_padding o_mail_no_colorpicker" style="padding:20px;text-align:left;vertical-align:top;">
-                                    <p style="margin:0px 0 1rem 0;font-size:14px;">
-                                        Great stories have personality. Consider telling a great story that provides personality. Writing a story with personality for potential clients will assist with making a relationship connection. This shows up in small quirks like word choices or phrases. Write from your point of view, not from someone else's experience.
-                                        <br/>Great stories are for everyone even when only written for just one person. If you try to write with a wide general audience in mind, your story will ring false and be bland. No one will be interested. Write for one person. If it’s genuine for the one, it’s genuine for the rest.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="o_mail_block_footer_social o_mail_footer_social_center" data-snippet="s_mail_block_footer_social">
-                    <div class="o_mail_snippet_general" style="margin:0px auto 0px auto;background-color:rgb(255, 255, 255);max-width:600px;width:100%;">
-                        <div align="center" class="container" style="border-style:solid none none none;padding:20px 0 20px 0;border-top-color:rgb(245, 245, 245);border-top-width:2px;width:100%;border-collapse:separate;">
-                            <div class="row">
-                                <div class="col o_mail_footer_links" style="padding:10px 0 10px 0;text-align:center;vertical-align:middle;">
-                                    <a href="/unsubscribe_from_list" class="btn btn-link" style="text-decoration:none;border-radius:0.25rem;border-style:solid;padding:0px;cursor:pointer;line-height:1.5;font-size:12px;border-start-color:transparent;border-bottom-color:transparent;border-end-color:transparent;border-top-color:transparent;border-start-width:1px;border-bottom-width:1px;border-end-width:1px;border-top-width:1px;user-select:none;vertical-align:middle;white-space:nowrap;text-align:center;font-weight:bold;display:inline-block;background-color:transparent;color:rgb(100, 89, 116);">Unsubscribe</a> |
-
-                                    <a href="/contactus" class="btn btn-link" style="text-decoration:none;border-radius:0.25rem;border-style:solid;padding:0px;cursor:pointer;line-height:1.5;font-size:12px;border-start-color:transparent;border-bottom-color:transparent;border-end-color:transparent;border-top-color:transparent;border-start-width:1px;border-bottom-width:1px;border-end-width:1px;border-top-width:1px;user-select:none;vertical-align:middle;white-space:nowrap;text-align:center;font-weight:bold;display:inline-block;background-color:transparent;color:rgb(100, 89, 116);">Contact</a>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col" style="text-align:left;vertical-align:middle;">
-                                    <p class="o_mail_footer_copy" style="margin:0px 0 1rem 0;text-align:center;font-weight:bold;color:rgb(147, 146, 146);font-size:9px;">
-                                        <img src="/mail/font_to_img/61945/rgb(147,146,146)/9" data-class="fa fa-copyright" style="border-style:none;max-width:100%;width:100%;vertical-align:middle;height: auto; width: auto;"/>2018 All Rights Reserved
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div align="center" class="container" style="width:100%;border-collapse:separate;">
-        <div class="row">
-            <div align="center" style="padding:16px 0 16px 0;" class="col pt16 pb16">
-                Powered by <a target="_blank" href="https://www.odoo.com" style="text-decoration:none;background-color:transparent;color:#875A7B;">Odoo</a>
-            </div>
-        </div>
-    </div>
-</div>
-</field>
+            <field name="body_arch" model="mail.render.mixin" eval="obj().env['mail.render.mixin']._render_template_qweb_view('mass_mailing.demo_body_default_template', 'ir.attachment', [ref('mass_mailing.mass_mail_attach_1')], add_context={'company_id': obj().env.ref('base.main_company'), 'res_company': obj().env.ref('base.main_company')})[ref('mass_mailing.mass_mail_attach_1')]"/>
+            <field name="body_html" type="html">
+                <!-- Only add links, which are sufficient to generate demo link trackers -->
+                <a class="btn btn-link" href="http://www.example.com">Follow this Link</a>
+                <a class="btn btn-link" href="http://www.example.net/page/contactus">Follow this Link</a>
+            </field>
             <field name="attachment_ids" eval="[(4, ref('mass_mail_attach_1'))]"/>
         </record>
         <!-- Generate link tracker information from it -->
         <function model="mailing.mailing" name="convert_links" eval="[ref('mass_mailing.mass_mail_1')]"/>
+
+        <record id="mass_mail_sale_order_0" model="mailing.mailing">
+            <field name="subject">Our last promotions, just for you!</field>
+            <field name="state">draft</field>
+            <field name="user_id" ref="base.user_admin"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=5)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="campaign_id" ref="mass_mailing.mass_mail_campaign_1"/>
+            <field name="medium_id" ref="utm.utm_medium_email"/>
+            <field name="mailing_model_id" ref="base.model_res_partner"/>
+            <field name="mailing_domain" eval="[('country_id', '=', ref('base.us'))]"/>
+            <field name="reply_to_mode">new</field>
+            <field name="reply_to">{{ object.company_id.email }}</field>
+            <field name="body_arch" model="mail.render.mixin" eval="obj().env['mail.render.mixin']._render_template_qweb_view('mass_mailing.mass_mail_sale_order_0_arch', 'ir.attachment', [ref('mass_mailing.mass_mail_attach_1')], add_context={'company_id': obj().env.ref('base.main_company'), 'res_company': obj().env.ref('base.main_company')})[ref('mass_mailing.mass_mail_attach_1')]"/>
+        </record>
     </data>
 </odoo>
