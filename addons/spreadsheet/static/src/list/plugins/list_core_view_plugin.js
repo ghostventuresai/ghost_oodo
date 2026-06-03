@@ -20,6 +20,7 @@ export class ListCoreViewPlugin extends OdooCoreViewPlugin {
         "getListIdFromPosition",
         "getListFieldFromPosition",
         "getListSortDirection",
+        "getListFieldSortDirection",
         "isSortableListHeader",
         "getListCellValueAndFormat",
         "getListDataSource",
@@ -348,6 +349,20 @@ export class ListCoreViewPlugin extends OdooCoreViewPlugin {
             return "none";
         }
         return orderBy.asc ? "asc" : "desc";
+    }
+
+    getListFieldSortDirection(position) {
+        const listId = this.getListIdFromPosition(position);
+        if (!listId) {
+            return "none";
+        }
+        const field = this.getters.getListFieldFromPosition(position);
+        if (!field) {
+            return "none";
+        }
+        const definition = this.getters.getListDefinition(listId);
+        const orderBy = definition.orderBy.find((order) => order.name === field.name);
+        return orderBy ? (orderBy.asc ? "asc" : "desc") : "none";
     }
 
     isSortableListHeader(position) {
