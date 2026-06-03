@@ -28,9 +28,9 @@ class SaleAdvancePaymentInv(models.TransientModel):
         "sale.order", default=lambda self: self.env.context.get("active_ids")
     )
 
-    allow_charge_overages = fields.Boolean(compute="_compute_allow_charge_overages")
-    charge_overages = fields.Boolean(
-        compute="_compute_charge_overages", inverse="_inverse_charge_overages"
+    allow_invoice_overages = fields.Boolean(compute="_compute_allow_invoice_overages")
+    invoice_overages = fields.Boolean(
+        compute="_compute_invoice_overages", inverse="_inverse_invoice_overages"
     )
 
     # Down Payment logic
@@ -74,19 +74,19 @@ class SaleAdvancePaymentInv(models.TransientModel):
         for wizard in self:
             wizard.count = len(wizard.sale_order_ids)
 
-    def _compute_allow_charge_overages(self):
+    def _compute_allow_invoice_overages(self):
         for wizard in self:
-            wizard.allow_charge_overages = any(
+            wizard.allow_invoice_overages = any(
                 order.has_overages for order in wizard.sale_order_ids
             )
 
-    def _compute_charge_overages(self):
+    def _compute_invoice_overages(self):
         for wizard in self:
-            wizard.charge_overages = wizard.allow_charge_overages
+            wizard.invoice_overages = wizard.allow_invoice_overages
 
-    def _inverse_charge_overages(self):
+    def _inverse_invoice_overages(self):
         for wizard in self:
-            wizard.sale_order_ids.charge_overages = wizard.charge_overages
+            wizard.sale_order_ids.invoice_overages = wizard.invoice_overages
 
     @api.depends("sale_order_ids")
     def _compute_has_down_payments(self):

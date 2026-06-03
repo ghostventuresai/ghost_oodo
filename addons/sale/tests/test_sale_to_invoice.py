@@ -2086,7 +2086,7 @@ class TestSaleToInvoice(TestSaleCommon):
             ],
         )
 
-    def test_charge_overages_flow(self):
+    def test_invoice_overages_flow(self):
         so = self._create_sale_order(
             order_line=[
                 Command.create({"product_id": self.company_data["product_service_order"].id})
@@ -2105,8 +2105,8 @@ class TestSaleToInvoice(TestSaleCommon):
 
         # 1. Invoice the prepaid quantity
         wizard = InvoiceWizard.create({})
-        self.assertFalse(wizard.allow_charge_overages)
-        self.assertFalse(wizard.charge_overages)
+        self.assertFalse(wizard.allow_invoice_overages)
+        self.assertFalse(wizard.invoice_overages)
         wizard.create_invoices()
 
         self.assertRecordValues(prepaid_line, [{
@@ -2141,12 +2141,12 @@ class TestSaleToInvoice(TestSaleCommon):
 
         # 4. Invoice for the overage
         wizard = InvoiceWizard.create({})
-        self.assertTrue(wizard.allow_charge_overages)
-        self.assertTrue(wizard.charge_overages)
+        self.assertTrue(wizard.allow_invoice_overages)
+        self.assertTrue(wizard.invoice_overages)
 
         # 4.1 Try to invoice without charging for the overage
         with self.assertRaisesRegex(UserError, "No items are available to invoice."):
-            wizard.charge_overages = False
+            wizard.invoice_overages = False
             self.assertRecordValues(prepaid_line, [{
                 "product_uom_qty": 1,
                 "qty_delivered": 2,
@@ -2158,7 +2158,7 @@ class TestSaleToInvoice(TestSaleCommon):
             wizard.create_invoices()
 
         # 4.2 Invoice the overage
-        wizard.charge_overages = True
+        wizard.invoice_overages = True
         self.assertRecordValues(prepaid_line, [{
             "product_uom_qty": 1,
             "qty_delivered": 2,
@@ -2228,8 +2228,8 @@ class TestSaleToInvoice(TestSaleCommon):
         }])  # fmt: skip
 
         wizard = InvoiceWizard.create({})
-        self.assertFalse(wizard.allow_charge_overages)
-        self.assertFalse(wizard.charge_overages)
+        self.assertFalse(wizard.allow_invoice_overages)
+        self.assertFalse(wizard.invoice_overages)
         wizard.create_invoices()
 
         self.assertRecordValues(prepaid_line, [{
@@ -2256,7 +2256,7 @@ class TestSaleToInvoice(TestSaleCommon):
         }])  # fmt: skip
 
         wizard = InvoiceWizard.create({})
-        wizard.charge_overages = False
+        wizard.invoice_overages = False
         wizard.create_invoices()
 
         self.assertRecordValues(prepaid_line, [{

@@ -25,7 +25,7 @@
                 <group
                     name="regular_specification" invisible="advance_payment_method != 'delivered'"
                 >
-                    <field name="charge_overages" invisible="not allow_charge_overages"/>
+                    <field name="invoice_overages" invisible="not allow_invoice_overages"/>
                 </group>
                 <group name="down_payment_specification"
                     invisible="advance_payment_method not in ('fixed', 'percentage')">

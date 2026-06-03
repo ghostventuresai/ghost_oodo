@@ -1207,7 +1207,7 @@ class SaleOrderLine(models.Model):
         "product_uom_qty",
         "state",
         "qty_overage",
-        "order_id.charge_overages",
+        "order_id.invoice_overages",
     )
     def _compute_qty_to_invoice(self):
         """
@@ -1222,7 +1222,7 @@ class SaleOrderLine(models.Model):
                 if line.product_id.type == "combo":
                     combo_lines.add(line)
                 elif line.product_id.invoice_policy == "order" and not (
-                    line.qty_overage and line.order_id.charge_overages
+                    line.qty_overage and line.order_id.invoice_overages
                 ):
                     line.qty_to_invoice = line.product_uom_qty - line.qty_invoiced
                 else:
@@ -1269,7 +1269,7 @@ class SaleOrderLine(models.Model):
                     line.qty_delivered, line.product_uom_qty, precision_digits=precision
                 )
                 == 1
-                and not line.order_id.charge_overages
+                and not line.order_id.invoice_overages
             ):
                 line.invoice_status = "upselling"
             elif (

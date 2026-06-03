@@ -461,7 +461,7 @@ class SaleOrder(models.Model):
     type_name = fields.Char(string="Type Name", compute="_compute_type_name")
 
     has_overages = fields.Boolean(compute="_compute_has_overages")
-    charge_overages = fields.Boolean()
+    invoice_overages = fields.Boolean()
 
     # Remaining ux fields (not computed, not stored)
 
