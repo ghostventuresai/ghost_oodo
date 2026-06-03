@@ -1256,6 +1256,7 @@ class TestEdiXmls(TestEsEdiCommon):
                     'NIF': 'F35999705',
                     'NombreRazon': 'partner_b',
                 },
+<<<<<<< e2d0e652709842d23960dacec9dbd6199c8bb382
             },
             'FacturaRecibida': {
                 'TipoFactura': 'F6',
@@ -1282,3 +1283,32 @@ class TestEdiXmls(TestEsEdiCommon):
             },
             'PeriodoLiquidacion': {'Periodo': '01', 'Ejercicio': '2019'},
         })
+||||||| da19486f6aabdc89f088e70ca72911f3fc21fa6e
+                'PeriodoLiquidacion': {'Periodo': '01', 'Ejercicio': '2019'}
+            })
+=======
+                'PeriodoLiquidacion': {'Periodo': '01', 'Ejercicio': '2019'}
+            })
+
+    def test_out_invoice_period_match_tax_periodicity(self):
+        """
+        Test that an invoice in April correctly reflects the '2T' period
+        when the company's tax periodicity is set to 'trimester'
+        and '0A' when the tax periodicity is set to 'year
+        """
+        self.ensure_installed('account_reports')
+        with freeze_time(self.frozen_today), \
+             patch('odoo.addons.l10n_es_edi_sii.models.account_edi_format.AccountEdiFormat._l10n_es_edi_call_web_service_sign',
+                   new=mocked_l10n_es_edi_call_web_service_sign):
+            self.env.company.account_return_periodicity = 'trimester'
+            invoice = self._create_invoice(
+                date='2019-04-02',
+                post=True,
+            )
+
+            generated_files = self._process_documents_web_services(invoice, {'es_sii'})
+            self.assertTrue(generated_files)
+
+            json_file = json.loads(generated_files[0].decode())[0]
+            self.assertEqual(json_file.get('PeriodoLiquidacion'), {'Periodo': '2T', 'Ejercicio': '2019'})
+>>>>>>> fc6592a98c966586dfa131a3ea3e25ee042e572b
