@@ -5,7 +5,8 @@
         <ActionPanel close="this.props.close" title.translate="Members" minWidth="200" initialWidth="this.env.inMeetingView ? 400 : 250" icon="'oi oi-users'">
             <div class="o-discuss-ChannelMemberList-search input-group input-group-sm flex-nowrap">
                 <SearchInput search="this.search" placeholder.translate="Search members"/>
-                <button name="inviteButton" t-on-click="() => this.onClickInviteButton()" class="btn btn-outline-secondary" title="Invite People" aria-label="Invite People"><i class="oi oi-user-plus"/></button>
+                <button t-if="this.env.inMeetingView" name="inviteButton" t-on-click="() => this.onClickInviteButton()" class="btn btn-primary text-nowrap" title="Add People" aria-label="Add People">Add People</button>
+                <button t-else="" name="inviteButton" t-on-click="() => this.onClickInviteButton()" class="btn btn-outline-secondary" title="Invite People" aria-label="Invite People"><i class="oi oi-user-plus"/></button>
             </div>
             <t t-foreach="this.categories()" t-as="category" t-key="category_index">
                 <t t-if="category.filtered.length > 0">

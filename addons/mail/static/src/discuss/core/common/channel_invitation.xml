@@ -71,19 +71,20 @@
                         <button class="btn btn-primary px-2 o-py-0_5" t-on-click="() => this.props.channel.copyInvitationLink()">
                             <i class="fa fa-copy"/>
                         </button>
+                        <Dropdown t-if="['owner', 'admin'].includes(this.props.channel.self_member_id?.channel_role)" position="'bottom-end'">
+                            <button class="btn btn-secondary px-2 o-py-0_5" title="More options">
+                                <i class="oi oi-ellipsis-v"/>
+                            </button>
+                            <t t-set-slot="content">
+                                <DropdownItem onSelected="() => this.onClickGenerateNewLink()">
+                                    <i class="fa fa-refresh me-2 opacity-75"/>Re-generate link
+                                </DropdownItem>
+                            </t>
+                        </Dropdown>
                     </div>
                 </t>
-                <div t-if="this.props.channel?.accessRestrictedToGroupText or this.props.channel?.invitationLink" class="mt-2 smaller ms-1 gap-1 d-flex align-items-center">
+                <div t-if="this.props.channel?.accessRestrictedToGroupText" class="mt-2 smaller ms-1 gap-1 d-flex align-items-center">
                     <span class="text-muted me-1" t-out="this.props.channel.accessRestrictedToGroupText"/>
-                    <span class="flex-grow-1"/>
-                    <button
-                        t-if="['owner', 'admin'].includes(this.props.channel.self_member_id?.channel_role)"
-                        class="btn btn-link btn-sm px-2 o-py-0_5 opacity-75 opacity-100-hover me-n2 d-flex align-items-center gap-1 align-self-start flex-shrink-0"
-                        t-on-click="this.onClickGenerateNewLink"
-                    >
-                        <i class="fa fa-refresh opacity-75"/>
-                        Generate new invite link
-                    </button>
                 </div>
             </div>
         </div>

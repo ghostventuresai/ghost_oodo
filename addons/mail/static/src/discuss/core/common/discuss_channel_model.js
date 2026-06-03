@@ -223,10 +223,11 @@ export class DiscussChannel extends Record {
             const localizedDatetime = this.store.self?.tz
                 ? this.create_date.setZone(this.store.self?.tz)
                 : this.create_date.toLocal();
-            const formatDate = localizedDatetime.toLocaleString(luxon.DateTime.DATE_MED, {
-                locale: user.lang,
-            });
-            return _t("Meeting - %(date)s", { date: formatDate });
+            const formatDate = localizedDatetime.toLocaleString(
+                { month: "short", day: "numeric" },
+                { locale: user.lang }
+            );
+            return _t("Meeting, %(date)s", { date: formatDate });
         }
         if (this.channel_type === "chat" && this.correspondent) {
             return this.correspondent.name;

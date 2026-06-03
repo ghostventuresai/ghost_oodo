@@ -3,6 +3,7 @@ import {
     contains,
     defineMailModels,
     editInput,
+    mockGetMedia,
     openDiscuss,
     patchUiSize,
     SIZES,
@@ -12,7 +13,7 @@ import {
 import { parseRawValue, toRawValue } from "@mail/utils/common/local_storage";
 import { Settings } from "@mail/core/common/settings_model";
 import { makeRecordFieldLocalId } from "@mail/model/misc";
-import { describe, keyDown, test, expect } from "@odoo/hoot";
+import { describe, keyDown, mockDate, test, expect } from "@odoo/hoot";
 import { patchWithCleanup } from "@web/../tests/web_test_helpers";
 
 import { browser } from "@web/core/browser/browser";
@@ -177,4 +178,38 @@ test("local storage for call settings", async () => {
     await expect.waitForSteps([`${showOnlyVideoKey}: removed`]);
     await click("input[title='Blur video background']");
     expect(localStorage.getItem(useBlurLocalStorageKey)).toBe(null);
+});
+
+test("Adjust view dialog: each layout option and the hide-video toggle persist the setting", async () => {
+    mockGetMedia();
+    mockDate("2026-01-01 10:00:00");
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    const env = await start();
+    const store = env.services["mail.store"];
+    await openDiscuss(channelId);
+    await click("button[title='New Meeting']");
+    await contains(".o-mail-Meeting");
+    await click(".o-discuss-CallActionList button[title='More']");
+    await click("[name='adjust-view']");
+    await contains(".o-discuss-AdjustViewDialog");
+    await contains(".o-discuss-AdjustViewDialog-option", { count: 5 });
+    // Each grid layout is persisted and reflected as the selected row.
+    await click(".o-discuss-AdjustViewDialog-option:contains('Tiled (legacy)')");
+    expect(store.settings.callLayout).toBe("tiled");
+    await contains(".o-discuss-AdjustViewDialog-option.o-selected:contains('Tiled (legacy)')");
+    await click(".o-discuss-AdjustViewDialog-option:contains('Spotlight')");
+    expect(store.settings.callLayout).toBe("spotlight");
+    await click(".o-discuss-AdjustViewDialog-option:contains('Sidebar')");
+    expect(store.settings.callLayout).toBe("sidebar");
+    await click(".o-discuss-AdjustViewDialog-option:contains('Auto (dynamic)')");
+    expect(store.settings.callLayout).toBe("auto");
+    await contains(".o-discuss-AdjustViewDialog-option.o-selected:contains('Auto (dynamic)')");
+    // "Hide tiles without video" mirrors the showOnlyVideo setting.
+    expect(store.settings.showOnlyVideo).toBe(false);
+    await click(".o-discuss-AdjustViewDialog input[type='checkbox'][role='switch']");
+    expect(store.settings.showOnlyVideo).toBe(true);
+    // "Discuss" exits the fullscreen meeting view.
+    await click(".o-discuss-AdjustViewDialog-option:contains('Discuss')");
+    await contains(".o-mail-Meeting", { count: 0 });
 });

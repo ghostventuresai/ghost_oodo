@@ -363,6 +363,16 @@ export class Rtc extends Record {
      * The DiscussChannel of the current user for the call hosted by this tab.
      */
     localChannel = fields.One("discuss.channel");
+    /** Shareable link of the call hosted by this tab, mirrored in the browser address bar. */
+    _shareUrl = fields.Attr(undefined, {
+        compute() {
+            return this.localChannel?.invitationLink;
+        },
+        onUpdate() {
+            this.store.updateCallShareUrl(this._shareUrl);
+        },
+        eager: true,
+    });
     channel = fields.One("discuss.channel", {
         compute() {
             if (this.localChannel) {

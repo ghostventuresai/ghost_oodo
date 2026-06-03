@@ -2,6 +2,7 @@ import { Action, ACTION_TAGS, useAction, UseActions } from "@mail/core/common/ac
 import { isMobileOS } from "@web/core/browser/feature_detection";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
+import { AdjustViewDialog } from "@mail/discuss/call/common/adjust_view_dialog";
 import { QuickVoiceSettings } from "@mail/discuss/call/common/quick_voice_settings";
 import { QuickVideoSettings } from "@mail/discuss/call/common/quick_video_settings";
 import { attClassObjectToString } from "@mail/utils/common/format";
@@ -218,6 +219,16 @@ registerCallAction("picture-in-picture", {
         }
     },
     sequence: 70,
+    tags: ACTION_TAGS.CALL_LAYOUT,
+});
+registerCallAction("adjust-view", {
+    condition: ({ channel, owner }) =>
+        channel?.isSelfInCall && !owner.env.inCallMenu && !owner.env.pipWindow,
+    name: _t("Adjust view"),
+    icon: "fa fa-fw fa-th-large",
+    onSelected: ({ channel, store }) =>
+        store.env.services.dialog.add(AdjustViewDialog, { channel }),
+    sequence: 60,
     tags: ACTION_TAGS.CALL_LAYOUT,
 });
 /** @type {CallActionDefinition} */

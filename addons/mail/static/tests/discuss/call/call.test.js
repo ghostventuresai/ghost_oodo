@@ -70,7 +70,7 @@ test("basic rendering", async () => {
     await contains(".o-discuss-CallParticipantCard[aria-label='Mitchell Admin']");
     await contains(".o-discuss-CallActionList");
     await contains(".o-discuss-CallMenu-buttonContent");
-    await contains(".o-discuss-CallActionList button", { count: 7 });
+    await contains(".o-discuss-CallActionList button", { count: 8 });
     await contains("button[aria-label='Unmute'], button[aria-label='Mute']"); // FIXME depends on current browser permission
     await contains("button[aria-label='Voice Settings']");
     await contains(".o-discuss-CallActionList button[aria-label='Turn camera on']");
@@ -78,9 +78,12 @@ test("basic rendering", async () => {
     await contains(".o-discuss-CallActionList button[aria-label='Share Screen']");
     await contains("button[aria-label='Raise Hand']");
     await contains(".o-discuss-CallActionList button[aria-label='Disconnect']");
-    await contains(".o-discuss-Call-layoutActions button", { count: 2 });
-    await contains(".o-discuss-Call-layoutActions button[title='Picture in Picture']");
+    await contains(".o-discuss-Call-layoutActions button", { count: 1 });
     await contains(".o-discuss-Call-layoutActions button[title='Fullscreen']");
+    // Adjust view and Picture in Picture live in the call bar "More" menu.
+    await click(".o-discuss-CallActionList button[title='More']");
+    await contains("[name='adjust-view']");
+    await contains("[name='picture-in-picture']");
 });
 
 test("mobile UI", async () => {
@@ -299,14 +302,17 @@ test("Create a direct message channel when clicking on start a meeting", async (
     await contains(".o-mail-Thread:contains('Welcome to #Slytherin!')");
     await contains(".o-mail-Message");
     await click("button[title='New Meeting']");
-    await contains(".o-mail-DiscussSidebarChannel-itemName:text('Meeting - Jan 1, 2026')");
+    await contains(".o-mail-DiscussSidebarChannel-itemName:text('Meeting, Jan 1')");
     await contains(".o-discuss-Call");
-    await contains(".o-mail-Meeting .o-mail-ActionPanel:contains('Invite people')");
-    await contains(".o-mail-MeetingSideActions button", { count: 4 });
-    await contains(".o-mail-MeetingSideActions button[title='Picture in Picture']");
-    await contains(".o-mail-MeetingSideActions button[title='Exit Fullscreen']");
-    await contains(".o-mail-MeetingSideActions button[title='Chat']");
+    await contains(".o-mail-MeetingReadyBanner");
+    await contains(".o-mail-MeetingSideActions button", { count: 3 });
     await contains(".o-mail-MeetingSideActions button[title='Members']");
+    await contains(".o-mail-MeetingSideActions button[title='Chat']");
+    await contains(".o-mail-MeetingSideActions button[title='Exit Fullscreen']");
+    await contains(".o-discuss-CallActionList button[title='More']");
+    await click(".o-discuss-CallActionList button[title='More']");
+    await contains("[name='adjust-view']");
+    await contains("[name='picture-in-picture']");
 });
 
 test("Can share user camera and screen together", async () => {
@@ -402,14 +408,11 @@ test("'New Meeting' in mobile", async () => {
     await contains("button[title*='Close Chat Window']");
     await click("button:text('Chats')");
     await click("button[title='New Meeting']");
+    await click(".o-mail-MeetingReadyBanner button:text('Add Others')");
     await click(".o-discuss-ChannelInvitation-selectable:has(:text('Partner 2'))");
     await click("button:not([disabled]):text('Invite to Meeting')");
     await contains(".o-discuss-Call");
-    await click("[title='Exit Fullscreen']");
-    // dropdown requires an extra delay before click (because handler is registered in useEffect)
-    await contains("[title='Open Actions Menu']");
-    await click("[title='Open Actions Menu']");
-    await click(".o-dropdown-item:text('Members')");
+    await click(".o-mail-MeetingSideActions button[title='Members']");
     await contains(".o-discuss-ChannelMember:text('Partner 2')");
 });
 
@@ -484,7 +487,8 @@ test("Dropzones below fullscreen meeting view are disabled", async () => {
     await dropFiles(".o-Dropzone", [textFile_1]);
     await contains(".o-mail-Meeting .o-mail-AttachmentContainer:not(.o-isUploading)");
     // check picture-in-picture still enables dropzone
-    await click("button[title='Picture in Picture']");
+    await click(".o-mail-Meeting [title='More']");
+    await click("[name='picture-in-picture']");
     await contains(".o-mail-Meeting:not(.o-fullscreen)", { target: popoutIframe.contentDocument });
     const textFile_2 = new File(["hello, world"], "text-2.txt", { type: "text/plain" });
     await dragenterFiles(".o-mail-Discuss .o-mail-Thread", [textFile_1]);
@@ -1341,13 +1345,13 @@ test("Meeting chat panel excludes call notifications for 'New Meeting' channels"
     await openDiscuss();
     await click("[title='New Meeting']");
     await click("[title='Exit Fullscreen']");
-    await contains(".o-mail-Thread:has(:text('Meeting - Jan 1, 2026'))");
+    await contains(".o-mail-Thread:has(:text('Meeting, Jan 1'))");
     await contains(".o-mail-NotificationMessage:text('Mitchell Admin started a call.11:00 AM')");
     await click("[title='Fullscreen']");
     await contains(".o-mail-Meeting");
     await click("[title='Chat']");
     await contains(".o-mail-ActionPanel-header:text('In call messages')");
-    await contains(".o-mail-Thread:has(:text('Meeting - Jan 1, 2026'))");
+    await contains(".o-mail-Thread:has(:text('Meeting, Jan 1'))");
     await contains(".o-mail-NotificationMessage:text('Mitchell Admin started a call.11:00 AM')", {
         count: 0,
     });
@@ -1430,7 +1434,7 @@ test("Access to Pinned Messages from Meeting Chat", async () => {
     await start();
     await openDiscuss();
     await click("[title='New Meeting']");
-    await contains(".o-mail-ActionPanel-header:has(:text('Invite People'))");
+    await contains(".o-mail-MeetingReadyBanner");
     await click("[title='Chat']");
     await contains(".o-mail-ActionPanel-header:has(:text('In call messages'))");
     await insertText(".o-mail-Meeting .o-mail-Composer-input", "hey");
@@ -1468,4 +1472,51 @@ test("show warning when blur hardware acceleration is not available", async () =
     expect(".o-discuss-CallDropdown-content:has(:text('Performance Warning:'))").toBeVisible();
     await click("[title='Dismiss warning']");
     await contains(".o-discuss-BlurPerformanceWarning-button", { count: 0 });
+});
+
+test("Adjust view: switching between Tiled and Spotlight changes the meeting grid", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    for (const name of ["Alice", "Bob"]) {
+        pyEnv["discuss.channel.rtc.session"].create({
+            channel_member_id: pyEnv["discuss.channel.member"].create({
+                channel_id: channelId,
+                partner_id: pyEnv["res.partner"].create({ name }),
+            }),
+            channel_id: channelId,
+        });
+    }
+    const env = await start();
+    const store = env.services["mail.store"];
+    store.settings.callLayout = "auto";
+    await openDiscuss(channelId);
+    await click("[title='Join Call']");
+    await click("[title='Fullscreen']");
+    await contains(".o-mail-Meeting");
+    // 3 participants with "auto" resolve to tiled: every card is shown in the grid.
+    await contains(".o-discuss-Call-mainCards .o-discuss-CallParticipantCard", { count: 3 });
+    await click(".o-discuss-CallActionList button[title='More']");
+    await click("[name='adjust-view']");
+    await click(".o-discuss-AdjustViewDialog-option:contains('Spotlight')");
+    expect(store.settings.callLayout).toBe("spotlight");
+    // Spotlight collapses the grid to a single focused card.
+    await contains(".o-discuss-Call-mainCards .o-discuss-CallParticipantCard", { count: 1 });
+    await click(".o-discuss-AdjustViewDialog-option:contains('Tiled (legacy)')");
+    expect(store.settings.callLayout).toBe("tiled");
+    await contains(".o-discuss-Call-mainCards .o-discuss-CallParticipantCard", { count: 3 });
+});
+
+test("Adjust view: sidebar layout with a single participant is full screen", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    const env = await start();
+    const store = env.services["mail.store"];
+    store.settings.callLayout = "sidebar";
+    await openDiscuss(channelId);
+    await click("[title='Start Call']");
+    await click("[title='Fullscreen']");
+    await contains(".o-mail-Meeting");
+    // Alone: sidebar collapses to a single full-screen tile with no sidebar column.
+    await contains(".o-discuss-Call-mainCards .o-discuss-CallParticipantCard", { count: 1 });
+    await contains(".o-discuss-Call-sidebar", { count: 0 });
 });

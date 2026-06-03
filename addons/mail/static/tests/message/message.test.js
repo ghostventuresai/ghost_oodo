@@ -1209,7 +1209,7 @@ test("add message to bookmark", async () => {
     await rightClick(".o-mail-Message");
     await contains(".o-dropdown-item:text('Bookmark')");
     await contains(".o-dropdown-item:text('Bookmark') i.fa-bookmark-o");
-    await contains("button:has(:text('Bookmarks'))", { contains: [".badge", { count: 0 }] });
+    await contains("button:has(:text('Bookmarks'))", { count: 0 });
     await click(".o-dropdown-item:text('Bookmark')");
     await contains("button:has(:text('Bookmarks'))", { contains: [".badge:text('1')"] });
     await waitStoreFetch([["add_bookmark", { message_id: messageId }]]);
@@ -1234,7 +1234,7 @@ test("remove message from bookmarks", async () => {
     await contains(".o-mail-Message[data-right-clicking]");
     await contains(".o-dropdown-item:text('Remove from Bookmarks') i.fa-bookmark");
     await click(".o-dropdown-item:text('Remove from Bookmarks')");
-    await contains("button:has(:text('Bookmarks'))", { contains: [".badge", { count: 0 }] });
+    await contains("button:has(:text('Bookmarks'))", { count: 0 });
     await waitStoreFetch([["remove_bookmark", { message_id: messageId }]]);
     await contains(".o-mail-Message:not(:has([title='Bookmarked']))");
     await contains(".o-mail-Message:not([data-right-clicking])");
@@ -2131,17 +2131,17 @@ test("Message actions for 'email_outgoing' messages", async () => {
     });
     await start();
     await openFormView("res.partner", partnerId);
-    await contains(".o-mail-Message-actions button", { count: 4 });
+    await contains(".o-mail-Message-actions button", { count: 3 });
     await contains(".o-mail-Message-actions button[title='Add a Reaction']");
     await contains(".o-mail-Message-actions button[title='Forward']");
-    await contains(".o-mail-Message-actions button[title='Copy Text']");
     await contains(".o-mail-Message-actions button[title='Expand']");
     await click(".o-mail-Message [title='Expand']");
-    await contains(".o-dropdown-item", { count: 5 });
+    await contains(".o-dropdown-item", { count: 6 });
     await contains(".o-dropdown-item:has(:text('Reply All'))");
     await contains(".o-dropdown-item:has(:text('Pin'))");
     await contains(".o-dropdown-item:has(:text('Bookmark'))");
-    await contains(".o-dropdown-item:has(:text('Copy Link'))");
+    await contains(".o-dropdown-item:has(:text('Copy Text'))");
+    await contains(".o-dropdown-item:has(:text('Copy Message Link'))");
     await contains(".o-dropdown-item:has(:text('Translate'))");
 });
 
@@ -2336,9 +2336,9 @@ test("Copy Message Link", async () => {
     await openDiscuss(channelId);
     await contains(".o-mail-Message", { count: 2 });
     await click(".o-mail-Message:eq(0) [title='Expand']");
-    await contains(".o-dropdown-item:contains('Copy Link'_", { count: 0 });
+    await contains(".o-dropdown-item:contains('Copy Message Link')", { count: 0 });
     await click(".o-mail-Message:eq(1) [title='Expand']");
-    await click(".o-dropdown-item:contains('Copy Link')");
+    await click(".o-dropdown-item:contains('Copy Message Link')");
     const link = url(`/mail/message/${messageId_2}`);
     await expect.waitForSteps([link]);
     await insertText(".o-mail-Composer-input", link);
@@ -2367,7 +2367,6 @@ test("deleted message should not have translate feature", async () => {
     await contains(".o-mail-Message:contains('This message has been removed')");
     await contains(".o-mail-Message [title='Add a Reaction']");
     await contains(".o-mail-Message [title*='Pin']");
-    await contains(".o-mail-Message [title*='Copy Link']");
     await contains(".o-mail-Message [title*='Translate']", { count: 0 });
     await animationFrame(); // in case some extra rendering for expand
     if (queryFirst(".o-mail-Message [title='Expand']")) {
@@ -2375,6 +2374,7 @@ test("deleted message should not have translate feature", async () => {
         await click(".o-mail-Message [title='Expand']");
         await contains(".dropdown-menu");
         await animationFrame(); // in case some rendering
+        await contains(".dropdown-item:contains('Copy Message Link')");
         await contains(".dropdown-item:contains('Translate')", { count: 0 });
     }
 });

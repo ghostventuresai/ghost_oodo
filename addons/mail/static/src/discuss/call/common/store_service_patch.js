@@ -1,5 +1,6 @@
 import { fields } from "@mail/model/export";
 import { Store } from "@mail/core/common/store_service";
+import { browser } from "@web/core/browser/browser";
 import { router } from "@web/core/browser/router";
 
 import { patch } from "@web/core/utils/patch";
@@ -40,9 +41,27 @@ const StorePatch = {
             },
             eager: true,
         });
+        this._callShareUrl = undefined;
         this.meetingViewOpened = false;
     },
+    /**
+     * Reflect the shareable meeting link in the address bar while in a call, so it can be
+     * copied/shared directly, and restore the regular Discuss URL once the call ends.
+     *
+     * @param {string} [shareUrl]
+     */
+    updateCallShareUrl(shareUrl) {
+        this._callShareUrl = shareUrl;
+        if (shareUrl) {
+            browser.history.replaceState(browser.history.state, "", shareUrl);
+        } else {
+            router.replaceState({ fullscreen: this._hasFullscreenUrl ? true : undefined });
+        }
+    },
     _hasFullscreenUrlOnUpdate() {
+        if (this._callShareUrl) {
+            return;
+        }
         router.pushState({
             fullscreen: this._hasFullscreenUrl ? true : undefined,
         });

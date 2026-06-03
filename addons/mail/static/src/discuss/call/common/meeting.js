@@ -14,6 +14,7 @@ import { Component, onMounted, onWillUnmount } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { useService } from "@web/core/utils/hooks";
 import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
+import { MeetingReadyBanner } from "./meeting_ready_banner";
 import { MeetingSideActions } from "./meeting_side_actions";
 import { useThreadActions } from "@mail/core/common/thread_actions";
 import { useMessageSearch } from "@mail/core/common/message_search_hook";
@@ -35,6 +36,7 @@ export class Meeting extends Component {
         CallActionList,
         Composer,
         Dropdown,
+        MeetingReadyBanner,
         MeetingSideActions,
         Thread,
     };
