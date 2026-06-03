@@ -108,8 +108,9 @@
                                 <field name="product_uom_qty"/>
                                 <field
                                     name="product_uom_id"
+                                    required="not display_type"
                                     groups="uom.group_uom"
-                                    required="not display_type"/>
+                                />
                                 <widget
                                     name="section_state"
                                     options="{'is_optional': 'fa fa-dot-circle-o'}"

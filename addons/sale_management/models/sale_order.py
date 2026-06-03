@@ -16,7 +16,7 @@ class SaleOrder(models.Model):
         store=True,
         readonly=False,
         check_company=True,
-        index='btree_not_null',
+        index="btree_not_null",
         domain="""[
             ('template_type', '=', 'quotation'),
             '|',
@@ -78,7 +78,9 @@ class SaleOrder(models.Model):
 
         order_lines_data = [fields.Command.clear()]
         order_lines_data += [
-            fields.Command.create(line._prepare_order_line_values())
+            fields.Command.create(
+                line._prepare_order_line_values(self.fiscal_position_id, self.company_id)
+            )
             for line in sale_order_template.sale_order_template_line_ids
         ]
 

@@ -11,7 +11,7 @@ export class ProductLabelSectionAndNoteListRender extends SectionAndNoteListRend
     setup() {
         super.setup();
         this.descriptionColumn = "name";
-        this.productColumns = ["product_id", "product_template_id"];
+        this.productColumns = ["product_id"];
         this.conditionalColumns = ["product_id", "quantity", "product_uom_id"];
     }
 
@@ -32,9 +32,8 @@ export class ProductLabelSectionAndNoteListRender extends SectionAndNoteListRend
                 column["optional"] = "show";
                 if (isBill && column["name"] === "product_id" && !isSelfBilling) {
                     column["optional"] = "hide";
-                }
-                else if (isInvoice && !isSaleInstalled) {
-                    column["optional"] =  "hide";
+                } else if (isInvoice && !isSaleInstalled) {
+                    column["optional"] = "hide";
                 }
             }
             return column;
@@ -48,7 +47,7 @@ export class ProductLabelSectionAndNoteListRender extends SectionAndNoteListRend
         }
         // The isCellReadonly method from the ListRenderer is used to determine the classes to apply to the cell.
         // We need this override to make sure some readonly classes are not applied to the cell if it is still editable.
-        let isReadonly = super.isCellReadonly(column, record);
+        const isReadonly = super.isCellReadonly(column, record);
         return (
             isReadonly
             && (["cancel", "posted"].includes(record.evalContext.parent.state)

@@ -86,7 +86,7 @@ class WebsiteSaleCartPayment(PaymentHttpCommon, WebsiteSaleCommon):
         # Async emails must be disabled otherwise invoice (and partner archiving) will be handled in
         # a cron.
         self.env["ir.config_parameter"].set_bool("sale.async_emails", False)
-        self.env["ir.config_parameter"].set_bool("sale.automatic_invoice", True)
+        self.env.company.sale_automatic_invoice = True
         self.tx._set_done()
         self.tx._post_process()
         self.assertFalse(self.cart.partner_id.active)
@@ -97,7 +97,7 @@ class WebsiteSaleCartPayment(PaymentHttpCommon, WebsiteSaleCommon):
         # Async emails must be disabled otherwise invoice (and partner archiving) will be handled in
         # a cron.
         self.env["ir.config_parameter"].set_bool("sale.async_emails", False)
-        self.env["ir.config_parameter"].set_bool("sale.automatic_invoice", False)
+        self.env.company.sale_automatic_invoice = False
         self.tx._set_done()
         self.tx._post_process()
         self.assertTrue(self.cart.partner_id.active)
