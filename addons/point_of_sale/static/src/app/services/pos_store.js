@@ -2586,10 +2586,6 @@ export class PosStore extends WithLazyGetterTrap {
         this.mobile_pane = "right";
     }
 
-    get showSaveOrderButton() {
-        return this.config.raw.trusted_config_ids.length > 0;
-    }
-
     get isSelectedLineCombo() {
         return Boolean(this.selectedOrder?.getSelectedOrderline()?.isPartOfCombo());
     }
