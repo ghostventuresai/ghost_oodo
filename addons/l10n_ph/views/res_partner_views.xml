@@ -11,15 +11,15 @@
             <xpath expr="//sheet" position="before">
                 <div class="alert alert-warning"
                         role="alert"
-                        invisible="l10n_ph_entity_type != 'individual' or (first_name and middle_name and last_name) or 'PH' not in fiscal_country_codes">
+                        invisible="l10n_ph_entity_type != 'individual' or (l10n_ph_first_names and l10n_ph_middle_name and l10n_ph_last_name) or 'PH' not in fiscal_country_codes">
                     First name, middle name, or last name is missing for individual entity. Accounting Reports may be affected.
                 </div>
             </xpath>
             <xpath expr="//div[@id='vat_div']" position="after">
-                <field name="branch_code" invisible="'PH' not in fiscal_country_codes"/>
-                <field name="first_name" invisible="'PH' not in fiscal_country_codes or l10n_ph_entity_type == 'corporation'"/>
-                <field name="middle_name" invisible="'PH' not in fiscal_country_codes or l10n_ph_entity_type == 'corporation'"/>
-                <field name="last_name" invisible="'PH' not in fiscal_country_codes or l10n_ph_entity_type == 'corporation'"/>
+                <field name="l10n_ph_branch_code" invisible="'PH' not in fiscal_country_codes"/>
+                <field name="l10n_ph_first_names" invisible="'PH' not in fiscal_country_codes or l10n_ph_entity_type == 'corporation'"/>
+                <field name="l10n_ph_middle_name" invisible="'PH' not in fiscal_country_codes or l10n_ph_entity_type == 'corporation'"/>
+                <field name="l10n_ph_last_name" invisible="'PH' not in fiscal_country_codes or l10n_ph_entity_type == 'corporation'"/>
             </xpath>
         </field>
     </record>
