@@ -702,6 +702,9 @@ class TestMailAliasDomain(TestMailAliasCommon):
             'provaïder.cöm',
             # fail
             '', ' ',
+            # capitalization
+            'Test.mycompany.com',
+            'test.mycompany.Com',
         ]:
             with self.subTest(failing_name=failing_name):
                 with self.assertRaises(exceptions.ValidationError):
