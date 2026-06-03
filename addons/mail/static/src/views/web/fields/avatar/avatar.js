@@ -17,6 +17,7 @@ export class Avatar extends Component {
     };
     static defaultProps = {
         canOpenPopover: true,
+        btnClasses: true,
     };
 
     setup() {
