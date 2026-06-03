@@ -58,6 +58,7 @@ class TestSaleToInvoice(TestSaleCommon):
             "active_id": cls.sale_order.id,
             "default_journal_id": cls.company_data["default_journal_sale"].id,
         }
+        cls.InvoiceWizard = cls.env["sale.advance.payment.inv"].with_context(cls.context)
 
     def _check_order_search(self, orders, domain, expected_result):
         domain += [("id", "in", orders.ids)]
@@ -96,20 +97,13 @@ class TestSaleToInvoice(TestSaleCommon):
         self.sale_order.action_confirm()
         self._check_order_search(self.sale_order, [("invoice_ids", "=", False)], self.sale_order)
         # Let's do an invoice for a deposit of 100
-        downpayment = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "fixed", "fixed_amount": 50})
-        )
+        downpayment = self.InvoiceWizard.create({
+            "advance_payment_method": "fixed",
+            "fixed_amount": 50,
+        })
+        # Create two $50 invoices
         downpayment.create_invoices()
-        downpayment2 = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "fixed", "fixed_amount": 50})
-        )
-        downpayment2.create_invoices()
+        downpayment.create_invoices()
         self._check_order_search(
             self.sale_order, [("invoice_ids", "=", False)], self.env["sale.order"]
         )
@@ -127,8 +121,7 @@ class TestSaleToInvoice(TestSaleCommon):
         self.sol_prod_deliver.write({"qty_delivered": 2.0})
 
         # Let's do an invoice with refunds
-        payment = self.env["sale.advance.payment.inv"].with_context(self.context).create({})
-        payment.create_invoices()
+        self.InvoiceWizard.create({}).create_invoices()
 
         self.assertEqual(
             len(self.sale_order.invoice_ids), 3, "Invoice should be created for the SO"
@@ -178,12 +171,10 @@ class TestSaleToInvoice(TestSaleCommon):
         self.sale_order.action_confirm()
         self._check_order_search(self.sale_order, [("invoice_ids", "=", False)], self.sale_order)
         # Let's do an invoice for a deposit of 10%
-        downpayment = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "percentage", "amount": 10})
-        )
+        downpayment = self.InvoiceWizard.create({
+            "advance_payment_method": "percentage",
+            "amount": 10,
+        })
         downpayment.create_invoices()
         self._check_order_search(
             self.sale_order, [("invoice_ids", "=", False)], self.env["sale.order"]
@@ -200,22 +191,18 @@ class TestSaleToInvoice(TestSaleCommon):
         """Test downpayment's SO line is created and remains unchanged even if everything is
         invoiced."""
         # Create the SO with one line
-        sale_order = (
-            self
-            .env["sale.order"]
-            .create({
-                "partner_id": self.partner_a.id,
-                "partner_invoice_id": self.partner_a.id,
-                "partner_shipping_id": self.partner_a.id,
-                "order_line": [
-                    Command.create({
-                        "product_id": self.company_data["product_order_no"].id,
-                        "product_uom_qty": 5,
-                        "tax_ids": False,
-                    })
-                ],
-            })
-        )
+        sale_order = self.env["sale.order"].create({
+            "partner_id": self.partner_a.id,
+            "partner_invoice_id": self.partner_a.id,
+            "partner_shipping_id": self.partner_a.id,
+            "order_line": [
+                Command.create({
+                    "product_id": self.company_data["product_order_no"].id,
+                    "product_uom_qty": 5,
+                    "tax_ids": False,
+                })
+            ],
+        })
         # Confirm the SO
         sale_order.action_confirm()
         # Update delivered quantity of SO line
@@ -257,22 +244,18 @@ class TestSaleToInvoice(TestSaleCommon):
     def test_downpayment_line_name(self):
         """Test downpayment's SO line name is updated when invoice is posted."""
         # Create the SO with one line
-        sale_order = (
-            self
-            .env["sale.order"]
-            .create({
-                "partner_id": self.partner_a.id,
-                "partner_invoice_id": self.partner_a.id,
-                "partner_shipping_id": self.partner_a.id,
-                "order_line": [
-                    Command.create({
-                        "product_id": self.company_data["product_order_no"].id,
-                        "product_uom_qty": 5,
-                        "tax_ids": False,
-                    })
-                ],
-            })
-        )
+        sale_order = self.env["sale.order"].create({
+            "partner_id": self.partner_a.id,
+            "partner_invoice_id": self.partner_a.id,
+            "partner_shipping_id": self.partner_a.id,
+            "order_line": [
+                Command.create({
+                    "product_id": self.company_data["product_order_no"].id,
+                    "product_uom_qty": 5,
+                    "tax_ids": False,
+                })
+            ],
+        })
         # Confirm the SO
         sale_order.action_confirm()
         # Update delivered quantity of SO line
@@ -302,23 +285,19 @@ class TestSaleToInvoice(TestSaleCommon):
 
     def test_downpayment_fixed_amount_with_zero_total_amount(self):
         # Create the SO with one line and amount total is zero
-        sale_order = (
-            self
-            .env["sale.order"]
-            .create({
-                "partner_id": self.partner_a.id,
-                "partner_invoice_id": self.partner_a.id,
-                "partner_shipping_id": self.partner_a.id,
-                "order_line": [
-                    Command.create({
-                        "product_id": self.company_data["product_order_no"].id,
-                        "product_uom_qty": 5,
-                        "price_unit": 0,
-                        "tax_ids": False,
-                    })
-                ],
-            })
-        )
+        sale_order = self.env["sale.order"].create({
+            "partner_id": self.partner_a.id,
+            "partner_invoice_id": self.partner_a.id,
+            "partner_shipping_id": self.partner_a.id,
+            "order_line": [
+                Command.create({
+                    "product_id": self.company_data["product_order_no"].id,
+                    "product_uom_qty": 5,
+                    "price_unit": 0,
+                    "tax_ids": False,
+                })
+            ],
+        })
         sale_order.action_confirm()
         sale_order.order_line.write({"qty_delivered": 5.0})
         context = {
@@ -346,12 +325,7 @@ class TestSaleToInvoice(TestSaleCommon):
         # Confirm the SO
         self.sale_order.action_confirm()
         # Let's do an invoice for a deposit of 100
-        payment = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "percentage", "amount": 50})
-        )
+        payment = self.InvoiceWizard.create({"advance_payment_method": "percentage", "amount": 50})
         payment.create_invoices()
 
         self.assertEqual(
@@ -393,13 +367,10 @@ class TestSaleToInvoice(TestSaleCommon):
         self.sale_order.action_confirm()
 
         # Create an invoice for a Down payment of 100
-        payment = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "fixed", "fixed_amount": 100})
-        )
-        payment.create_invoices()
+        self.InvoiceWizard.create({
+            "advance_payment_method": "fixed",
+            "fixed_amount": 100,
+        }).create_invoices()
 
         # Ensure the downpayment line on the sale order is correctly set to 100
         downpayment_line = self.sale_order.order_line.filtered(
@@ -484,12 +455,7 @@ class TestSaleToInvoice(TestSaleCommon):
         )
 
         # Let's do an invoice with invoiceable lines
-        payment = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "delivered"})
-        )
+        payment = self.InvoiceWizard.create({"advance_payment_method": "delivered"})
         self._check_order_search(self.sale_order, [("invoice_ids", "=", False)], self.sale_order)
         payment.create_invoices()
         self._check_order_search(
@@ -569,13 +535,7 @@ class TestSaleToInvoice(TestSaleCommon):
                 )
 
         # Let's do an invoice with invoiceable lines
-        payment = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "delivered"})
-        )
-        payment.create_invoices()
+        self.InvoiceWizard.create({"advance_payment_method": "delivered"}).create_invoices()
 
         invoice = self.sale_order.invoice_ids[0]
 
@@ -752,13 +712,7 @@ class TestSaleToInvoice(TestSaleCommon):
         Check that the operations behave well, if a custom module creates such a situation.
         """
         self.sale_order.action_confirm()
-        payment = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "delivered"})
-        )
-        payment.create_invoices()
+        self.InvoiceWizard.create({"advance_payment_method": "delivered"}).create_invoices()
 
         # create a second SO whose lines are linked to the same invoice lines
         # this is a way to create a situation where sale_line_ids has multiple items
@@ -781,15 +735,11 @@ class TestSaleToInvoice(TestSaleCommon):
     def test_invoice_with_sections(self):
         """Test create and invoice with sections from the SO, and check qty invoice/to invoice, and
         the related amounts."""
-        sale_order = (
-            self
-            .env["sale.order"]
-            .create({
-                "partner_id": self.partner_a.id,
-                "partner_invoice_id": self.partner_a.id,
-                "partner_shipping_id": self.partner_a.id,
-            })
-        )
+        sale_order = self.env["sale.order"].create({
+            "partner_id": self.partner_a.id,
+            "partner_invoice_id": self.partner_a.id,
+            "partner_shipping_id": self.partner_a.id,
+        })
 
         SaleOrderLine = self.env["sale.order.line"]
         SaleOrderLine.create({
@@ -809,22 +759,10 @@ class TestSaleToInvoice(TestSaleCommon):
 
         sol_prod_deliver.write({"qty_delivered": 5.0})
 
-        # Context
-        self.context = {
-            "active_model": "sale.order",
-            "active_ids": [sale_order.id],
-            "active_id": sale_order.id,
-            "default_journal_id": self.company_data["default_journal_sale"].id,
-        }
-
         # Let's do an invoice with invoiceable lines
-        payment = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "delivered"})
-        )
-        payment.create_invoices()
+        self.InvoiceWizard.with_context(
+            active_ids=[sale_order.id], active_id=sale_order.id
+        ).create({"advance_payment_method": "delivered"}).create_invoices()
 
         invoice = sale_order.invoice_ids[0]
 
@@ -849,24 +787,20 @@ class TestSaleToInvoice(TestSaleCommon):
             combo_ids=[Command.link(combo_a.id), Command.link(combo_b.id)],
         )
 
-        sale_order = (
-            self
-            .env["sale.order"]
-            .create({
-                "partner_id": self.partner_a.id,
-                "partner_invoice_id": self.partner_a.id,
-                "partner_shipping_id": self.partner_a.id,
-                "order_line": [
-                    Command.create({
-                        "name": "Meal Menu",
-                        "product_id": product_combo.id,
-                        "product_uom_qty": 3,
-                        "price_unit": 0,
-                        "tax_ids": [],
-                    })
-                ],
-            })
-        )
+        sale_order = self.env["sale.order"].create({
+            "partner_id": self.partner_a.id,
+            "partner_invoice_id": self.partner_a.id,
+            "partner_shipping_id": self.partner_a.id,
+            "order_line": [
+                Command.create({
+                    "name": "Meal Menu",
+                    "product_id": product_combo.id,
+                    "product_uom_qty": 3,
+                    "price_unit": 0,
+                    "tax_ids": [],
+                })
+            ],
+        })
         sale_order.order_line = [
             Command.create({
                 "product_id": product.id,
@@ -899,22 +833,10 @@ class TestSaleToInvoice(TestSaleCommon):
             "Delivering the combo items lines should update the combo product line as well.",
         )
 
-        # Context
-        self.context = {
-            "active_model": "sale.order",
-            "active_ids": [sale_order.id],
-            "active_id": sale_order.id,
-            "default_journal_id": self.company_data["default_journal_sale"].id,
-        }
-
         # Let's do an invoice with invoiceable lines
-        payment = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "delivered"})
-        )
-        payment.create_invoices()
+        self.InvoiceWizard.with_context(
+            active_ids=[sale_order.id], active_id=sale_order.id
+        ).create({"advance_payment_method": "delivered"}).create_invoices()
 
         invoice = sale_order.invoice_ids[0]
 
@@ -958,15 +880,11 @@ class TestSaleToInvoice(TestSaleCommon):
 
     def test_qty_invoiced(self):
         """Verify uom rounding is correctly considered during qty_invoiced compute."""
-        sale_order = (
-            self
-            .env["sale.order"]
-            .create({
-                "partner_id": self.partner_a.id,
-                "partner_invoice_id": self.partner_a.id,
-                "partner_shipping_id": self.partner_a.id,
-            })
-        )
+        sale_order = self.env["sale.order"].create({
+            "partner_id": self.partner_a.id,
+            "partner_invoice_id": self.partner_a.id,
+            "partner_shipping_id": self.partner_a.id,
+        })
 
         SaleOrderLine = self.env["sale.order.line"]
         sol_prod_deliver = SaleOrderLine.create({
@@ -989,13 +907,9 @@ class TestSaleToInvoice(TestSaleCommon):
         }
 
         # Let's do an invoice with invoiceable lines
-        invoicing_wizard = (
-            self
-            .env["sale.advance.payment.inv"]
-            .with_context(self.context)
-            .create({"advance_payment_method": "delivered"})
-        )
-        invoicing_wizard.create_invoices()
+        self.InvoiceWizard.with_context(
+            active_ids=[sale_order.id], active_id=sale_order.id
+        ).create({"advance_payment_method": "delivered"}).create_invoices()
 
         self.assertEqual(sol_prod_deliver.qty_invoiced, 5.0)
         # We would have to change the digits of the field to
@@ -2086,183 +2000,78 @@ class TestSaleToInvoice(TestSaleCommon):
             ],
         )
 
-    def test_invoice_overages_flow(self):
-        so = self._create_sale_order(
-            order_line=[
-                Command.create({"product_id": self.company_data["product_service_order"].id})
-            ]
-        )
-        prepaid_line = so.order_line
-        InvoiceWizard = self.env["sale.advance.payment.inv"].with_context(active_ids=so.ids)
+    def test_invoice_overages_allowed_if_has_overages(self):
+        self.sale_order.action_confirm()
+        self.sol_serv_order.qty_delivered = 5  # Out of 3
 
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 0,
-            "qty_invoiced": 0,
-            "qty_to_invoice": 1,
-            "invoice_status": "to invoice",
-        }])  # fmt: skip
+        wizard = self.InvoiceWizard.new({})
 
-        # 1. Invoice the prepaid quantity
-        wizard = InvoiceWizard.create({})
-        self.assertFalse(wizard.allow_invoice_overages)
-        self.assertFalse(wizard.invoice_overages)
-        wizard.create_invoices()
-
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 0,
-            "qty_invoiced": 1,
-            "qty_to_invoice": 0,
-            "invoice_status": "invoiced",
-        }])  # fmt: skip
-
-        # 2. Deliver the prepaid quantity
-        prepaid_line.qty_delivered = 1
-
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 1,
-            "qty_invoiced": 1,
-            "qty_to_invoice": 0,
-            "invoice_status": "invoiced",
-        }])  # fmt: skip
-
-        # 3. Deliver more than the prepaid quantity
-        prepaid_line.qty_delivered = 2
-
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 2,
-            "qty_invoiced": 1,
-            "qty_to_invoice": 0,
-            "invoice_status": "upselling",
-        }])  # fmt: skip
-
-        # 4. Invoice for the overage
-        wizard = InvoiceWizard.create({})
         self.assertTrue(wizard.allow_invoice_overages)
-        self.assertTrue(wizard.invoice_overages)
+        self.assertTrue(wizard.invoice_overages, msg="Enabled by default if allowed")
 
-        # 4.1 Try to invoice without charging for the overage
-        with self.assertRaisesRegex(UserError, "No items are available to invoice."):
-            wizard.invoice_overages = False
-            self.assertRecordValues(prepaid_line, [{
-                "product_uom_qty": 1,
-                "qty_delivered": 2,
-                "qty_invoiced": 1,
-                "qty_to_invoice": 0,
-                "invoice_status": "upselling",
-            }])  # fmt: skip
+    def test_invoice_overages_not_allowed_if_not_has_overages(self):
+        self.sale_order.action_confirm()
+        self.sol_serv_order.qty_delivered = 3  # Out of 3
 
-            wizard.create_invoices()
+        wizard = self.InvoiceWizard.new({})
 
-        # 4.2 Invoice the overage
-        wizard.invoice_overages = True
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 2,
-            "qty_invoiced": 1,
-            "qty_to_invoice": 1,
-            "invoice_status": "to invoice",
-        }])  # fmt: skip
-
-        wizard.create_invoices()
-
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 2,
-            "qty_invoiced": 2,
-            "qty_to_invoice": 0,
-            "invoice_status": "invoiced",
-        }])  # fmt: skip
-
-        # 5. Deliver even more and invoice for the added overage quantity
-        prepaid_line.qty_delivered = 3
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 3,
-            "qty_invoiced": 2,
-            "qty_to_invoice": 1,
-            "invoice_status": "to invoice",
-        }])  # fmt: skip
-
-        InvoiceWizard.create({}).create_invoices()
-
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 3,
-            "qty_invoiced": 3,
-            "qty_to_invoice": 0,
-            "invoice_status": "invoiced",
-        }])  # fmt: skip
-
-        # 6. Rectify the delivered quantity and create a refund
-        prepaid_line.qty_delivered = 2
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 2,
-            "qty_invoiced": 3,
-            "qty_to_invoice": -1,
-            "invoice_status": "to invoice",
-        }])  # fmt: skip
-
-        InvoiceWizard.create({}).create_invoices()
-
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 2,
-            "qty_invoiced": 2,
-            "qty_to_invoice": 0,
-            "invoice_status": "invoiced",
-        }])  # fmt: skip
-
-        # 7. Rectify again the delivered quantity to the prepaid quantity and refund
-        prepaid_line.qty_delivered = 1
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 1,
-            "qty_invoiced": 2,
-            "qty_to_invoice": -1,
-            "invoice_status": "to invoice",
-        }])  # fmt: skip
-
-        wizard = InvoiceWizard.create({})
         self.assertFalse(wizard.allow_invoice_overages)
-        self.assertFalse(wizard.invoice_overages)
-        wizard.create_invoices()
+        self.assertFalse(wizard.invoice_overages, msg="Disabled by default if not allowed")
 
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 1,
-            "qty_invoiced": 1,
-            "qty_to_invoice": 0,
-            "invoice_status": "invoiced",
-        }])  # fmt: skip
+    def test_invoice_overages_with_zero_qty_invoiced(self):
+        self.sale_order.action_confirm()
+        self.sol_serv_order.qty_delivered = 5  # Out of 3
 
-        # 8. Special case where we rectify but keep the delivered quantity higher than the prepaid
-        # quantity and don't charge for overages.
+        self.InvoiceWizard.create({"invoice_overages": True}).create_invoices()
 
-        # Go back to end of step 5
-        prepaid_line.qty_delivered = 3
-        InvoiceWizard.create({}).create_invoices()
-        prepaid_line.qty_delivered = 2
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 2,
-            "qty_invoiced": 3,
-            "qty_to_invoice": -1,
-            "invoice_status": "to invoice",
-        }])  # fmt: skip
+        self.assertEqual(self.sol_serv_order.qty_invoiced, 5)
+        self.assertEqual(self.sol_serv_order.invoice_lines.quantity, 5, msg="Ordered + overages")
 
-        wizard = InvoiceWizard.create({})
-        wizard.invoice_overages = False
-        wizard.create_invoices()
+    def test_no_invoice_overages_with_zero_qty_invoiced(self):
+        self.sale_order.action_confirm()
+        self.sol_serv_order.qty_delivered = 5  # Out of 3
 
-        self.assertRecordValues(prepaid_line, [{
-            "product_uom_qty": 1,
-            "qty_delivered": 2,
-            "qty_invoiced": 1,
-            "qty_to_invoice": 0,
-            "invoice_status": "upselling",
-        }])  # fmt: skip
+        self.InvoiceWizard.create({"invoice_overages": False}).create_invoices()
+
+        self.assertEqual(self.sol_serv_order.qty_invoiced, 3)
+        self.assertEqual(self.sol_serv_order.invoice_lines.quantity, 3, msg="Ordered only")
+
+    def test_invoice_overages_with_ordered_qty_invoiced(self):
+        self.sale_order.action_confirm()
+        self.sol_serv_order.qty_delivered = 3  # Out of 3
+        self.InvoiceWizard.create({}).create_invoices()  # Invoice the ordered quantity
+        self.sol_serv_order.qty_delivered = 5  # Deliver more than ordered
+
+        self.InvoiceWizard.create({"invoice_overages": True}).create_invoices()
+
+        self.assertEqual(self.sol_serv_order.qty_invoiced, 5)
+        self.assertEqual(self.sol_serv_order.invoice_lines[-1].quantity, 2, msg="Overages only")
+
+    def test_no_invoice_overages_with_ordered_qty_invoiced_raises(self):
+        """Case where the ordered qty has already been invoiced, and the user tries to invoice again
+        without including overages."""
+        self.sale_order.action_confirm()
+        self.sol_serv_order.qty_delivered = 3  # Out of 3
+        self.InvoiceWizard.create({}).create_invoices()  # Invoice the ordered quantity
+        self.sol_serv_order.qty_delivered = 5  # Deliver more than ordered
+
+        with self.assertRaisesRegex(UserError, "No items are available to invoice."):
+            self.InvoiceWizard.create({"invoice_overages": False}).create_invoices()
+
+    def test_refound_overages(self):
+        self.sale_order.action_confirm()
+        self.sol_serv_order.qty_delivered = 5  # Out of 3
+        self.InvoiceWizard.create({"invoice_overages": True}).create_invoices()  # Invoice overages
+        # Rectify delivered quantity, such that qty_invoiced > product_uom_qty > qty_delivered
+        self.sol_serv_order.qty_delivered = 2  # Out of 3
+
+        self.InvoiceWizard.create({"invoice_overages": False}).create_invoices()  # Refound
+        invoice_line = self.sol_serv_order.invoice_lines[-1]
+
+        self.assertEqual(self.sol_serv_order.qty_invoiced, 3)
+        self.assertTrue(invoice_line.is_refund)
+        self.assertEqual(
+            invoice_line.quantity,
+            2,
+            msg="Refound overages only, the product is still invoiced on ordered.",
+        )
