@@ -328,6 +328,15 @@ export class ListRenderer extends Component {
         });
     }
 
+    /**
+     * @param column
+     * @returns {boolean}
+     * @private
+     */
+   _isColumnAlwaysRequired(column) {
+        return column.required === "True" || column.required === "1";
+    }
+
     displaySaveNotification() {
         this.notificationService.add(_t("Please save your changes first"), {
             type: "danger",
@@ -336,7 +345,7 @@ export class ListRenderer extends Component {
 
     getActiveColumns() {
         return this.allColumns.filter((col) => {
-            if (col.optional && !this.optionalActiveFields[col.name]) {
+            if (col.optional && !this._isColumnAlwaysRequired(col) && !this.optionalActiveFields[col.name]) {
                 return false;
             }
             if (this.evalColumnInvisible(col.column_invisible)) {
@@ -669,7 +678,7 @@ export class ListRenderer extends Component {
                         });
                     }
                 }
-            } else if (col.optional) {
+            } else if (col.optional && !this._isColumnAlwaysRequired(col)) {
                 const optionalField = {
                     label: col.label,
                     name: col.name,
@@ -696,7 +705,7 @@ export class ListRenderer extends Component {
     get hasOptionalFields() {
         return (
             this.allColumns.some(
-                (col) => col.optional && !this.evalColumnInvisible(col.column_invisible)
+                (col) => col.optional && !this._isColumnAlwaysRequired(col) && !this.evalColumnInvisible(col.column_invisible)
             ) ||
             this.allColumns.some(
                 (col) =>
