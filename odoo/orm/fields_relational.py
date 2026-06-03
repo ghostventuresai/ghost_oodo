@@ -585,7 +585,13 @@ class Many2one(_Relational):
 
 class _RelationalMulti(_Relational):
     r"Abstract class for relational fields \*2many."
-    write_sequence = 20
+
+    def _get_attrs(self, model_class, name):
+        attrs = super()._get_attrs(model_class, name)
+        if attrs.get('store', True):
+            # stored X2many fields must be written last, because they flush other fields when deleting lines.
+            attrs.setdefault('write_sequence', 20)
+        return attrs
 
     # Important: the cache contains the ids of all the records in the relation,
     # including inactive records.  Inactive records are filtered out by
