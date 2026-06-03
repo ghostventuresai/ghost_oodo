@@ -43,6 +43,7 @@ export class ColorUIPlugin extends Plugin {
             },
         ],
         on_selectionchange_handlers: this.updateSelectedColor.bind(this),
+        on_color_requested_handlers: this.updateSelectedColor.bind(this),
         background_color_processors: this.getBackgroundColorProcessor.bind(this),
         apply_background_color_processors: this.applyBackgroundColorProcessor.bind(this),
     };
@@ -135,7 +136,12 @@ export class ColorUIPlugin extends Plugin {
             return;
         }
 
-        Object.assign(this.selectedColors, this.dependencies.color.getElementColors(el));
+        const fromDom = this.dependencies.color.getElementColors(el, "color");
+        const pending = this.dependencies.color.getActiveColorInfo();
+        Object.assign(this.selectedColors, {
+            color: pending.color ?? fromDom.color,
+            backgroundColor: pending.backgroundColor ?? fromDom.backgroundColor,
+        });
     }
 
     getBackgroundColorProcessor(backgroundColor) {
