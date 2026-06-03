@@ -10,12 +10,12 @@ class AccountPayment(models.Model):
     # ------------------
 
     display_withholding = fields.Boolean(compute='_compute_display_withholding')
-    should_withhold_tax = fields.Boolean(
-        string='Withhold Tax Amounts',
-        help="Withhold tax amounts from the payment amount.",
-        compute='_compute_should_withhold_tax',
-        readonly=False,
-        store=True,
+    payment_category = fields.Selection(
+        selection=[
+            ('withhold_pay', 'Withhold and Pay'),
+            ('withhold', 'Withhold'),
+            ('payment', 'Payment'),
+        ],
         copy=False,
     )
     withholding_line_ids = fields.One2many(
@@ -51,12 +51,6 @@ class AccountPayment(models.Model):
 
                 payment.display_withholding = bool(payment_withholding_taxes)
 
-    @api.depends('withholding_line_ids')
-    def _compute_should_withhold_tax(self):
-        """ Ensures that we display the line table if any withholding line has been added to the payment. """
-        for payment in self:
-            payment.should_withhold_tax = bool(payment.withholding_line_ids)
-
     @api.depends('company_id')
     def _compute_withholding_hide_tax_base_account(self):
         """
@@ -66,9 +60,9 @@ class AccountPayment(models.Model):
         for payment in self:
             payment.withholding_hide_tax_base_account = bool(payment.company_id.withholding_tax_base_account_id)
 
-    @api.depends('should_withhold_tax')
+    @api.depends('payment_category')
     def _compute_outstanding_account_id(self):
-        """ Update the computation to reset the account when should_withhold_tax is unchecked. """
+        """ Update the computation to reset the account when payment_category is changed. """
         super()._compute_outstanding_account_id()
 
     # ----------------------------
@@ -97,11 +91,19 @@ class AccountPayment(models.Model):
     @api.model
     def _get_trigger_fields_to_synchronize(self):
         # EXTEND account
-        return super()._get_trigger_fields_to_synchronize() + ('withholding_line_ids', 'should_withhold_tax')
+        return super()._get_trigger_fields_to_synchronize() + ('withholding_line_ids', 'payment_category')
 
     def _prepare_move_withholding_lines(self, default_values):
         # EXTENDS account
         withholding_lines = super()._prepare_move_withholding_lines(default_values)
-        if self.should_withhold_tax and self.withholding_line_ids:
+        if self.payment_category != 'payment' and self.withholding_line_ids:
             withholding_lines += self.withholding_line_ids._prepare_withholding_amls_create_values()
         return withholding_lines
+
+    def _prepare_move_liquidity_lines(self, default_values):
+        liquidity_lines = super()._prepare_move_liquidity_lines(default_values)
+
+        if self.payment_category == 'withhold' and self.withholding_line_ids:
+            return []
+
+        return liquidity_lines

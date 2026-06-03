@@ -48,6 +48,19 @@ class AccountPaymentRegisterWithholdingLine(models.TransientModel):
                 lines.comodel_percentage_paid_factor = 0.0
                 continue
 
+            if wizard.payment_category == 'withhold':
+                moves = wizard._get_batches()[0]['lines'].move_id
+                total_withholding_due = sum(moves.mapped('withholding_to_be_amount'))
+
+                if total_withholding_due:
+                    lines.comodel_percentage_paid_factor = (
+                        wizard.amount / total_withholding_due
+                    )
+                else:
+                    lines.comodel_percentage_paid_factor = 0.0
+
+                continue
+
             total_amounts_to_pay = wizard._get_total_amounts_to_pay(wizard._get_batches())
             moves_total_amount = wizard._get_total_amount_in_wizard_currency()
             if total_amounts_to_pay['full_amount']:

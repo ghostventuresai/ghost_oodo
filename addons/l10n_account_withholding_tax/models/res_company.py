@@ -14,3 +14,7 @@ class ResCompany(models.Model):
         string="Withholding Tax Base",
         help="This account will be set on withholding tax base lines.",
     )
+    withholding_tax_journal_id = fields.Many2one(
+        comodel_name='account.journal',
+        string="Withholding Tax Journal",
+    )

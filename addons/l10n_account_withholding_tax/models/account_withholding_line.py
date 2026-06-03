@@ -389,6 +389,7 @@ class AccountWithholdingLine(models.AbstractModel):
                 'amount_currency': -tax_line_vals['amount_currency'],
                 'balance': -tax_line_vals['balance'],
                 'partner_id': self._get_comodel_partner().id,
+                'is_withhold_line': True,
             })
 
         # Aggregate the base lines.
@@ -417,6 +418,7 @@ class AccountWithholdingLine(models.AbstractModel):
                 'amount_currency': amounts['amount_currency'],
                 'balance': amounts['balance'],
                 'partner_id': self._get_comodel_partner().id,
+                'is_withhold_line': True,
             })
             aml_create_values_list.append({
                 **grouping_key,
@@ -425,6 +427,7 @@ class AccountWithholdingLine(models.AbstractModel):
                 'amount_currency': -amounts['amount_currency'],
                 'balance': -amounts['balance'],
                 'partner_id': self._get_comodel_partner().id,
+                'is_withhold_line': True,
             })
 
         return aml_create_values_list
