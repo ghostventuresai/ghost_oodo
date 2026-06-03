@@ -1240,7 +1240,7 @@ export class MockServer {
             throw new MockServerError(`field "${field_name}" on "${res_model}" not translatable`);
         }
         const _terms = {
-            ...Model._translations[`${res_id},${field_name}`],
+            ...Model._translations?.[`${res_id},${field_name}`],
             en_US: Model.browse(res_id)[0][field_name],
         };
         const languages = Object.fromEntries(

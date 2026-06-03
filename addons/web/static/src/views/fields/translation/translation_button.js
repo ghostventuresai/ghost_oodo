@@ -30,7 +30,7 @@ export class TranslationButton extends Component {
             "getFakeRecordInfos?": types.function(),
             "classes?": types.object(),
             "beforeOpen?": types.function(),
-            "onDone?": types.function(),
+            "onSaved?": types.function(),
             "dialogTitle?": types.signal(),
         },
         {
@@ -45,8 +45,9 @@ export class TranslationButton extends Component {
             ? this.props.record.fields[this.props.fieldName]
             : { name: this.props.fieldName, type: this.props.fieldType }
     );
-    onDone = computed(
-        () => this.props.onDone ?? (this.props.record ? () => this.props.record.model.load() : null)
+    onSaved = computed(
+        () =>
+            this.props.onSaved ?? (this.props.record ? () => this.props.record.model.load() : null)
     );
     dialogTitle = computed(
         () =>
@@ -96,9 +97,7 @@ export class TranslationButton extends Component {
                 getFakeRecordInfos: this.getFakeRecordInfos.bind(this),
                 fieldComponentClass: this.props.fieldComponentClass,
                 fieldComponentProps: this.props.fieldComponentProps,
-            },
-            options: {
-                onClose: this.onDone(),
+                onSaved: this.onSaved(),
             },
         };
     }

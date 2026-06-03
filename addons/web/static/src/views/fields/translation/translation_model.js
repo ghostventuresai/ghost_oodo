@@ -238,8 +238,9 @@ export class TranslateModel extends Plugin {
     }
 
     async changeLang(lang) {
-        if (this.getValue(lang) === undefined) {
-            this.valuesSet()[lang] = "";
+        const values = this.valuesSet();
+        if (values[lang] === undefined) {
+            values[lang] = "";
             await this.load({ lang });
         }
         browser.localStorage.setItem(LOCAL_STORAGE_PREFERRED_LANG_KEY, lang);

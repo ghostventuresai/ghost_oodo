@@ -286,6 +286,7 @@ export class TranslationDialog extends Component {
         "getFakeRecordInfos?": types.function(),
         "Plugins?": types.array(),
         "config?": types.object(),
+        "onSaved?": types.function(),
     });
 
     dialogTitle = computed(() => this.props.title?.() ?? this.model.getTitle() ?? _t("Translate"));
@@ -296,6 +297,9 @@ export class TranslationDialog extends Component {
     setup() {
         providePlugins(this.props.Plugins ?? [TranslateModel], this.props.config);
         this.model = plugin(TranslateModel);
+        if (this.props.onSaved) {
+            this.model.on_saved.use(this.props.onSaved);
+        }
         this.model.on_saved.use(() => this.props.close?.());
     }
 }

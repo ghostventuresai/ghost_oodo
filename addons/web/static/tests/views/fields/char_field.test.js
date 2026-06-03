@@ -294,6 +294,8 @@ test("char field translatable", async () => {
 
 test("translation dialog should close if field is not there anymore", async () => {
     expect.assertions(4);
+    defineModels([webModels.ResLang]);
+
     // In this test, we simulate the case where the field is removed from the view
     // this can happen for example if the user click the back button of the browser.
     Partner._fields.name.translate = true;
@@ -315,19 +317,7 @@ test("translation dialog should close if field is not there anymore", async () =
             </sheet>
         </form>`,
     });
-    onRpc("res.lang", "get_installed", () => [
-        ["en_US", "English"],
-        ["fr_BE", "French (Belgium)"],
-        ["es_ES", "Spanish"],
-    ]);
-    onRpc("res.partner", "get_field_translations", () => [
-        [
-            { lang: "en_US", source: "yop", value: "yop" },
-            { lang: "fr_BE", source: "yop", value: "valeur français" },
-            { lang: "es_ES", source: "yop", value: "yop español" },
-        ],
-        { translation_type: "char", translation_show_source: false },
-    ]);
+
     expect("[name=name] input").toHaveClass("o_field_translate");
     await contains("[name=name] input").click();
     await contains(".o_field_char .btn.o_field_translate").click();
@@ -346,6 +336,7 @@ test("translation dialog should close if field is not there anymore", async () =
 
 test("html field translatable", async () => {
     expect.assertions(5);
+    defineModels([webModels.ResLang]);
     Partner._fields.name.translate = true;
 
     serverState.lang = "en_US";
@@ -908,6 +899,7 @@ test("edit a char field should display the status indicator buttons without flic
 });
 
 test("translating a char field inside one2many saves the parent record", async () => {
+    defineModels([webModels.ResLang]);
     Partner._fields.type_id = fields.Many2one({
         relation: "partner.type",
     });
