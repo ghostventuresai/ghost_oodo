@@ -17,9 +17,9 @@ import {
  * items/lists.
  *
  * **NOTE:** The added feature of this widget only works for mailing
- * models (models that have the field `_mailing_enabled = True`),
- * expect for the `mailing.list` model. If another model is passed
- * in, the widget will behave just like the normal `many2many`.
+ * models; models that have the field `_mailing_enabled = True`,
+ * (expect for the `mailing.list` model). If another model is passed
+ * in, the widget will behave just like the normal `many2many` widget.
  */
 export class Many2ManyTagsCountField extends Many2ManyTagsField {
     static template = "mass_mailing.Many2ManyTagsCountField";
@@ -30,9 +30,16 @@ export class Many2ManyTagsCountField extends Many2ManyTagsField {
         this.state = useState({
             ...super.state,
             recipientsCount: 0,
+            showRecipientsCount: false,
         });
-        onWillStart(() => this.updateRecipientsCount(this.props.record));
-        useRecordObserver((record) => this.updateRecipientsCount(record));
+        onWillStart(async () => {
+            this.state.showRecipientsCount = this.props.record.data.mailing_filter_ids.count > 0;
+            await this.updateRecipientsCount(this.props.record);
+        });
+        useRecordObserver(async (record) => {
+            this.state.showRecipientsCount = this.props.record.data.mailing_filter_ids.count > 0;
+            await this.updateRecipientsCount(record);
+        });
     }
 
     async updateRecipientsCount(record) {

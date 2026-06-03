@@ -29,7 +29,7 @@ export class MassMailingDomainField extends DomainField {
 
     setup() {
         super.setup();
-        this.action = useService("action");
+        this.actionService = useService("action");
         this.state = useState({
             ...super.state,
             showSaveButton: this.props.ableToSave && this.props.record.data.mailing_domain !== "[]",
@@ -47,19 +47,26 @@ export class MassMailingDomainField extends DomainField {
     }
 
     async onSaveDynamicListButtonClick() {
-        const domain = this.getDomain();
-        const resModel = this.getResModel();
-        const mailingId = this.props.record.resId;
-        const action = await this.orm.call(
-            "mailing.filter",
-            "get_save_as_dynamic_list_form_view",
-            [[]],
-            { model: resModel, mailing_id: mailingId, domain: domain }
-        );
-        if (!action) {
-            return;
+        const record = this.props.record;
+        if (!record.resId || record.isDirty) {
+            await record.save();
         }
-        this.action.doAction(action);
+        const mailingId = record.resId;
+        const modelId = record.data.mailing_model_id.id;
+        const domain = this.getDomain();
+        this.actionService.doAction({
+            name: "Save As a Dynamic List",
+            type: "ir.actions.act_window",
+            res_model: "mailing.filter",
+            views: [[false, "form"]],
+            target: "new",
+            context: {
+                form_view_ref: "mass_mailing.mailing_filter_view_form_save_new",
+                default_mailing_model_id: modelId,
+                default_mailing_domain: domain,
+                mailing_id: mailingId,
+            },
+        });
     }
 
     updateUseExclusionList(value) {
