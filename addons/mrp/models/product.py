@@ -385,6 +385,17 @@ class ProductProduct(models.Model):
             res['context'].pop('default_product_tmpl_id', None)
         return res
 
+    def _get_packaging_barcode_uoms(self):
+        allowed_uoms = super()._get_packaging_barcode_uoms()
+        boms = self.bom_ids
+        if boms:
+            if not self.env.context.get('from_product_template'):
+                boms = boms.filtered(lambda b: not b.product_id or b.product_id == self)
+            allowed_uoms |= boms.uom_id
+        if self.env.user.has_group('mrp.group_mrp_byproducts'):
+            allowed_uoms |= self.env['mrp.bom.byproduct'].search([('product_id', 'in', self.ids)]).uom_id
+        return allowed_uoms
+
     def _match_all_variant_values(self, product_template_attribute_value_ids):
         """ It currently checks that all variant values (`product_template_attribute_value_ids`)
         are in the product (`self`).

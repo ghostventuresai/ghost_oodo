@@ -1134,6 +1134,19 @@ class ProductProduct(models.Model):
                             ('res_id', '=', self.product_tmpl_id.id)]
         return res
 
+    def action_open_packaging_barcodes(self):
+        self.ensure_one()
+        allowed_uoms = self.sudo()._get_packaging_barcode_uoms()
+        action = self.uom_id.action_open_packaging_barcodes()
+        action['domain'] = [('product_id', '=', self.id)]
+        action['context'] = {
+            'create': True,
+            'default_product_id': self.id,
+            'product_ids': self.ids,
+            'uom_ids': allowed_uoms.ids,
+        }
+        return action
+
     #=== BUSINESS METHODS ===#
 
     def _prepare_sellers(self, params=False):
@@ -1327,3 +1340,12 @@ class ProductProduct(models.Model):
 
     def _get_main_uom(self):
         return self.product_tmpl_id._get_main_uom()
+
+    def _get_packaging_barcode_uoms(self):
+        allowed_uoms = self.uom_id | self.uom_ids
+        seller = self.seller_ids
+        if not self.env.context.get('from_product_template'):
+            if seller:
+                seller = seller.filtered(lambda s: not s.product_id or s.product_id == self)
+            allowed_uoms |= self.extra_uom_ids
+        return allowed_uoms | seller.uom_id
