@@ -4,6 +4,7 @@ import {
     defineMailModels,
     insertText,
     openDiscuss,
+    setupChatHub,
     start,
     startServer,
     triggerHotkey,
@@ -70,6 +71,7 @@ test("Conversation mentions in the command palette with @", async () => {
             Command.create({ partner_id: partnerId }),
         ],
         channel_type: "group",
+        name: "",
     });
     const messageId = pyEnv["mail.message"].create({
         author_id: partnerId,
@@ -143,6 +145,9 @@ test("hide conversations in recent if they have mentions", async () => {
         res_id: channelId,
         body: "@OdooBot",
     });
+    // Load the channel as channels are not returned alongside partners to invite, in which
+    // case the unread state of the chat is unknown.
+    setupChatHub({ folded: [channelId] });
     await start();
     triggerHotkey("control+k");
     await insertText(".o_command_palette_search input", "@", { replace: true });
@@ -161,8 +166,8 @@ test("Ctrl-K opens @ command palette in discuss app", async () => {
 
 test("Favorite channels come first in default command palette category", async () => {
     const pyEnv = await startServer();
-    pyEnv["discuss.channel"].create([
-        ...range(10).map((n) => ({ name: `channel_${n}` })),
+    pyEnv["discuss.channel"].create(range(10).map((n) => ({ name: `channel_${n}` })));
+    const favoriteIds = pyEnv["discuss.channel"].create([
         {
             name: "favorite_1",
             channel_member_ids: [
@@ -175,8 +180,9 @@ test("Favorite channels come first in default command palette category", async (
                 Command.create({ partner_id: serverState.partnerId, is_favorite: true }),
             ],
         },
-        ...range(10, 20).map((n) => ({ name: `channel_${n}` })),
     ]);
+    pyEnv["discuss.channel"].create(range(10, 20).map((n) => ({ name: `channel_${n}` })));
+    setupChatHub({ folded: favoriteIds }); // Load the favorite channels: not guaranteed to be returned in the first fetch.
     await start();
     triggerHotkey("control+k");
     await insertText(".o_command_palette_search input", "@", { replace: true });
