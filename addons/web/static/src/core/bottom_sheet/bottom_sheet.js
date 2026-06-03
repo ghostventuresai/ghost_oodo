@@ -28,6 +28,7 @@ export class BottomSheet extends Component {
 
         class: { optional: true },
         role: { optional: true, type: String },
+        fitOnResize: { optional: true, type: Boolean },
 
         // Technical props
         ref: { optional: true, type: Function },
@@ -68,6 +69,9 @@ export class BottomSheet extends Component {
         useViewportChange(() => {
             if (this.state.isPositionedReady && !this.state.isDismissing) {
                 this.updateDimensions();
+                if (this.props.fitOnResize) {
+                    this.updateProgressValue(0);
+                }
             }
         });
 
@@ -80,6 +84,13 @@ export class BottomSheet extends Component {
         );
 
         onMounted(() => {
+            const doc = this.sheetRef.el.ownerDocument;
+            doc.activeElement?.blur();
+            const focusNode = doc.getSelection().focusNode;
+            const focusElement =
+                focusNode.nodeType === Node.ELEMENT_NODE ? focusNode : focusNode.parentElement;
+            focusElement.closest("[contenteditable]")?.blur();
+            this.sheetRef.el?.focus?.();
             const isReduced =
                 browser.matchMedia(`(prefers-reduced-motion: reduce)`) === true ||
                 browser.matchMedia(`(prefers-reduced-motion: reduce)`).matches === true;
