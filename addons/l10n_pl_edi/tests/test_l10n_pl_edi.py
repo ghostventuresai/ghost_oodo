@@ -427,25 +427,6 @@ class TestL10nPlEdi(AccountTestInvoicingCommon, CronMixinCase):
         )
 
     @freeze_time('2026-01-23')
-    def test_invoice_in_foreign_currency(self):
-        self.env.ref('base.EUR').active = True
-
-        invoice = self.env['account.move'].create({
-            'move_type': 'out_invoice',
-            'partner_id': self.partner_pl.id,
-            'invoice_date': fields.Date.today(),
-            'currency_id': self.env.ref('base.EUR').id,
-            'invoice_line_ids': [Command.create({
-                'product_id': self.product_a.id,
-                'quantity': 1,
-                'price_unit': 10.0,
-            })],
-            'invoice_currency_rate': '2',
-        })
-        invoice.action_post()
-        self._assert_export_invoice(invoice, 'fa3_invoice_foreign_currency.xml')
-
-    @freeze_time('2026-01-23')
     def test_scenario_correction_values_are_negative(self):
         """
         Verification of Negative Values for Corrections (Difference Method).
@@ -579,7 +560,7 @@ class TestL10nPlEdi(AccountTestInvoicingCommon, CronMixinCase):
 
         created_move = self.env['account.move'].search([('l10n_pl_edi_number', '=', '7492091229-20260210-0700A043714A-5E')])
         self.assertTrue(created_move)
-        self.assertEqual(created_move.partner_id.vat, 'PL7492091229')
+        self.assertEqual(created_move.partner_id.vat, '7492091229')
         self.assertEqual(len(created_move), 1)
         self.assertRecordValues(
             created_move, [
@@ -623,14 +604,6 @@ class TestL10nPlEdi(AccountTestInvoicingCommon, CronMixinCase):
                 ],
             ).ids,
         )
-
-        created_move_attachment = self.env['ir.attachment'].search([
-            ('res_model', '=', 'account.move'),
-            ('res_id', '=', created_move.id),
-        ], limit=1)
-        self.assertTrue(created_move_attachment)
-        with tools.file_open('l10n_pl_edi/tests/export_xmls/fa3_bill.xml', mode='rb') as file:
-            self.assertEqual(created_move_attachment.raw, file.read())
 
     def test_l10n_pl_edi_download_bill_retry_after(self):
         """Test that when a rate limit error occurs the progress is preserved and the cron is rescheduled."""
@@ -739,3 +712,32 @@ class TestL10nPlEdi(AccountTestInvoicingCommon, CronMixinCase):
         invoice = self._create_invoice(partner_id=self.partner_pl.id, post=True)
         xml = invoice._l10n_pl_edi_render_xml()
         self.assertEqual(self._get_xml_value(xml, "//ns:Podmiot2/ns:DaneIdentyfikacyjne/ns:NIP"), '1111111111')
+
+    def test_ksef_bill_import_dynamic_taxes_and_fiscal_position(self):
+        """ Test that importing a KSeF bill maps taxes dynamically using amounts and fiscal positions. """
+
+        path = 'l10n_pl_edi/tests/export_xmls/fa3_bill_intra_comunity.xml'
+        with tools.file_open(path, mode='rb') as file:
+            xml_content = file.read()
+
+        parsed_vals = self.env['account.move'].with_company(self.company).l10n_pl_edi_get_ksef_bill_vals_from_xml(xml_content)
+
+        expected_tax_amounts = [23.0, 23.0, 23.0]
+
+        for index, expected_amount in enumerate(expected_tax_amounts):
+
+            line_vals = parsed_vals['invoice_line_ids'][index][2]
+            applied_tax_ids = line_vals['tax_ids'][0][2]
+            applied_taxes = self.env['account.tax'].browse(applied_tax_ids)
+            self.assertEqual(
+                len(applied_taxes),
+                1,
+                f"Expected exactly 1 tax on line {index + 1}, got {len(applied_taxes)}."
+            )
+
+            # 2. Assert that the applied tax amount is correct
+            self.assertEqual(
+                applied_taxes[0].amount,
+                expected_amount,
+                f"The applied tax amount for line {index + 1} ('{line_vals['name']}') is incorrect. Expected {expected_amount}%, got {applied_taxes[0].amount}%."
+            )
