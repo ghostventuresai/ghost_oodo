@@ -3,8 +3,8 @@ import { fields } from "@mail/model/export";
 import { browser } from "@web/core/browser/browser";
 import { _t } from "@web/core/l10n/translation";
 
-import { patch } from "@web/core/utils/patch";
 import { registry } from "@web/core/registry";
+import { patch } from "@web/core/utils/patch";
 
 const unread_store = (() => {
     if (!window.idbKeyval) {
@@ -17,6 +17,27 @@ const unread_store = (() => {
 const StorePatch = {
     setup() {
         super.setup(...arguments);
+        this.bookmarkBox = fields.One("mail.thread", {
+            compute: () => ({
+                display_name: _t("Bookmarks"),
+                id: "bookmark",
+                model: "mail.box",
+            }),
+        });
+        this.history = fields.One("mail.thread", {
+            compute: () => ({
+                display_name: _t("History"),
+                id: "history",
+                model: "mail.box",
+            }),
+        });
+        this.inbox = fields.One("mail.thread", {
+            compute: () => ({
+                display_name: _t("Inbox"),
+                id: "inbox",
+                model: "mail.box",
+            }),
+        });
         this.activityCounter = 0;
         this.activity_counter_bus_id = 0;
         /** @type {Object[]} */
@@ -43,38 +64,6 @@ const StorePatch = {
             },
             eager: true,
         });
-    },
-    computeGlobalCounter() {
-        return this.inbox?.counter ?? 0;
-    },
-    async initialize() {
-        await Promise.all([
-            this.fetchStoreData("failures"),
-            this.fetchStoreData("systray_get_activities"),
-            super.initialize(...arguments),
-        ]);
-    },
-    onPushNotificationDisplayed() {
-        super.onPushNotificationDisplayed(...arguments);
-        this.updateAppBadge();
-    },
-    onStarted() {
-        super.onStarted(...arguments);
-        this.inbox = {
-            display_name: _t("Inbox"),
-            id: "inbox",
-            model: "mail.box",
-        };
-        this.bookmarkBox = {
-            display_name: _t("Bookmarks"),
-            id: "bookmark",
-            model: "mail.box",
-        };
-        this.history = {
-            display_name: _t("History"),
-            id: "history",
-            model: "mail.box",
-        };
         try {
             // useful for synchronizing activity data between multiple tabs
             this.activityBroadcastChannel = new browser.BroadcastChannel("mail.activity.channel");
@@ -84,6 +73,18 @@ const StorePatch = {
             // BroadcastChannel API is not supported (e.g. Safari < 15.4), so disabling it.
             this.activityBroadcastChannel = null;
         }
+    },
+    computeGlobalCounter() {
+        return this.inbox?.counter ?? 0;
+    },
+    initialize() {
+        this.fetchStoreData("failures");
+        this.fetchStoreData("systray_get_activities");
+        super.initialize(...arguments);
+    },
+    onPushNotificationDisplayed() {
+        super.onPushNotificationDisplayed(...arguments);
+        this.updateAppBadge();
     },
     onUpdateActivityGroups() {},
     /**

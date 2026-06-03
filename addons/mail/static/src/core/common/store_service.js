@@ -36,16 +36,15 @@ export class Store extends BaseStore {
     FETCH_LIMIT = 30;
     DEFAULT_AVATAR = "/mail/static/src/img/smiley/avatar.jpg";
 
-    bookmarkBox = fields.One("mail.thread");
-    history = fields.One("mail.thread");
-    inbox = fields.One("mail.thread");
     isReadyPromise = new Promise((resolve) => (this._resolveIsReady = resolve));
+    isStartedPromise = new Promise((resolve) => (this._resolveIsStarted = resolve));
     self_guest = fields.One("mail.guest");
     self_user = fields.One("res.users");
     /** This is the current logged partner / guest */
     get self() {
         return this.self_user?.partner_id || this.self_guest;
     }
+    initialized = false;
     /**
      * Indicates whether the current user is using the application through the
      * public page.
@@ -157,6 +156,18 @@ export class Store extends BaseStore {
     }
 
     /**
+     * Ensure `initialize` is executed exactly once. Exposed as a separate function to
+     * allow overriding store initialization.
+     */
+    ensureInitialized() {
+        if (this.initialized) {
+            return;
+        }
+        this.initialized = true;
+        this.initialize();
+    }
+
+    /**
      * @param {string} name
      * @param {any} params
      * @param {Object} [options={}]
@@ -177,10 +188,15 @@ export class Store extends BaseStore {
         return dataRequest._resultResolvers.promise;
     }
 
-    /** Import data received from init_messaging */
-    async initialize() {
-        await this.fetchStoreData("init_messaging");
-        this._resolveIsReady();
+    /**
+     * Initialize the store by fetching the required data for the messaging system.
+     * Override to add data to be fetched. Do not call directly: use `ensureInitialized`
+     * to ensure the store is only initialized once.
+     */
+    initialize() {
+        this.fetchStoreData("init_messaging").then(() => {
+            this._resolveIsReady();
+        });
     }
 
     /**
@@ -376,10 +392,6 @@ export class Store extends BaseStore {
             this._fetchStoreDataDebounced,
             Store.FETCH_DATA_DEBOUNCE_DELAY
         );
-    }
-
-    /** Provides an override point for when the store service has started. */
-    onStarted() {
         this.isOdooWhiteTheme = cookie.get("color_scheme") !== "dark" || this.inPublicPage;
         navigator.serviceWorker?.addEventListener("message", ({ data = {} }) => {
             const { type, payload } = data;
@@ -686,8 +698,7 @@ export const storeService = {
          */
         store.self_guest ??= { id: -1 };
         store.settings ??= {};
-        store.initialize();
-        store.onStarted();
+        store._resolveIsStarted();
         return store;
     },
 };
