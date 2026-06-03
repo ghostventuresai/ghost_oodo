@@ -264,7 +264,7 @@ class MailingMailing(models.Model):
 
     @api.constrains('mailing_model_id', 'mailing_filter_ids')
     def _check_mailing_filter_model(self):
-        """Check that if the favorite filter are set, they must contain the same recipient model as mailing"""
+        """Check that if the dynamic lists are set, they must contain the same recipient model as the mailing"""
         for mailing in self:
             if any(
                 mailing.mailing_model_id != mailing_filter_id.mailing_model_id

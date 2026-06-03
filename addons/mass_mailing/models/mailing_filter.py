@@ -13,7 +13,7 @@ class MailingFilter(models.Model):
     used domains can be reused easily.
     In the UI, this model is displayed as dynamic list."""
     _name = 'mailing.filter'
-    _description = 'Mailing Favorite Filter'
+    _description = 'Mailing Dynamic List'
     _order = 'create_date DESC'
 
     # override create_uid field to display default value while creating filter from 'Configuration' menus
