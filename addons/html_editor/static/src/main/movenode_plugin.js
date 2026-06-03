@@ -1,5 +1,5 @@
 import { useNativeDraggable } from "@html_editor/utils/drag_and_drop";
-import { childNodeIndex, endPos, leftPos, nodeSize, rightPos } from "@html_editor/utils/position";
+import { childNodeIndex, leftPos, nodeSize, rightPos } from "@html_editor/utils/position";
 import { htmlEscape, xml } from "@odoo/owl";
 import { Plugin } from "../plugin";
 import { closestElement } from "../utils/dom_traversal";
@@ -472,6 +472,7 @@ export class MoveNodePlugin extends Plugin {
         this.dropzoneHintContainer.replaceChildren();
 
         if (this._currentDropHintElementPosition) {
+            const cursors = this.dependencies.selection.preserveSelection();
             const [position, focusElelement] = this._currentDropHintElementPosition;
             this._currentDropHintElementPosition = undefined;
             const previousParent = movableElement.parentElement;
@@ -501,12 +502,38 @@ export class MoveNodePlugin extends Plugin {
                     previousParent.append(baseContainer);
                 }
             }
+<<<<<<< 62ccd6943bacf22dd013da88982a473a281b005b
             const selectionPosition = endPos(movableElement);
             this.dependencies.selection.setSelection({
                 anchorNode: selectionPosition[0],
                 anchorOffset: selectionPosition[1],
             });
             this.dependencies.history.commit();
+||||||| ce78bac8a57ecc5e1ee7727032a2a620db527889
+            const selectionPosition = endPos(movableElement);
+            this.dependencies.selection.setSelection({
+                anchorNode: selectionPosition[0],
+                anchorOffset: selectionPosition[1],
+            });
+            this.dependencies.history.addStep();
+=======
+            // Preserve the selection if it was inside the moved element,
+            // otherwise place the caret at the start of the moved element.
+            const isSelectionInsideMovedNode =
+                movableElement.contains(cursors.anchor.node) &&
+                movableElement.contains(cursors.focus.node);
+            if (isSelectionInsideMovedNode) {
+                cursors.restore();
+            } else {
+                const selectionPosition = getDeepestPosition(movableElement, 0);
+                this.dependencies.selection.setSelection({
+                    anchorNode: selectionPosition[0],
+                    anchorOffset: selectionPosition[1],
+                });
+            }
+            this.dependencies.selection.focusEditable();
+            this.dependencies.history.addStep();
+>>>>>>> 568507959829edc5bb4e1144d0b8593bef53e1cb
         }
     }
     onMousemove(e) {
