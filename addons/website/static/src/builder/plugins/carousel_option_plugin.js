@@ -16,7 +16,7 @@ import { selectElements } from "@html_editor/utils/dom_traversal";
 const carouselWrapperSelector =
     ".s_carousel_wrapper, .s_carousel_intro_wrapper, .s_carousel_cards_wrapper, .s_quotes_carousel_wrapper";
 const carouselControlsSelector =
-    ".carousel-control-prev, .carousel-control-next, .carousel-indicators";
+    ".carousel-control-prev, .carousel-control-next, .carousel-indicators, .o_carousel_pause";
 
 const carouselItemOptionSelector =
     ".s_carousel .carousel-item, .s_quotes_carousel .carousel-item, .s_carousel_intro .carousel-item, .s_carousel_cards .carousel-item";
@@ -245,8 +245,19 @@ export class CarouselOptionPlugin extends Plugin {
      * @param {HTMLElement} editingElement the carousel element.
      */
     assignUniqueID(editingElement) {
+        const preexistingId = editingElement.querySelector(".carousel").id;
         const id = "myCarousel" + Date.now();
-        editingElement.querySelector(".carousel").setAttribute("id", id);
+        // Update ids of .carousel, .carousel-inner, .carousel-item
+        for (const el of editingElement.querySelectorAll(`[id^=${preexistingId}`)) {
+            const currentId = el.id;
+            const newId = currentId.replace(preexistingId, id);
+            el.setAttribute("id", newId);
+            for (const controlEl of editingElement.querySelectorAll(
+                `[aria-controls='${currentId}']`
+            )) {
+                controlEl.setAttribute("aria-controls", newId);
+            }
+        }
         editingElement.querySelectorAll("[data-bs-target]").forEach((el) => {
             el.setAttribute("data-bs-target", "#" + id);
         });
@@ -363,6 +374,9 @@ export class SetAutoplayAction extends BuilderAction {
     apply({ editingElement, params: { bsRide, ariaLive } }) {
         editingElement.dataset.bsRide = bsRide;
         editingElement.querySelector(".carousel-inner")?.setAttribute("aria-live", ariaLive);
+        if (bsRide === "false") {
+            editingElement.classList.add("o_carousel_pause_btn_hidden");
+        }
     }
 }
 
