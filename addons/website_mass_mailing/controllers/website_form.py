@@ -24,3 +24,16 @@ class WebsiteNewsletterForm(WebsiteForm):
                                ', '.join(private_list_ids.mapped('name')))
                 })
         return super()._handle_website_form(model_name, **kwargs)
+
+    def insert_record(self, request, model_sudo, values, custom, meta=None):
+        model_name = model_sudo.model
+        res = super().insert_record(request, model_sudo, values, custom, meta=meta)
+        if model_name != 'mailing.contact' or request.env.user.is_public:
+            return res
+        contact_sudo = request.env['mailing.contact'].sudo().browse(res)
+        if (
+            request.env.user.partner_id not in contact_sudo.partner_ids
+            and contact_sudo.email_normalized == request.env.user.partner_id.email_normalized
+        ):
+            contact_sudo.partner_ids |= request.env.user.partner_id
+        return res

@@ -1,6 +1,7 @@
 import { render } from "@web/owl2/utils";
 import { _t } from "@web/core/l10n/translation";
 import { usePopover } from "@web/core/popover/popover_hook";
+import { evaluateBooleanExpr } from "@web/core/py_js/py";
 import { registry } from "@web/core/registry";
 import { AvatarTag } from "@web/core/tags_list/avatar_tag";
 import { imageUrl } from "@web/core/utils/urls";
@@ -19,6 +20,10 @@ export class Many2ManyTagsAvatarField extends Many2ManyTagsField {
     static props = {
         ...Many2ManyTagsField.props,
         withCommand: { type: Boolean, optional: true },
+        onAvatarClick: {
+            optional: true,
+            validate: (value) => value === "open_form",
+        },
     };
 
     get assignBtnTooltip() {
@@ -34,6 +39,15 @@ export class Many2ManyTagsAvatarField extends Many2ManyTagsField {
             imageUrl: imageUrl(this.relation, record.resId, "avatar_128", {
                 unique: record.data.write_date,
             }),
+            onAvatarClick: (ev) => {
+                if (this.props.onAvatarClick === "open_form") {
+                    return this.openMany2xRecord({
+                        resId: record.resId,
+                        context: this.props.context,
+                        title: _t("Edit: %s", record.data.display_name),
+                    });
+                }
+            },
             onDelete: !this.props.readonly ? () => this.deleteTag(record.id) : undefined,
             text: record.data.display_name,
             tooltip: record.data.display_name,
@@ -49,10 +63,14 @@ export const many2ManyTagsAvatarField = {
         relatedFields.push({ name: "write_date", type: "datetime" });
         return relatedFields;
     },
-    extractProps({ viewType }, dynamicInfo) {
+    extractProps({ attrs, options, viewType }, dynamicInfo) {
         const props = many2ManyTagsField.extractProps(...arguments);
         props.withCommand = viewType === "form" || viewType === "list";
         props.domain = dynamicInfo.domain;
+        const hasEditPermission = attrs.can_write ? evaluateBooleanExpr(attrs.can_write) : true;
+        if (options.on_avatar_click === "open_form" && hasEditPermission) {
+            props.onAvatarClick = "open_form";
+        }
         return props;
     },
 };
