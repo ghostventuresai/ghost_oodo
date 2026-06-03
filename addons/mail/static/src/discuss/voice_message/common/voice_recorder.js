@@ -1,6 +1,5 @@
-import { Component, onWillUnmount, proxy, status } from "@odoo/owl";
+import { Component, onWillUnmount, props, proxy, types } from "@odoo/owl";
 
-import { useComponent } from "@web/owl2/utils";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { browser } from "@web/core/browser/browser";
@@ -10,7 +9,10 @@ import { loadLamejs } from "@mail/discuss/voice_message/common/voice_message_ser
 import { monitorAudio } from "@mail/utils/common/media_monitoring";
 
 export class VoiceRecorder extends Component {
-    static props = ["composer", "state"];
+    props = props({
+        composer: types.object(),
+        state: types.object(),
+    });
     static template = "mail.VoiceRecorder";
     get title() {
         return _t("Stop Recording");
@@ -29,11 +31,13 @@ export const patchable = {
 /**
  * @param {Object} [params={}]
  * @param {number} [params.maxDuration=60] Maximum recording duration in seconds.
+ * @param {Function} [params.isComponentDestroyed] function that return true is
+ * the status of the component is "destroyed"
  * @param {Function} params.onRecordReady Callback when recording is finished.
  */
 export function useVoiceRecorder(params = {}) {
     const maxDuration = params.maxDuration ?? 60;
-    const component = useComponent();
+    const cprops = props({ "state?": types.object() });
     const onRecordReady = params.onRecordReady;
     /** @type {MediaStream} */
     let microphone;
@@ -53,7 +57,7 @@ export function useVoiceRecorder(params = {}) {
     const state = proxy({
         limitWarning: false,
         isActionPending: false,
-        recording: component.props.state?.recording ?? false,
+        recording: cprops.state?.recording ?? false,
         elapsed: "00 : 00",
         volumes: new Array(3).fill(0),
         onClick() {
@@ -106,7 +110,7 @@ export function useVoiceRecorder(params = {}) {
                 microphone = await browser.navigator.mediaDevices.getUserMedia({
                     audio: store.settings.audioConstraints,
                 });
-                if (status(component) === "destroyed") {
+                if (params.isComponentDestroyed()) {
                     cleanUp();
                     return;
                 }
