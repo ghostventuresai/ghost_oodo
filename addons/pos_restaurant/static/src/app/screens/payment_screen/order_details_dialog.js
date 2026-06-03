@@ -11,7 +11,7 @@ patch(OrderDetailsDialog.prototype, {
         });
     },
     getOrderFields() {
-        const table = this.props.order.getTable();
+        const table = this.props.order.getTable() || this.props.order.self_ordering_table_id;
         return [
             ...super.getOrderFields(),
             {
