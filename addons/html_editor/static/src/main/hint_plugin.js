@@ -81,6 +81,7 @@ export class HintPlugin extends Plugin {
         } else {
             this.debouncedUpdateHints = this.updateHints.bind(this);
         }
+        this.addDomListener(this.document, "keydown", this.onKeyDown.bind(this), true);
     }
 
     destroy() {
@@ -151,6 +152,18 @@ export class HintPlugin extends Plugin {
     clearHints(root = this.editable) {
         for (const elem of selectElements(root, ".o-we-hint")) {
             this.removeHint(elem);
+        }
+    }
+
+    onKeyDown(ev) {
+        if (ev.key !== "Backspace" && ev.key !== "Delete") {
+            return;
+        }
+        const selection = this.dependencies.selection.getEditableSelection();
+        const hintEl = selection.isCollapsed && closestElement(selection.anchorNode, ".o-we-hint");
+        if (hintEl && isEmptyBlock(hintEl)) {
+            hintEl.remove();
+            ev.preventDefault();
         }
     }
 }
