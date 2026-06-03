@@ -32,3 +32,14 @@
         }   
     }
 }
+
+
+/* Color mask targeting FullCalendar grid background canvas elements */
+.fc-bg-event.bg-shaded-non-working-day,
+td.fc-day.bg-shaded-non-working-day,
+.bg-shaded-non-working-day {
+    background-color: rgba(0, 0, 0, 0.06) !important; /* Soft gray tint */
+    opacity: 1 !important;
+    pointer-events: none; /* Prevents users from clicking on a day off to create leaves */
+    cursor: not-allowed;
+}

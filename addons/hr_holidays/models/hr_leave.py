@@ -9,6 +9,7 @@ from dateutil import rrule
 from dateutil.relativedelta import relativedelta
 from math import ceil
 from markupsafe import Markup
+import pytz
 
 from odoo import api, fields, models
 from odoo.addons.base.models.res_partner import _tz_get
@@ -20,6 +21,8 @@ from odoo.tools.float_utils import float_round, float_compare, float_is_zero
 from odoo.tools.intervals import Intervals
 from odoo.tools.misc import clean_context, format_date, format_duration
 from odoo.tools.translate import _
+
+
 
 _logger = logging.getLogger(__name__)
 
@@ -103,6 +106,82 @@ class HrLeave(models.Model):
             defaults['request_date_to'] = Date.today()
 
         return defaults
+
+    @api.model
+    def get_employee_unavailabilities(self, start_str, end_str, employee_id):
+        try:
+            if isinstance(employee_id, (list, tuple)):
+                employee_id = employee_id[0] if employee_id else False
+            
+            if not employee_id:
+                return []
+
+            employee = self.env['hr.employee'].browse(int(employee_id)).exists()
+            if not employee or not employee.resource_calendar_id:
+                return []
+
+            start_dt = fields.Datetime.to_datetime(start_str)
+            end_dt = fields.Datetime.to_datetime(end_str)
+            if not start_dt or not end_dt:
+                return []
+
+            if start_dt.tzinfo is None:
+                start_dt = pytz.utc.localize(start_dt)
+            if end_dt.tzinfo is None:
+                end_dt = pytz.utc.localize(end_dt)
+
+            calendar = employee.resource_calendar_id
+            resource = employee.resource_id
+            if not resource:
+                return []
+
+            # FIX: Convert the string timezone to a proper pytz timezone object
+            tz_str = resource.tz or calendar.tz or 'UTC'
+            tz_obj = pytz.timezone(tz_str)
+            
+            # The dictionary key MUST be the timezone object instance, not the string
+            resources_per_tz = {tz_obj: resource}
+
+            attendance_intervals = calendar._attendance_intervals_batch(
+                start_dt, 
+                end_dt, 
+                resources_per_tz=resources_per_tz
+            )
+            intervals = attendance_intervals.get(resource.id, [])
+
+            # Track every calendar day that has a scheduled shift
+            worked_dates = set()
+            for start, end, meta in intervals:
+                curr = start.astimezone(tz_obj).date()
+                end_date = end.astimezone(tz_obj).date()
+                while curr <= end_date:
+                    worked_dates.add(curr)
+                    curr += timedelta(days=1)
+
+            # Generate background entries for days with zero template shifts
+            result = []
+            current_date = start_dt.astimezone(tz_obj).date()
+            end_view_date = end_dt.astimezone(tz_obj).date()
+            
+            idx = 0
+            while current_date <= end_view_date:
+                if current_date not in worked_dates:
+                    day_start = datetime.combine(current_date, time.min)
+                    day_end = datetime.combine(current_date, time.max)
+                    
+                    result.append({
+                        'id': f"unavail_{idx}",
+                        'date_from': fields.Datetime.to_string(day_start),
+                        'date_to': fields.Datetime.to_string(day_end),
+                    })
+                    idx += 1
+                current_date += timedelta(days=1)
+                
+            return result
+
+        except Exception as e:
+            _logger.error("Error inside get_employee_unavailabilities: %s", str(e), exc_info=True)
+            return []
 
     def _default_get_request_dates(self, values):
         # The UI views initialize date_{from,to} due to how calendar views work.
