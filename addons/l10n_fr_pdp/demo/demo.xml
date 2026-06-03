@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="base.partner_demo_company_fr" model="res.partner">
-        <field name="peppol_eas">0225</field>
+        <field name="ubl_endpoint">0225:968515759</field>
     </record>
 </odoo>

@@ -1396,7 +1396,6 @@ class ResPartner(models.Model):
         If no identifier exist, return None.
         """
         self.ensure_one()
-        identifiers = self._get_all_identifiers()
         prefered_identifier = None
         return prefered_identifier
 

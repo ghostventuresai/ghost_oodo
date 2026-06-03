@@ -132,8 +132,7 @@ class AccountEdiProxyClientUser(models.Model):
         if proxy_type != 'pdp':
             return super()._get_proxy_identification(company, proxy_type)
         if not company.pdp_identifier:
-            scheme = dict(self.env["res.partner"]._fields['peppol_eas']._description_selection(self.env))["0225"]
-            raise UserError(self.env._("Please fill the Peppol Endpoint field with scheme '%s' on the company partner.", scheme))
+            raise UserError(self.env._("Please fill the company partner's UBL endpoint with the PDP scheme (0225:<identifier>)."))
         return f'0225:{company.pdp_identifier}'
 
     @handle_demo

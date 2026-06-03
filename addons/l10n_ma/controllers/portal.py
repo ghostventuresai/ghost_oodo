@@ -1,5 +1,4 @@
 from odoo.addons.account.controllers.portal import PortalAccount
-from odoo.addons.base.tools.partner_identifiers import validate_identifier
 from odoo.http import request
 
 

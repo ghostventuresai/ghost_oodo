@@ -1028,6 +1028,7 @@ def is_identifier_void(identifier):
         return True
     return identifier in ('/', 'na', 'NA', 'N/A', 'not applicable')
 
+
 def format_identifier(identifier_type, value):
     if format_function := get_identifier_metadata(identifier_type).get('format'):
         return format_function(value)
