@@ -8,7 +8,7 @@ import { threadCompareRegistry } from "@mail/core/common/thread_compare";
 patch(Store.prototype, {
     setup() {
         super.setup(...arguments);
-        this.discuss = fields.One("DiscussApp");
+        this.discuss = fields.One("DiscussApp", { compute: () => ({ activeTab: "notification" }) });
         /** @type {number|undefined} */
         this.action_discuss_id;
         this.menuThreads = fields.Many("mail.thread", {
@@ -56,19 +56,6 @@ patch(Store.prototype, {
                 return thread2.localId > thread1.localId ? 1 : -1;
             },
         });
-    },
-    onStarted() {
-        super.onStarted(...arguments);
-        this.discuss = { activeTab: "notification" };
-        this.env.bus.addEventListener(
-            "discuss.channel/new_message",
-            ({ detail: { channel, message, silent } }) => {
-                if (this.env.services.ui.isSmall || message.isSelfAuthored || silent) {
-                    return;
-                }
-                channel.notifyMessageToUser(message);
-            }
-        );
     },
 });
 

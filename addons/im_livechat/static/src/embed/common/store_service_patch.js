@@ -19,6 +19,7 @@ const StorePatch = {
             },
             onUpdate() {
                 if (this.guest_token) {
+                    this.isStartedPromise.then(() => this.ensureInitialized());
                     expirableStorage.setItem(GUEST_TOKEN_STORAGE_KEY, this.guest_token);
                     this.store.env.services.bus_service.addChannel(
                         `mail.guest_${this.guest_token}`
