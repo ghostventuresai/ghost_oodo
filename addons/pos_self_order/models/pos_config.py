@@ -9,6 +9,7 @@ import qrcode
 import qrcode.image.svg
 
 from odoo import _, api, fields, models, release
+from odoo.tools import convert
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 
@@ -166,6 +167,12 @@ class PosConfig(models.Model):
 
     def write(self, vals):
         self._prepare_self_order_splash_screen([vals])
+        if vals.get('self_ordering_mode') in ('kiosk', 'mobile'):
+            if not self.env.ref(
+                'pos_self_order.product_delivery_template',
+                raise_if_not_found=False,
+            ):
+                convert.convert_file(self._env_with_clean_context(), 'pos_self_order', 'data/self_order_data.xml', idref=None, mode='init', noupdate=True)
         for record in self:
             if vals.get('self_ordering_mode') == 'kiosk' or (vals.get('pos_self_ordering_mode') == 'mobile' and vals.get('pos_self_ordering_service_mode') == 'counter'):
                 vals['self_ordering_pay_after'] = 'each'
@@ -417,6 +424,11 @@ class PosConfig(models.Model):
             'self_ordering_mode': 'kiosk',
             'self_ordering_pay_after': 'each',
         })
+        if not self.env.ref(
+            'pos_self_order.product_delivery_template',
+            raise_if_not_found=False,
+        ):
+            convert.convert_file(self._env_with_clean_context(), 'pos_self_order', 'data/self_order_data.xml', idref=None, mode='init', noupdate=True)
 
     def _load_restaurant_demo_data(self, with_demo_data=True):
         self.ensure_one()
