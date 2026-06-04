@@ -339,7 +339,7 @@ export class Message extends Component {
         if (isMobileOS()) {
             return 1;
         }
-        return this.env.inChatWindow || this.env.inMeetingChat ? 2 : 4;
+        return this.env.inChatWindow || this.env.inMeetingChat ? 2 : 3;
     }
 
     get showSubtypeDescription() {

@@ -30,6 +30,7 @@ export class CallActionList extends Component {
             const partition = toRaw(this.callActions).partition;
             const other = partition.other.filter((a) => !a.tags.includes(ACTION_TAGS.CALL_LAYOUT));
             const group2 = [];
+            let disconnectGroupIndex = -1;
             for (const groupActions of partition.group) {
                 const filtered = groupActions.filter(
                     (a) => !a.tags.includes(ACTION_TAGS.CALL_LAYOUT)
@@ -55,7 +56,35 @@ export class CallActionList extends Component {
                           ),
                       ]
                     : quickActions;
+                if (sequenceGroup >= 300 && disconnectGroupIndex === -1) {
+                    disconnectGroupIndex = group2.length;
+                }
                 group2.push(newGroup);
+            }
+            // Gather the layout actions (Adjust view, Picture in Picture) into a "More" menu placed
+            // between Raise Hand and the end-call button.
+            const layoutActions = toRaw(this.callActions).actions.filter(
+                (a) => a.tags.includes(ACTION_TAGS.CALL_LAYOUT) && a.id !== "fullscreen"
+            );
+            if (layoutActions.length) {
+                const layoutGroup = [
+                    this.callActions.more(
+                        this.callActionsParams,
+                        {
+                            actions: [layoutActions],
+                            dropdownMenuClass: "m-0 mb-1 overflow-x-hidden",
+                            dropdownPosition: "top-end",
+                            id: "call-layout",
+                            name: this.MORE,
+                        },
+                        "call-layout"
+                    ),
+                ];
+                group2.splice(
+                    disconnectGroupIndex === -1 ? group2.length : disconnectGroupIndex,
+                    0,
+                    layoutGroup
+                );
             }
             return [...group2, other];
         });

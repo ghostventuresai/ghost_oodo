@@ -1,5 +1,6 @@
-import { useRef } from "@web/owl2/utils";
+import { useLayoutEffect, useRef } from "@web/owl2/utils";
 import { BlurPerformanceWarning } from "@mail/discuss/call/common/blur_performance_warning";
+import { CALL_GRID_LAYOUT } from "@mail/discuss/call/common/call_layout";
 import { CallActionList } from "@mail/discuss/call/common/call_action_list";
 import { CallPresentationBar } from "@mail/discuss/call/common/call_presentation_bar";
 import { CallParticipantCard } from "@mail/discuss/call/common/call_participant_card";
@@ -16,6 +17,8 @@ import { useCallActions } from "@mail/discuss/call/common/call_actions";
 import { ActionList } from "@mail/core/common/action_list";
 import { ACTION_TAGS } from "@mail/core/common/action";
 import { inDiscussCallViewProps, useInDiscussCallView } from "@mail/utils/common/hooks";
+
+/** @typedef {import("@mail/discuss/call/common/call_layout").CallLayout} CallLayout */
 
 /**
  * @typedef CardData
@@ -75,23 +78,96 @@ export class Call extends Component {
             this.resizeObserver.disconnect();
             browser.clearTimeout(this.overlayTimeout);
         });
+        useLayoutEffect(
+            () => this.applyCallLayout(),
+            () => [
+                this.resolvedCallLayout,
+                this.rtc.isFullscreen,
+                this.channel?.eq(this.rtc.channel),
+                this.channel?.rtc_session_ids.length,
+                this.channel?.rtc_session_ids.some((s) => s.is_screen_sharing_on),
+            ]
+        );
         useHotkey("shift+d", () => this.rtc.toggleDeafen());
         useHotkey("shift+m", () => this.rtc.toggleMicrophone());
         useHotkey("shift+h", () => this.rtc.raiseHand(!this.rtc.selfSession.raisingHand));
         useInDiscussCallView();
     }
 
+    /** @returns {import("models").Action[]} the Fullscreen toggle, shown in the bottom-right corner. */
     get layoutActions() {
         if (!this.isActiveCall) {
             return [];
         }
-        return this.callActions.actions.filter((action) =>
-            action.tags.includes(ACTION_TAGS.CALL_LAYOUT)
+        return this.callActions.actions.filter(
+            (action) =>
+                action.tags.includes(ACTION_TAGS.CALL_LAYOUT) && action.id === "fullscreen"
         );
     }
 
     get isAnyonePresenting() {
         return this.channel.rtc_session_ids.some((s) => s.is_screen_sharing_on);
+    }
+
+    /**
+     * @returns {CallLayout} the concrete grid layout to render (never {@link CALL_GRID_LAYOUT.AUTO} nor
+     *  {@link CALL_GRID_LAYOUT.DISCUSS}), resolving the "auto" setting from the screenshare state and
+     *  participant count.
+     */
+    get resolvedCallLayout() {
+        const layout = this.store.settings.callLayout;
+        if (!this.channel || layout !== CALL_GRID_LAYOUT.AUTO) {
+            return layout;
+        }
+        if (this.isAnyonePresenting) {
+            return CALL_GRID_LAYOUT.SPOTLIGHT;
+        }
+        return this.channel.rtc_session_ids.length >= 3
+            ? CALL_GRID_LAYOUT.TILED
+            : CALL_GRID_LAYOUT.SPOTLIGHT;
+    }
+
+    /**
+     * @returns {import("models").RtcSession|undefined} session to focus in spotlight/sidebar layouts:
+     *  the presenter, else the last speaker, else the first remote video, else any remote session.
+     */
+    get spotlightTarget() {
+        const sessions = this.channel.rtc_session_ids;
+        return (
+            sessions.find((s) => s.is_screen_sharing_on) ||
+            this.channel.focusStack.at(-1) ||
+            sessions.find((s) => s.notEq(this.rtc.selfSession) && s.hasVideo) ||
+            sessions.find((s) => s.notEq(this.rtc.selfSession)) ||
+            sessions[0]
+        );
+    }
+
+    /**
+     * Drive {@link DiscussChannel.activeRtcSession} and the sidebar from the resolved layout. Only
+     * runs in the fullscreen meeting view, where the auto-focus heuristics are disabled.
+     *
+     * @returns {void}
+     */
+    applyCallLayout() {
+        if (!this.rtc.isFullscreen || !this.isActiveCall) {
+            return;
+        }
+        if (this.resolvedCallLayout === CALL_GRID_LAYOUT.TILED) {
+            this.channel.activeRtcSession = undefined;
+            this.state.sidebar = false;
+            return;
+        }
+        if (!this.channel.activeRtcSession) {
+            const target = this.spotlightTarget;
+            if (target) {
+                this.channel.activeRtcSession = target;
+                target.mainVideoStreamType = target.is_screen_sharing_on ? "screen" : "camera";
+            }
+        }
+        // A sidebar needs at least one other participant; alone it is just a full-screen tile.
+        this.state.sidebar =
+            this.resolvedCallLayout === CALL_GRID_LAYOUT.SIDEBAR &&
+            this.channel.rtc_session_ids.length > 1;
     }
 
     get isFullSize() {
@@ -126,6 +202,8 @@ export class Call extends Component {
         const type = activeSession.mainVideoStreamType;
         if (type === "screen" || activeSession.is_screen_sharing_on) {
             this.setInset(activeSession, type === "camera" ? "screen" : "camera");
+        } else if (this.hasSelfInset(activeSession)) {
+            this.setInset(this.rtc.selfSession, "camera");
         } else {
             this.state.insetCard = undefined;
         }
@@ -170,6 +248,20 @@ export class Call extends Component {
                 videoStream: session.getStream(videoType),
             };
         }
+    }
+
+    /**
+     * @param {import("models").RtcSession} activeSession the spotlighted session.
+     * @returns {boolean} whether self should be shown as a bottom-right inset (two-person spotlight).
+     */
+    hasSelfInset(activeSession) {
+        return Boolean(
+            this.rtc.isFullscreen &&
+                this.resolvedCallLayout === CALL_GRID_LAYOUT.SPOTLIGHT &&
+                this.channel.rtc_session_ids.length === 2 &&
+                this.rtc.selfSession &&
+                activeSession.notEq(this.rtc.selfSession)
+        );
     }
 
     get hasCallNotifications() {
@@ -230,13 +322,20 @@ export class Call extends Component {
         const { width, height } = this.grid.el.getBoundingClientRect();
         const aspectRatio = this.minimized && this.channel.videoCount === 0 ? 1 : 16 / 9;
         const tileCount = this.grid.el.children.length;
+        // "Auto" resolved to tiled caps the grid at 3 columns (full height); an explicit "Tiled"
+        // choice keeps maximizing the tile area across as many columns as fit.
+        const autoTiled =
+            this.rtc.isFullscreen &&
+            this.store.settings.callLayout === CALL_GRID_LAYOUT.AUTO &&
+            this.resolvedCallLayout === CALL_GRID_LAYOUT.TILED;
+        const maxColumnCount = autoTiled ? Math.min(tileCount, 3) : tileCount;
         let optimal = {
             area: 0,
             columnCount: 0,
             tileHeight: 0,
             tileWidth: 0,
         };
-        for (let columnCount = 1; columnCount <= tileCount; columnCount++) {
+        for (let columnCount = 1; columnCount <= maxColumnCount; columnCount++) {
             const rowCount = Math.ceil(tileCount / columnCount);
             const potentialHeight = width / (columnCount * aspectRatio);
             const potentialWidth = height / rowCount;
