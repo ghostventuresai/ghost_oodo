@@ -28,7 +28,9 @@ Note:
     ],
     'auto_install': ['account'],
     'data': [
-        'data/account_tax_report_data.xml',
+        'data/account_report_jct_accumulation.xml',
+        'data/account_report_jct_deduction.xml',
+        'data/account_report_jct_return.xml',
     ],
     'demo': [
         'demo/demo_company.xml',
