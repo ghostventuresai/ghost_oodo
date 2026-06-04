@@ -96,10 +96,19 @@ export class Chatter extends Component {
         this.state.thread = this.store["mail.thread"].insert(data);
         if (threadId === false) {
             if (this.state.thread.messages.length === 0) {
+                const { effectiveSelf } = this.state.thread;
+                const authorModelName = effectiveSelf.Model.getName();
                 this.state.thread.messages.push({
                     id: this.store.getNextTemporaryId(),
+<<<<<<< 3f9700917d4211157bd3d9f6d52bf7887622c4c6:addons/mail/static/src/chatter/web_portal_project/chatter.js
                     is_transient: true,
                     author_id: this.state.thread.effectiveSelf,
+||||||| 8022d53128a2b313afa149ffd029ebefd7226642:addons/mail/static/src/chatter/web_portal/chatter.js
+                    author_id: this.state.thread.effectiveSelf,
+=======
+                    author_id: authorModelName === "res.partner" ? effectiveSelf : undefined,
+                    author_guest_id: authorModelName === "mail.guest" ? effectiveSelf : undefined,
+>>>>>>> 8fa224eba5019104df801fc72d4ea0bf418fd892:addons/mail/static/src/chatter/web_portal/chatter.js
                     body: _t("Creating a new record..."),
                     message_type: "notification",
                     thread: this.state.thread,
