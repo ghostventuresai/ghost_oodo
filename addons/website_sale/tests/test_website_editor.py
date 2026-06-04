@@ -209,6 +209,29 @@ class TestProductPictureController(HttpCase):
             self.assertListEqual(self._get_product_image_data(), [i2, i3, i4, i5, i6, i1])
             self.assertEqual(self.product.image_1920.content, i2)
 
+    def test_resequence_image_first_with_main_image(self):
+        """Moving an additional image to the first position swaps its content with the
+        product's main image. Both contents are stored in attachments, so the value
+        read for the second write must not be invalidated by the first write."""
+        self._create_product_images()
+        # Set a main image whose content differs from the additional image moved to first,
+        # so the swap actually replaces the underlying attachment.
+        self.product.product_tmpl_id.image_1920 = ATTACHMENT_DATA[4]
+        with MockRequest(self.product.env, website=self.website):
+            images = self.product._get_images()
+            i1, i2, i3, i4, i5, i6 = self._get_product_image_data()
+            # Flush and clear the cache so the image values are read lazily from their
+            # attachments during the swap (as they would be on a real request).
+            self.env.flush_all()
+            self.env.invalidate_all()
+            self.WebsiteSaleController.resequence_product_image(
+                images[2]._name, images[2].id, "first"
+            )
+            self.env["product.image"].invalidate_model()
+            self.product.invalidate_recordset()
+            self.assertListEqual(self._get_product_image_data(), [i3, i1, i2, i4, i5, i6])
+            self.assertEqual(self.product.image_1920.content, i3)
+
     def test_resequence_video_left(self):
         self._create_product_images()
         with MockRequest(self.product.env, website=self.website):
